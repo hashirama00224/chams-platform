@@ -1,11 +1,12 @@
-import { Controller, Get, Post, Patch, Delete, Param, Query, Body, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Query, Body, UseGuards, Req, ForbiddenException } from '@nestjs/common';
 import { CommandesService } from './commandes.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { OwnershipGuard } from '../../common/guards/ownership.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 
 @Controller('commandes')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, OwnershipGuard)
 export class CommandesController {
   constructor(private commandesService: CommandesService) {}
 
@@ -30,7 +31,12 @@ export class CommandesController {
   @Get(':id')
   @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR', 'CLIENT')
   async findOne(@Req() req: any, @Param('id') id: string) {
-    return this.commandesService.findOne(req.user.tenantId, id);
+    const commande = await this.commandesService.findOne(req.user.tenantId, id);
+    // Vérification de propriété pour les clients
+    if (req.user.role === 'CLIENT' && commande.clientId !== req.user.clientId) {
+      throw new ForbiddenException('Accès refusé : cette commande ne vous appartient pas');
+    }
+    return commande;
   }
 
   @Post()

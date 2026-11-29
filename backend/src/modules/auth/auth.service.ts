@@ -81,7 +81,6 @@ export class AuthService {
     password: string;
     nom: string;
     prenom: string;
-    role?: string;
   }) {
     const existing = await this.prisma.user.findUnique({
       where: { tenantId_email: { tenantId: data.tenantId, email: data.email } },
@@ -100,7 +99,7 @@ export class AuthService {
         passwordHash,
         nom: data.nom,
         prenom: data.prenom,
-        role: (data.role as any) || 'CLIENT',
+        role: 'CLIENT',
       },
     });
 

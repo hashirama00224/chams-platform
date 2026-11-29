@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsEmail, IsOptional, MinLength } from 'class-validator';
+import { IsString, IsNotEmpty, IsEmail, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail()
@@ -22,7 +22,7 @@ export class RegisterDto {
   @IsNotEmpty()
   tenantId: string;
 
-  @IsString()
-  @IsOptional()
-  role?: string;
+  // Le rôle n'est PAS accepté lors de l'inscription publique.
+  // Seuls les administrateurs peuvent créer des comptes avec des rôles élevés
+  // via l'endpoint POST /users (protégé par RBAC).
 }

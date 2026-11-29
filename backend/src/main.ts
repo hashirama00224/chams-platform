@@ -1,10 +1,27 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import * as cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
+  // Validation des variables d'environnement obligatoires
+  const requiredEnvVars = ['DATABASE_URL', 'JWT_SECRET', 'JWT_REFRESH_SECRET'];
+  for (const envVar of requiredEnvVars) {
+    if (!process.env[envVar]) {
+      console.error(`ERREUR: Variable d'environnement manquante: ${envVar}`);
+      process.exit(1);
+    }
+  }
+
+  if (process.env.JWT_SECRET === 'dev-secret' || process.env.JWT_SECRET === 'CHANGE_ME_IN_PRODUCTION') {
+    console.warn('AVERTISSEMENT: JWT_SECRET utilise une valeur par défaut. Changez-la en production!');
+  }
+
   const app = await NestFactory.create(AppModule);
+
+  // Cookie parser (pour les refresh tokens HttpOnly)
+  app.use(cookieParser());
 
   // Sécurité
   app.use(require('helmet')());

@@ -1,48 +1,115 @@
 <template>
   <div>
-    <h1 class="text-2xl font-bold text-gray-800 mb-6">Fournisseurs</h1>
-    <div v-if="loading" class="text-center py-12 text-gray-500">Chargement...</div>
-    <div v-else class="bg-white rounded-xl shadow overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-gray-50">
-          <tr class="text-left text-gray-500">
-            <th class="px-4 py-3">Nom</th>
-            <th class="px-4 py-3">Contact</th>
-            <th class="px-4 py-3">Téléphone</th>
-            <th class="px-4 py-3">Email</th>
-            <th class="px-4 py-3">Délai livraison</th>
-          </tr>
-        </thead>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <input class="search-bar" placeholder="🔍 Rechercher un fournisseur..." v-model="search" @input="filterFournisseurs">
+      <button class="btn btn-primary" @click="openForm()">＋ Nouveau fournisseur</button>
+    </div>
+    <div class="panel">
+      <table>
+        <thead><tr><th>Nom</th><th>Contact</th><th>Téléphone</th><th>Email</th><th>Délai livraison</th><th>Actions</th></tr></thead>
         <tbody>
-          <tr v-for="f in fournisseurs" :key="f.id" class="border-b border-gray-100 hover:bg-gray-50">
-            <td class="px-4 py-3 font-medium">{{ f.nom }}</td>
-            <td class="px-4 py-3">{{ f.contact || '—' }}</td>
-            <td class="px-4 py-3">{{ f.tel || '—' }}</td>
-            <td class="px-4 py-3">{{ f.email || '—' }}</td>
-            <td class="px-4 py-3">{{ f.delaiLivraison ? f.delaiLivraison + ' j' : '—' }}</td>
+          <tr v-for="f in filteredFournisseurs" :key="f.id">
+            <td><strong>{{ f.nom }}</strong></td>
+            <td>{{ f.contact || '—' }}</td>
+            <td>{{ f.tel || '—' }}</td>
+            <td>{{ f.email || '—' }}</td>
+            <td>{{ f.delaiLivraison ? f.delaiLivraison + ' j' : '—' }}</td>
+            <td class="gap-8">
+              <button class="btn btn-ghost btn-sm" @click="editFournisseur(f)">✏️</button>
+              <button class="btn btn-danger btn-sm" @click="deleteFournisseur(f.id)">🗑</button>
+            </td>
           </tr>
-          <tr v-if="!fournisseurs.length">
-            <td colspan="5" class="px-4 py-8 text-center text-gray-400">Aucun fournisseur</td>
+          <tr v-if="!filteredFournisseurs.length">
+            <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucun fournisseur enregistré</td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" :class="{ show: showForm }">
+      <div class="modal">
+        <div class="modal-head"><h3>{{ editing ? '✏️ Modifier' : '🛍️ Nouveau' }} fournisseur</h3><button class="close-btn" @click="closeForm()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-grid form-grid-2">
+            <div class="form-group"><label>Nom *</label><input type="text" v-model="form.nom" placeholder="Ex: Grossiste CI"></div>
+            <div class="form-group"><label>Contact</label><input type="text" v-model="form.contact" placeholder="Nom du contact"></div>
+            <div class="form-group"><label>Téléphone</label><input type="tel" v-model="form.tel" placeholder="+225 07..."></div>
+            <div class="form-group"><label>Email</label><input type="email" v-model="form.email" placeholder="email@fournisseur.ci"></div>
+            <div class="form-group"><label>Adresse</label><input type="text" v-model="form.adresse" placeholder="Adresse"></div>
+            <div class="form-group"><label>Délai livraison (jours)</label><input type="number" v-model="form.delaiLivraison" placeholder="7"></div>
+            <div class="form-group" style="grid-column:1/-1;"><label>Conditions de paiement</label><textarea v-model="form.conditionsPaiement" placeholder="Ex: 30 jours net"></textarea></div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
+          <button class="btn btn-primary" @click="saveFournisseur()">Enregistrer</button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 
 const fournisseurs = ref([]);
 const loading = ref(true);
+const showForm = ref(false);
+const editing = ref(null);
+const search = ref('');
+const form = ref({ nom: '', contact: '', tel: '', email: '', adresse: '', delaiLivraison: '', conditionsPaiement: '' });
 
-onMounted(async () => {
+const filteredFournisseurs = computed(() => {
+  if (!search.value) return fournisseurs.value;
+  const q = search.value.toLowerCase();
+  return fournisseurs.value.filter(f => (f.nom || '').toLowerCase().includes(q) || (f.contact || '').toLowerCase().includes(q) || (f.tel || '').toLowerCase().includes(q));
+});
+
+onMounted(loadFournisseurs);
+
+async function loadFournisseurs() {
   loading.value = true;
   try {
     const { data } = await api.get('/fournisseurs?limit=100');
     fournisseurs.value = data.data || [];
   } catch (err) { console.error(err); }
   finally { loading.value = false; }
-});
+}
+
+function openForm() {
+  editing.value = null;
+  form.value = { nom: '', contact: '', tel: '', email: '', adresse: '', delaiLivraison: '', conditionsPaiement: '' };
+  showForm.value = true;
+}
+
+function editFournisseur(f) {
+  editing.value = f.id;
+  form.value = { ...f };
+  showForm.value = true;
+}
+
+function closeForm() {
+  showForm.value = false;
+  editing.value = null;
+}
+
+async function saveFournisseur() {
+  try {
+    const data = { ...form.value, delaiLivraison: parseInt(form.value.delaiLivraison) || null };
+    if (editing.value) {
+      await api.patch(`/fournisseurs/${editing.value}`, data);
+    } else {
+      await api.post('/fournisseurs', data);
+    }
+    closeForm();
+    loadFournisseurs();
+  } catch (err) { console.error(err); alert(err.response?.data?.message || 'Erreur'); }
+}
+
+async function deleteFournisseur(id) {
+  if (!confirm('Supprimer ce fournisseur ?')) return;
+  try { await api.delete(`/fournisseurs/${id}`); loadFournisseurs(); } catch (err) { console.error(err); }
+}
 </script>

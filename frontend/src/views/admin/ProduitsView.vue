@@ -2,7 +2,7 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <input class="search-bar" placeholder="🔍 Rechercher un produit..." v-model="search" @input="filterProduits">
-      <button class="btn btn-primary" @click="$router.push('/admin/produits/new')">＋ Nouveau produit</button>
+      <button class="btn btn-primary" @click="openForm()">＋ Nouveau produit</button>
     </div>
     <div id="stock-alerts-box" style="margin-bottom:16px;">
       <div v-for="p in alertes.ruptures" :key="'r'+p.id" class="alert alert-rouge">⚠️ <strong>{{ p.nom }}</strong> : rupture de stock</div>
@@ -20,6 +20,10 @@
             <td><span style="font-weight:700;color:var(--vert);">{{ p.marge }}%</span></td>
             <td>
               <span style="font-weight:700;" :style="{ color: p.stock <= p.seuilAlerte ? 'var(--rouge)' : 'var(--vert)' }">{{ p.stock }}</span>
+              <div style="display:flex;gap:4px;margin-top:4px;">
+                <button class="btn btn-ghost btn-sm" @click="updateStock(p, -1)" title="Retirer">−</button>
+                <button class="btn btn-success btn-sm" @click="updateStock(p, 1)" title="Ajouter">+</button>
+              </div>
             </td>
             <td>{{ p.seuilAlerte }}</td>
             <td class="gap-8">
@@ -33,6 +37,31 @@
         </tbody>
       </table>
     </div>
+
+    <!-- Modal produit -->
+    <div class="modal-overlay" :class="{ show: showForm }">
+      <div class="modal">
+        <div class="modal-head"><h3>{{ editing ? '✏️ Modifier le produit' : '📦 Nouveau produit' }}</h3><button class="close-btn" @click="closeForm()">✕</button></div>
+        <div class="modal-body">
+          <div class="form-grid form-grid-2">
+            <div class="form-group" style="grid-column:1/-1;"><label>Nom du produit *</label><input type="text" v-model="form.nom" placeholder="Ex: Déodorant Roll-on Fresh 50ml"></div>
+            <div class="form-group"><label>Catégorie</label>
+              <select v-model="form.categorie"><option>Déodorant</option><option>Shampooing</option><option>Lait corps</option><option>Parfum / Eau de cologne</option><option>Gel lubrifiant</option><option>Préservatif</option><option>Soin capillaire</option><option>Hygiène intime</option><option>Bain de Bouche</option><option>Savon</option><option>Gel Douche</option><option>Gamme Baby</option><option>Huile de corps</option><option>Produit BIO</option><option>Test de Grossesse</option><option>Autre</option></select></div>
+            <div class="form-group"><label>Prix d'achat (FCFA) *</label><input type="number" v-model="form.prixAchat" placeholder="1000"></div>
+            <div class="form-group"><label>Prix de vente (FCFA) *</label><input type="number" v-model="form.prixVente" placeholder="1300"></div>
+            <div class="form-group"><label>Prix grossiste (FCFA)</label><input type="number" v-model="form.prixGros" placeholder="1200"></div>
+            <div class="form-group"><label>Stock actuel</label><input type="number" v-model="form.stock" value="0" min="0"></div>
+            <div class="form-group"><label>Seuil d'alerte</label><input type="number" v-model="form.seuilAlerte" value="5" min="0"></div>
+            <div class="form-group"><label>Fournisseur</label><input type="text" v-model="form.fournisseur" placeholder="Grossiste CI"></div>
+            <div class="form-group"><label>Unité</label><input type="text" v-model="form.unite" placeholder="pièce, flacon..."></div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
+          <button class="btn btn-primary" @click="saveProduit()">Enregistrer</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -43,7 +72,10 @@ import api from '../../services/api';
 const produits = ref([]);
 const alertes = ref({ ruptures: [], faibles: [], total: 0 });
 const loading = ref(true);
+const showForm = ref(false);
+const editing = ref(null);
 const search = ref('');
+const form = ref({ nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '' });
 
 const filteredProduits = computed(() => {
   if (!search.value) return produits.value;
@@ -66,10 +98,76 @@ async function loadProduits() {
   finally { loading.value = false; }
 }
 
-function editProduit(p) { console.log('Edit', p.id); }
+function openForm() {
+  editing.value = null;
+  form.value = { nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '' };
+  showForm.value = true;
+}
+
+function editProduit(p) {
+  editing.value = p.id;
+  form.value = {
+    nom: p.nom || '',
+    categorie: p.categorie || 'Déodorant',
+    prixAchat: p.prixAchat || 0,
+    prixVente: p.prixVente || 0,
+    prixGros: p.prixGros || 0,
+    stock: p.stock || 0,
+    seuilAlerte: p.seuilAlerte || 5,
+    fournisseur: p.fournisseur || '',
+    unite: p.unite || '',
+  };
+  showForm.value = true;
+}
+
+function closeForm() {
+  showForm.value = false;
+  editing.value = null;
+}
+
+async function saveProduit() {
+  try {
+    const data = {
+      nom: form.value.nom,
+      categorie: form.value.categorie,
+      prixAchat: form.value.prixAchat,
+      prixAchatHT: form.value.prixAchat,
+      prixVente: form.value.prixVente,
+      prixVenteHT: form.value.prixVente,
+      prixGros: form.value.prixGros,
+      prixGrosHT: form.value.prixGros,
+      marge: form.value.prixVente > 0 ? ((form.value.prixVente - form.value.prixAchat) / form.value.prixVente * 100).toFixed(1) : 0,
+      stock: parseInt(form.value.stock) || 0,
+      seuilAlerte: parseInt(form.value.seuilAlerte) || 5,
+      fournisseur: form.value.fournisseur,
+      unite: form.value.unite,
+      tvaAchat: false,
+      tvaVente: false,
+      airsi: false,
+    };
+    if (editing.value) {
+      await api.patch(`/produits/${editing.value}`, data);
+    } else {
+      await api.post('/produits', data);
+    }
+    closeForm();
+    loadProduits();
+  } catch (err) { console.error(err); alert(err.response?.data?.message || 'Erreur'); }
+}
+
 async function deleteProduit(id) {
   if (!confirm('Supprimer ce produit ?')) return;
   try { await api.delete(`/produits/${id}`); loadProduits(); } catch (err) { console.error(err); }
+}
+
+async function updateStock(p, delta) {
+  const qte = parseInt(prompt(delta > 0 ? 'Quantité à ajouter ?' : 'Quantité à retirer ?', '1') || '0');
+  if (qte > 0) {
+    try {
+      await api.post(`/produits/${p.id}/stock`, { quantite: delta > 0 ? qte : -qte, type: delta > 0 ? 'ENTREE' : 'SORTIE', motif: 'Ajustement manuel' });
+      loadProduits();
+    } catch (err) { console.error(err); alert(err.response?.data?.message || 'Erreur'); }
+  }
 }
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }

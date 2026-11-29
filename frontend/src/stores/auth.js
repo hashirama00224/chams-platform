@@ -1,0 +1,68 @@
+import { defineStore } from 'pinia';
+import api from '../services/api';
+
+export const useAuthStore = defineStore('auth', {
+  state: () => ({
+    user: JSON.parse(localStorage.getItem('user') || 'null'),
+    accessToken: localStorage.getItem('access_token'),
+    refreshToken: localStorage.getItem('refresh_token'),
+    loading: false,
+    error: null,
+  }),
+
+  getters: {
+    isAuthenticated: (state) => !!state.accessToken,
+    isClient: (state) => state.user?.role === 'CLIENT',
+    isAdmin: (state) => ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR'].includes(state.user?.role),
+  },
+
+  actions: {
+    async login(email, password, tenantId) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const { data } = await api.post('/auth/login', { email, password, tenantId });
+        this.accessToken = data.accessToken;
+        this.refreshToken = data.refreshToken;
+        this.user = data.user;
+        localStorage.setItem('access_token', data.accessToken);
+        localStorage.setItem('refresh_token', data.refreshToken);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        return data;
+      } catch (err) {
+        this.error = err.response?.data?.message || 'Erreur de connexion';
+        throw err;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async register(data) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const { data: result } = await api.post('/auth/register', data);
+        return result;
+      } catch (err) {
+        this.error = err.response?.data?.message || 'Erreur d\'inscription';
+        throw err;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    async logout() {
+      try {
+        await api.post('/auth/logout', { refreshToken: this.refreshToken });
+      } catch {
+        // Ignorer les erreurs de logout
+      }
+      this.user = null;
+      this.accessToken = null;
+      this.refreshToken = null;
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('refresh_token');
+      localStorage.removeItem('user');
+    },
+  },
+});

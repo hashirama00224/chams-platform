@@ -1,0 +1,59 @@
+import { Controller, Get, Post, Patch, Delete, Param, Query, Body, UseGuards, Req } from '@nestjs/common';
+import { CommandesService } from './commandes.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+
+@Controller('commandes')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class CommandesController {
+  constructor(private commandesService: CommandesService) {}
+
+  @Get()
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR')
+  async findAll(
+    @Req() req: any,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('statut') statut?: string,
+    @Query('clientId') clientId?: string,
+  ) {
+    return this.commandesService.findAll(
+      req.user.tenantId,
+      page ? parseInt(page) : 1,
+      limit ? parseInt(limit) : 50,
+      statut,
+      clientId,
+    );
+  }
+
+  @Get(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR', 'CLIENT')
+  async findOne(@Req() req: any, @Param('id') id: string) {
+    return this.commandesService.findOne(req.user.tenantId, id);
+  }
+
+  @Post()
+  @Roles('SUPER_ADMIN', 'ADMIN', 'COMMERCIAL', 'CLIENT')
+  async create(@Req() req: any, @Body() data: any) {
+    return this.commandesService.create(req.user.tenantId, data, req.user.id);
+  }
+
+  @Patch(':id/statut')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'COMMERCIAL', 'PREPARATEUR', 'LIVREUR')
+  async updateStatut(@Req() req: any, @Param('id') id: string, @Body() body: { statut: string }) {
+    return this.commandesService.updateStatut(req.user.tenantId, id, body.statut, req.user.id);
+  }
+
+  @Patch(':id/paiement')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'COMPTABLE', 'CAISSIER')
+  async updatePaiement(@Req() req: any, @Param('id') id: string, @Body() body: { montantPaye: number; paiementStatut: string }) {
+    return this.commandesService.updatePaiement(req.user.tenantId, id, body.montantPaye, body.paiementStatut);
+  }
+
+  @Delete(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  async remove(@Req() req: any, @Param('id') id: string) {
+    return this.commandesService.remove(req.user.tenantId, id);
+  }
+}

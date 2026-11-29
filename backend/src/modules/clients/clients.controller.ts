@@ -1,0 +1,64 @@
+import { Controller, Get, Post, Patch, Delete, Param, Query, Body, UseGuards, Req, ForbiddenException } from '@nestjs/common';
+import { ClientsService } from './clients.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+
+@Controller('clients')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class ClientsController {
+  constructor(private clientsService: ClientsService) {}
+
+  @Get()
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE')
+  async findAll(
+    @Req() req: any,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.clientsService.findAll(
+      req.user.tenantId,
+      page ? parseInt(page) : 1,
+      limit ? parseInt(limit) : 50,
+      search,
+    );
+  }
+
+  @Get(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'CLIENT')
+  async findOne(@Req() req: any, @Param('id') id: string) {
+    // Client ne peut voir que sa propre fiche
+    if (req.user.role === 'CLIENT' && req.user.clientId !== id) {
+      throw new ForbiddenException('Accès refusé');
+    }
+    return this.clientsService.findOne(req.user.tenantId, id);
+  }
+
+  @Get(':id/dashboard')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'CLIENT')
+  async getDashboard(@Req() req: any, @Param('id') id: string) {
+    if (req.user.role === 'CLIENT' && req.user.clientId !== id) {
+      throw new ForbiddenException('Accès refusé');
+    }
+    return this.clientsService.getDashboard(req.user.tenantId, id);
+  }
+
+  @Post()
+  @Roles('SUPER_ADMIN', 'ADMIN', 'COMMERCIAL')
+  async create(@Req() req: any, @Body() data: any) {
+    return this.clientsService.create(req.user.tenantId, data);
+  }
+
+  @Patch(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'COMMERCIAL')
+  async update(@Req() req: any, @Param('id') id: string, @Body() data: any) {
+    return this.clientsService.update(req.user.tenantId, id, data);
+  }
+
+  @Delete(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  async remove(@Req() req: any, @Param('id') id: string) {
+    return this.clientsService.remove(req.user.tenantId, id);
+  }
+}

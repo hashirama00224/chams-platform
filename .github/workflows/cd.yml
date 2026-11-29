@@ -1,0 +1,33 @@
+name: CD (Deploy)
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  deploy:
+    name: Deploy to production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Build frontend
+      - run: cd frontend && npm ci && npm run build
+
+      # Build backend
+      - run: cd backend && npm ci && npx prisma generate && npx prisma migrate deploy && npx nest build
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      # Deploy (example: Docker)
+      - name: Build and push Docker image
+        run: |
+          docker build -t chams-backend:${{ github.ref_name }} ./backend
+          # docker push ...
+
+      - name: Notify
+        run: echo "Deployment complete for ${{ github.ref_name }}"

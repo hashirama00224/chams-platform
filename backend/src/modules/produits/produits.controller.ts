@@ -1,0 +1,72 @@
+import { Controller, Get, Post, Patch, Delete, Param, Query, Body, UseGuards, Req } from '@nestjs/common';
+import { ProduitsService } from './produits.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+
+@Controller('produits')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class ProduitsController {
+  constructor(private produitsService: ProduitsService) {}
+
+  @Get()
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CLIENT')
+  async findAll(
+    @Req() req: any,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('search') search?: string,
+    @Query('categorie') categorie?: string,
+  ) {
+    return this.produitsService.findAll(
+      req.user.tenantId,
+      page ? parseInt(page) : 1,
+      limit ? parseInt(limit) : 50,
+      search,
+      categorie,
+    );
+  }
+
+  @Get('alertes')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK')
+  async getAlertes(@Req() req: any) {
+    return this.produitsService.getAlertes(req.user.tenantId);
+  }
+
+  @Get(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CLIENT')
+  async findOne(@Req() req: any, @Param('id') id: string) {
+    return this.produitsService.findOne(req.user.tenantId, id);
+  }
+
+  @Post()
+  @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK')
+  async create(@Req() req: any, @Body() data: any) {
+    return this.produitsService.create(req.user.tenantId, data);
+  }
+
+  @Patch(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK')
+  async update(@Req() req: any, @Param('id') id: string, @Body() data: any) {
+    return this.produitsService.update(req.user.tenantId, id, data);
+  }
+
+  @Delete(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  async remove(@Req() req: any, @Param('id') id: string) {
+    return this.produitsService.remove(req.user.tenantId, id);
+  }
+
+  @Post(':id/stock')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK', 'CAISSIER')
+  async updateStock(@Req() req: any, @Param('id') id: string, @Body() body: { quantite: number; type: string; motif?: string }) {
+    return this.produitsService.updateStock(
+      req.user.tenantId,
+      id,
+      body.quantite,
+      body.type,
+      body.motif,
+      req.user.id,
+    );
+  }
+}

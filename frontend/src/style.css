@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "./original.css";
+
+:root {
+  /* Couleurs chaudes pour rendre l'interface attractive */
+  --warm-orange: #E65100;
+  --warm-amber: #FF8F00;
+  --warm-gold: #F9A825;
+  --warm-coral: #FF7043;
+  --warm-red: #D84315;
+  --warm-peach: #FFCCBC;
+  --warm-cream: #FFF3E0;
+}
+
+/* Amélioration de l'apparence générale */
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  margin: 0;
+  overflow: hidden;
+  background: linear-gradient(135deg, #F4F6F9 0%, #E8EDF5 100%);
+}
+
+/* Sidebar avec dégradé bleu chaud */
+#sidebar {
+  background: linear-gradient(180deg, #0D47A1 0%, #1565C0 50%, #1976D2 100%);
+  box-shadow: 4px 0 20px rgba(13, 71, 161, 0.3);
+}
+
+/* Boutons avec couleurs chaudes */
+.btn-warm {
+  background: linear-gradient(135deg, #E65100, #FF8F00);
+  color: white;
+  border: none;
+  box-shadow: 0 4px 12px rgba(230, 81, 0, 0.3);
+  transition: all 0.2s;
+}
+.btn-warm:hover {
+  background: linear-gradient(135deg, #BF360C, #E65100);
+  box-shadow: 0 6px 16px rgba(230, 81, 0, 0.4);
+  transform: translateY(-1px);
+}
+
+/* KPI avec accents chauds */
+.kpi.or::before { background: linear-gradient(180deg, #F9A825, #FF8F00); }
+.kpi.rouge::before { background: linear-gradient(180deg, #C62828, #E65100); }
+
+/* Badges chauds */
+.badge-warm { background: #FFF3E0; color: #E65100; }
+.badge-gold { background: #FFF9C4; color: #F9A825; }
+
+/* Panels avec ombre douce */
+.panel {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  border: 1px solid #E8EDF5;
+}
+
+/* Topbar avec accent chaud */
+#topbar {
+  border-bottom: 2px solid #F9A825;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+/* Scrollbar personnalisée */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #F4F6F9; }
+::-webkit-scrollbar-thumb { background: #B0BEC5; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #78909C; }

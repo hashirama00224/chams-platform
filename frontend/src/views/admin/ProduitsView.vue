@@ -2,7 +2,7 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <input class="search-bar" placeholder="🔍 Rechercher un produit..." v-model="search" @input="filterProduits">
-      <button class="btn btn-primary" @click="openForm()">＋ Nouveau produit</button>
+      <button class="btn btn-nouveau" @click="openForm()">＋ Nouveau produit</button>
     </div>
     <div id="stock-alerts-box" style="margin-bottom:16px;">
       <div v-for="p in alertes.ruptures" :key="'r'+p.id" class="alert alert-rouge">⚠️ <strong>{{ p.nom }}</strong> : rupture de stock</div>
@@ -27,8 +27,8 @@
             </td>
             <td>{{ p.seuilAlerte }}</td>
             <td class="gap-8">
-              <button class="btn btn-ghost btn-sm" @click="editProduit(p)">✏️</button>
-              <button class="btn btn-danger btn-sm" @click="deleteProduit(p.id)">🗑</button>
+              <button class="btn btn-edit btn-sm" @click="editProduit(p)">✏️ Modifier</button>
+              <button class="btn btn-delete btn-sm" @click="deleteProduit(p.id)">🗑 Supprimer</button>
             </td>
           </tr>
           <tr v-if="!filteredProduits.length">
@@ -58,7 +58,7 @@
         </div>
         <div class="modal-foot">
           <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-primary" @click="saveProduit()">Enregistrer</button>
+          <button class="btn btn-nouveau" @click="saveProduit()">💾 Enregistrer</button>
         </div>
       </div>
     </div>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chams - Hors ligne</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #0D47A1 0%, #1565C0 50%, #1976D2 100%);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+      padding: 20px;
+    }
+    .container {
+      max-width: 400px;
+    }
+    .icon {
+      font-size: 64px;
+      margin-bottom: 24px;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.8; }
+    }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 12px;
+    }
+    p {
+      font-size: 14px;
+      opacity: 0.8;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    button {
+      background: #F9A825;
+      color: #0D47A1;
+      border: none;
+      padding: 12px 32px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button:hover {
+      background: #FF8F00;
+      transform: translateY(-2px);
+    }
+    .status {
+      margin-top: 24px;
+      font-size: 12px;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="icon">📡</div>
+    <h1>Vous êtes hors ligne</h1>
+    <p>
+      Votre connexion internet semble interrompue. 
+      Les données en cache sont disponibles. 
+      Les opérations en attente seront synchronisées 
+      automatiquement au retour de la connexion.
+    </p>
+    <button onclick="window.location.reload()">Réessayer</button>
+    <div class="status" id="status">Vérification de la connexion...</div>
+  </div>
+  <script>
+    function checkConnection() {
+      const status = document.getElementById('status');
+      if (navigator.onLine) {
+        status.textContent = 'Connexion détectée. Rechargement...';
+        setTimeout(() => window.location.reload(), 1000);
+      } else {
+        status.textContent = 'Toujours hors ligne. Nouvelle vérification dans 5 secondes...';
+        setTimeout(checkConnection, 5000);
+      }
+    }
+    setTimeout(checkConnection, 2000);
+  </script>
+</body>
+</html>

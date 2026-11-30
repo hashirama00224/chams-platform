@@ -40,6 +40,15 @@
       <div class="nav-item" :class="{ active: $route.path === '/admin/comptabilite' }" @click="navigate('/admin/comptabilite')">
         <span class="icon">📒</span> Comptabilité
       </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/ecritures' }" @click="navigate('/admin/ecritures')">
+        <span class="icon">📝</span> Écritures
+      </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/grand-livre' }" @click="navigate('/admin/grand-livre')">
+        <span class="icon">📖</span> Grand livre
+      </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/bilan' }" @click="navigate('/admin/bilan')">
+        <span class="icon">📊</span> Bilan
+      </div>
       <div class="nav-section">Outils</div>
       <div class="nav-item" :class="{ active: $route.path === '/admin/alertes' }" @click="navigate('/admin/alertes')">
         <span class="icon">🔔</span> Alertes
@@ -47,15 +56,33 @@
       <div class="nav-item" :class="{ active: $route.path === '/admin/suggestions' }" @click="navigate('/admin/suggestions')">
         <span class="icon">🧠</span> Suggestions
       </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/recherche' }" @click="navigate('/admin/recherche')">
+        <span class="icon">🔍</span> Recherche
+      </div>
+      <div class="nav-section">Pilotage</div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/score-clients' }" @click="navigate('/admin/score-clients')">
+        <span class="icon">⭐</span> Score Clients
+      </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/prevision-stock' }" @click="navigate('/admin/prevision-stock')">
+        <span class="icon">🔮</span> Prévision Stock
+      </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/objectif' }" @click="navigate('/admin/objectif')">
+        <span class="icon">🎯</span> Objectif CA
+      </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/relances' }" @click="navigate('/admin/relances')">
+        <span class="icon">📞</span> Relances
+      </div>
       <div class="sidebar-footer">v2.0 • Abidjan 2025</div>
     </div>
 
     <!-- MAIN -->
     <div id="main">
       <div id="topbar">
+        <button class="btn btn-ghost btn-sm" @click="toggleSidebar" style="display:none;" id="menu-toggle">☰</button>
         <h2>{{ pageTitle }}</h2>
         <div class="topbar-right">
           <span style="font-size:12px;color:var(--texte-sec);">{{ currentDate }}</span>
+          <button class="btn btn-ghost btn-sm" @click="toggleTheme" title="Changer le thème">🌙</button>
           <button class="btn btn-ghost btn-sm" @click="logout">🚪 Déconnexion</button>
         </div>
       </div>
@@ -67,7 +94,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 
@@ -87,16 +114,47 @@ const pageTitle = computed(() => {
     '/admin/finances': 'Finances',
     '/admin/tresorerie': 'Trésorerie',
     '/admin/comptabilite': 'Comptabilité',
+    '/admin/ecritures': 'Écritures comptables',
+    '/admin/grand-livre': 'Grand livre',
+    '/admin/bilan': 'Bilan comptable',
     '/admin/alertes': 'Alertes',
     '/admin/suggestions': 'Suggestions intelligentes',
+    '/admin/recherche': 'Recherche universelle',
+    '/admin/score-clients': 'Score & Classement Clients',
+    '/admin/prevision-stock': 'Prévision de Stock',
+    '/admin/objectif': 'Objectif CA mensuel',
+    '/admin/relances': 'Relances clients',
   };
   return titles[route.path] || 'Administration';
 });
 
 const currentDate = new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
+// Thème sombre/clair
+const isDark = ref(localStorage.getItem('theme') === 'dark');
+if (isDark.value) document.documentElement.setAttribute('data-theme', 'dark');
+
+function toggleTheme() {
+  isDark.value = !isDark.value;
+  if (isDark.value) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'light');
+  }
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar) sidebar.classList.toggle('sidebar-open');
+}
+
 function navigate(path) {
   router.push(path);
+  // Fermer le sidebar mobile après navigation
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar) sidebar.classList.remove('sidebar-open');
 }
 
 async function logout() {

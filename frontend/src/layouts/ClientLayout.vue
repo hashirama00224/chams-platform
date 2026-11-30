@@ -29,9 +29,11 @@
     <!-- MAIN -->
     <div id="main">
       <div id="topbar">
+        <button class="btn btn-ghost btn-sm" @click="toggleSidebar" style="display:none;" id="menu-toggle">☰</button>
         <h2>{{ pageTitle }}</h2>
         <div class="topbar-right">
           <span style="font-size:12px;color:var(--texte-sec);">{{ currentDate }}</span>
+          <button class="btn btn-ghost btn-sm" @click="toggleTheme" title="Changer le thème">🌙</button>
           <span style="font-size:12px;color:var(--bleu-fonce);font-weight:600;">{{ auth.user?.prenom }} {{ auth.user?.nom }}</span>
           <button class="btn btn-ghost btn-sm" @click="logout">🚪 Déconnexion</button>
         </div>
@@ -44,7 +46,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 
@@ -65,8 +67,29 @@ const pageTitle = computed(() => {
 
 const currentDate = new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
+const isDark = ref(localStorage.getItem('theme') === 'dark');
+if (isDark.value) document.documentElement.setAttribute('data-theme', 'dark');
+
+function toggleTheme() {
+  isDark.value = !isDark.value;
+  if (isDark.value) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'light');
+  }
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar) sidebar.classList.toggle('sidebar-open');
+}
+
 function navigate(path) {
   router.push(path);
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar) sidebar.classList.remove('sidebar-open');
 }
 
 async function logout() {

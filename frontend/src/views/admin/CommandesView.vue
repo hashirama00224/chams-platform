@@ -2,7 +2,7 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <input class="search-bar" placeholder="🔍 Rechercher une commande..." v-model="search" @input="filterCommandes">
-      <button class="btn btn-primary" @click="$router.push('/admin/commandes/new')">＋ Nouvelle commande</button>
+      <button class="btn btn-nouveau" @click="alert('Fonctionnalité en cours de développement')">＋ Nouvelle commande</button>
     </div>
     <div class="panel">
       <table id="tbl-cmds">
@@ -16,9 +16,9 @@
             <td><span class="badge" :class="paiementBadge(c.paiementStatut)">{{ c.paiementStatut }}</span></td>
             <td><span class="badge" :class="statutBadge(c.statut)">{{ c.statut }}</span></td>
             <td class="gap-8">
-              <button class="btn btn-ghost btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Valider">✅</button>
-              <button class="btn btn-success btn-sm" @click="changeStatut(c.id, 'LIVREE')" title="Livrer">🚚</button>
-              <button class="btn btn-danger btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler">❌</button>
+              <button class="btn btn-info btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Valider">✅ Valider</button>
+              <button class="btn btn-view btn-sm" @click="changeStatut(c.id, 'LIVREE')" title="Livrer">🚚 Livrer</button>
+              <button class="btn btn-delete btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler">❌ Annuler</button>
             </td>
           </tr>
           <tr v-if="!filteredCommandes.length">

@@ -5,7 +5,7 @@
     <!-- Alertes stock -->
     <div class="panel">
       <div class="panel-head"><h3>📦 Stock : ruptures et stock faible</h3>
-        <button class="btn btn-ghost btn-sm" @click="$router.push('/admin/produits')">Gérer le stock</button>
+        <button class="btn btn-info btn-sm" @click="$router.push('/admin/produits')">📦 Gérer le stock</button>
       </div>
       <div class="panel-body" style="padding:0;">
         <table>
@@ -36,7 +36,7 @@
     <!-- Créances -->
     <div class="panel">
       <div class="panel-head"><h3>💳 Créances à recouvrer</h3>
-        <button class="btn btn-ghost btn-sm" @click="$router.push('/admin/finances')">Voir les finances</button>
+        <button class="btn btn-info btn-sm" @click="$router.push('/admin/finances')">💰 Voir les finances</button>
       </div>
       <div class="panel-body" style="padding:0;">
         <table>

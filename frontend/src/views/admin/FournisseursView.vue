@@ -2,7 +2,7 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <input class="search-bar" placeholder="🔍 Rechercher un fournisseur..." v-model="search" @input="filterFournisseurs">
-      <button class="btn btn-primary" @click="openForm()">＋ Nouveau fournisseur</button>
+      <button class="btn btn-nouveau" @click="openForm()">＋ Nouveau fournisseur</button>
     </div>
     <div class="panel">
       <table>
@@ -15,8 +15,8 @@
             <td>{{ f.email || '—' }}</td>
             <td>{{ f.delaiLivraison ? f.delaiLivraison + ' j' : '—' }}</td>
             <td class="gap-8">
-              <button class="btn btn-ghost btn-sm" @click="editFournisseur(f)">✏️</button>
-              <button class="btn btn-danger btn-sm" @click="deleteFournisseur(f.id)">🗑</button>
+              <button class="btn btn-edit btn-sm" @click="editFournisseur(f)">✏️ Modifier</button>
+              <button class="btn btn-delete btn-sm" @click="deleteFournisseur(f.id)">🗑 Supprimer</button>
             </td>
           </tr>
           <tr v-if="!filteredFournisseurs.length">
@@ -43,7 +43,7 @@
         </div>
         <div class="modal-foot">
           <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-primary" @click="saveFournisseur()">Enregistrer</button>
+          <button class="btn btn-nouveau" @click="saveFournisseur()">💾 Enregistrer</button>
         </div>
       </div>
     </div>

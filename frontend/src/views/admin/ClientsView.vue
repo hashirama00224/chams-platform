@@ -2,7 +2,7 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <input class="search-bar" placeholder="🔍 Rechercher un point de vente..." v-model="search" @input="filterClients">
-      <button class="btn btn-primary" @click="openForm()">＋ Nouveau point de vente</button>
+      <button class="btn btn-nouveau" @click="openForm()">＋ Nouveau point de vente</button>
     </div>
     <div class="panel">
       <table id="tbl-clients">
@@ -16,8 +16,8 @@
             <td><strong>{{ formatMoney(c.caTotal) }} FCFA</strong></td>
             <td>{{ c.lastPurchase ? formatDate(c.lastPurchase) : '—' }}</td>
             <td class="gap-8">
-              <button class="btn btn-ghost btn-sm" @click="editClient(c)">✏️</button>
-              <button class="btn btn-danger btn-sm" @click="deleteClient(c.id)">🗑</button>
+              <button class="btn btn-edit btn-sm" @click="editClient(c)">✏️ Modifier</button>
+              <button class="btn btn-delete btn-sm" @click="deleteClient(c.id)">🗑 Supprimer</button>
             </td>
           </tr>
           <tr v-if="!filteredClients.length">
@@ -47,7 +47,7 @@
         </div>
         <div class="modal-foot">
           <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-primary" @click="saveClient()">Enregistrer</button>
+          <button class="btn btn-nouveau" @click="saveClient()">💾 Enregistrer</button>
         </div>
       </div>
     </div>

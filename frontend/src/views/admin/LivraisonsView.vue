@@ -2,7 +2,7 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <h2 class="section-title" style="margin:0;">🚚 Livraisons</h2>
-      <button class="btn btn-primary" @click="openForm()">＋ Nouvelle tournée</button>
+      <button class="btn btn-nouveau" @click="openForm()">＋ Nouvelle tournée</button>
     </div>
     <div class="panel">
       <table>
@@ -15,7 +15,7 @@
             <td>{{ formatMoney(l.commission) }} FCFA</td>
             <td><span class="badge" :class="statutBadge(l.statut)">{{ l.statut }}</span></td>
             <td class="gap-8">
-              <button v-if="l.statut !== 'TERMINEE'" class="btn btn-success btn-sm" @click="terminer(l.id)">✅ Terminer</button>
+              <button v-if="l.statut !== 'TERMINEE'" class="btn btn-view btn-sm" @click="terminer(l.id)">✅ Terminer</button>
             </td>
           </tr>
           <tr v-if="!livraisons.length">
@@ -53,7 +53,7 @@
         </div>
         <div class="modal-foot">
           <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-primary" @click="saveLivraison()">Enregistrer</button>
+          <button class="btn btn-nouveau" @click="saveLivraison()">💾 Enregistrer</button>
         </div>
       </div>
     </div>

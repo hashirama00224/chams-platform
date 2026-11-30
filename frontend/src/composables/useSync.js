@@ -17,18 +17,29 @@ export function useSync() {
     isSyncing.value = true;
 
     try {
-      // 1. Push les opérations en attente
+      // 1. Push les opérations en attente avec retry
       const pending = await getPendingOperations();
       if (pending.length > 0) {
-        try {
-          await api.post('/sync/push', { operations: pending });
-          for (const op of pending) {
-            await markOperationApplied(op.id);
-          }
-        } catch (err) {
-          console.error('Erreur push sync:', err);
-          for (const op of pending) {
-            await markOperationFailed(op.id);
+        const maxRetries = 5;
+        const backoffDelays = [0, 5000, 15000, 30000, 60000];
+
+        for (const op of pending) {
+          let success = false;
+          for (let attempt = 0; attempt < maxRetries; attempt++) {
+            if (attempt > 0) {
+              await new Promise(resolve => setTimeout(resolve, backoffDelays[attempt]));
+            }
+            try {
+              await api.post('/sync/push', { operations: [op] });
+              await markOperationApplied(op.id);
+              success = true;
+              break;
+            } catch (err) {
+              console.error(`Tentative ${attempt + 1} échouée pour ${op.operationId}:`, err.message);
+              if (attempt === maxRetries - 1) {
+                await markOperationFailed(op.id);
+              }
+            }
           }
         }
       }

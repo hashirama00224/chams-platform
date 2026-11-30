@@ -122,6 +122,71 @@ export class SuggestionsService {
     return suggestions.sort((a, b) => b.joursDepuisDerniere - a.joursDepuisDerniere);
   }
 
+  // Prévision des ventes (basée sur l'historique)
+  async getPrevisionVentes(tenantId: string) {
+    const commandes = await this.prisma.commande.findMany({
+      where: { tenantId, statut: 'LIVREE' },
+      orderBy: { date: 'asc' },
+    });
+
+    // Grouper par mois
+    const parMois: Record<string, number> = {};
+    commandes.forEach((c) => {
+      const m = c.date.toISOString().substr(0, 7);
+      parMois[m] = (parMois[m] || 0) + c.total;
+    });
+
+    const mois = Object.keys(parMois).sort();
+    if (mois.length < 2) {
+      return { historique: [], prevision: null, message: 'Pas assez de données pour une prévision.' };
+    }
+
+    // Calculer la tendance (moyenne mobile sur 3 mois)
+    const valeurs = mois.map((m) => parMois[m]);
+    const moyenne = valeurs.reduce((s, v) => s + v, 0) / valeurs.length;
+
+    // Tendance linéaire simple
+    const n = valeurs.length;
+    const sumX = (n * (n - 1)) / 2;
+    const sumY = valeurs.reduce((s, v) => s + v, 0);
+    const sumXY = valeurs.reduce((s, v, i) => s + i * v, 0);
+    const sumX2 = (n * (n - 1) * (2 * n - 1)) / 6;
+    const pente = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+    const intercept = (sumY - pente * sumX) / n;
+
+    // Prévision pour les 3 prochains mois
+    const dernierMois = new Date(mois[mois.length - 1] + '-01');
+    const previsions = [];
+    for (let i = 1; i <= 3; i++) {
+      const d = new Date(dernierMois);
+      d.setMonth(d.getMonth() + i);
+      const moisStr = d.toISOString().substr(0, 7);
+      const valeurPrevue = Math.round(intercept + pente * (n - 1 + i));
+      previsions.push({
+        mois: moisStr,
+        valeur: Math.max(0, valeurPrevue),
+        confiance: Math.max(0.3, 1 - i * 0.15), // Confiance diminue avec le temps
+      });
+    }
+
+    // Calcul de la fiabilité (R²)
+    const moyenneY = sumY / n;
+    const ssRes = valeurs.reduce((s, v, i) => s + Math.pow(v - (intercept + pente * i), 2), 0);
+    const ssTot = valeurs.reduce((s, v) => s + Math.pow(v - moyenneY, 2), 0);
+    const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 0;
+
+    return {
+      historique: mois.map((m) => ({ mois: m, valeur: Math.round(parMois[m]) })),
+      tendance: pente > 0 ? 'hausse' : pente < 0 ? 'baisse' : 'stable',
+      moyenneMensuelle: Math.round(moyenne),
+      r2: Math.round(r2 * 100) / 100,
+      previsions,
+      message: r2 > 0.5
+        ? `Prévision basée sur ${mois.length} mois de données (fiabilité: ${Math.round(r2 * 100)}%).`
+        : `Données insuffisantes pour une prévision fiable. Ajoutez plus d'historique.`,
+    };
+  }
+
   // Détection des clients à risque (baisse d'activité)
   async getClientsARisque(tenantId: string) {
     const clients = await this.prisma.client.findMany({

@@ -26,4 +26,10 @@ export class SuggestionsController {
   async getClientsARisque(@Req() req: any) {
     return this.service.getClientsARisque(req.user.tenantId);
   }
+
+  @Get('prevision-ventes')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR')
+  async getPrevisionVentes(@Req() req: any) {
+    return this.service.getPrevisionVentes(req.user.tenantId);
+  }
 }

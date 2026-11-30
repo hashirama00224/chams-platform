@@ -49,6 +49,7 @@ const routes = [
       { path: 'grand-livre', name: 'admin-grand-livre', component: () => import('../views/admin/GrandLivreView.vue') },
       { path: 'bilan', name: 'admin-bilan', component: () => import('../views/admin/BilanView.vue') },
       { path: 'suggestions', name: 'admin-suggestions', component: () => import('../views/admin/SuggestionsView.vue') },
+      { path: 'notifications', name: 'admin-notifications', component: () => import('../views/admin/NotificationsView.vue') },
       { path: 'recherche', name: 'admin-recherche', component: () => import('../views/admin/RechercheView.vue') },
       { path: 'score-clients', name: 'admin-score-clients', component: () => import('../views/admin/ScoreClientsView.vue') },
       { path: 'prevision-stock', name: 'admin-prevision-stock', component: () => import('../views/admin/PrevisionStockView.vue') },

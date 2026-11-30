@@ -53,6 +53,9 @@
       <div class="nav-item" :class="{ active: $route.path === '/admin/alertes' }" @click="navigate('/admin/alertes')">
         <span class="icon">🔔</span> Alertes
       </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/notifications' }" @click="navigate('/admin/notifications')">
+        <span class="icon">📬</span> Notifications
+      </div>
       <div class="nav-item" :class="{ active: $route.path === '/admin/suggestions' }" @click="navigate('/admin/suggestions')">
         <span class="icon">🧠</span> Suggestions
       </div>

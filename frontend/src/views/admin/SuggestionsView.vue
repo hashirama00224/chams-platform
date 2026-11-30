@@ -105,6 +105,35 @@
         </div>
       </div>
     </div>
+
+    <!-- Prévision des ventes -->
+    <div class="panel">
+      <div class="panel-head"><h3>📈 Prévision des ventes</h3></div>
+      <div class="panel-body">
+        <div v-if="previsionVentes" class="space-y-4">
+          <div class="stat-row">
+            <div class="stat-item"><div class="val">{{ formatMoney(previsionVentes.moyenneMensuelle) }}</div><div class="lbl">Moyenne mensuelle</div></div>
+            <div class="stat-item"><div class="val">{{ previsionVentes.tendance === 'hausse' ? '📈' : previsionVentes.tendance === 'baisse' ? '📉' : '➡️' }} {{ previsionVentes.tendance }}</div><div class="lbl">Tendance</div></div>
+            <div class="stat-item"><div class="val">{{ Math.round(previsionVentes.r2 * 100) }}%</div><div class="lbl">Fiabilité (R²)</div></div>
+          </div>
+          <div v-if="previsionVentes.previsions?.length" style="margin-top:16px;">
+            <h4 style="font-size:13px;font-weight:700;color:var(--texte);margin-bottom:8px;">Prévisions pour les 3 prochains mois</h4>
+            <table>
+              <thead><tr><th>Mois</th><th>CA prévu</th><th>Confiance</th></tr></thead>
+              <tbody>
+                <tr v-for="p in previsionVentes.previsions" :key="p.mois">
+                  <td>{{ formatMonth(p.mois) }}</td>
+                  <td><strong>{{ formatMoney(p.valeur) }} FCFA</strong></td>
+                  <td>{{ Math.round(p.confiance * 100) }}%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="font-size:12px;color:var(--texte-sec);margin-top:8px;">{{ previsionVentes.message }}</p>
+        </div>
+        <div v-else style="text-align:center;padding:20px;color:var(--texte-sec);">Chargement...</div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -115,24 +144,32 @@ import api from '../../services/api';
 const reappro = ref([]);
 const commandesClients = ref([]);
 const clientsARisque = ref([]);
+const previsionVentes = ref(null);
 const loading = ref(true);
 
 onMounted(async () => {
   loading.value = true;
   try {
-    const [r, c, a] = await Promise.all([
+    const [r, c, a, p] = await Promise.all([
       api.get('/suggestions/reapprovisionnement'),
       api.get('/suggestions/commandes-clients'),
       api.get('/suggestions/clients-a-risque'),
+      api.get('/suggestions/prevision-ventes'),
     ]);
     reappro.value = r.data || [];
     commandesClients.value = c.data || [];
     clientsARisque.value = a.data || [];
+    previsionVentes.value = p.data || null;
   } catch (err) { console.error(err); }
   finally { loading.value = false; }
 });
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
+function formatMonth(m) {
+  const months = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+  const [y, mo] = m.split('-');
+  return months[parseInt(mo) - 1] + ' ' + y;
+}
 function formatDate(d) {
   if (!d) return '—';
   const date = new Date(d);

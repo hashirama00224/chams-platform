@@ -14,6 +14,7 @@ import { ComptabiliteModule } from './modules/comptabilite/comptabilite.module';
 import { FinancesModule } from './modules/finances/finances.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { SuggestionsModule } from './modules/suggestions/suggestions.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PrismaService } from './prisma/prisma.service';
 
 @Module({
@@ -36,6 +37,7 @@ import { PrismaService } from './prisma/prisma.service';
     FinancesModule,
     SyncModule,
     SuggestionsModule,
+    NotificationsModule,
   ],
   providers: [PrismaService],
   exports: [PrismaService],

@@ -30,6 +30,16 @@
       <div class="nav-item" :class="{ active: $route.path === '/admin/livraisons' }" @click="navigate('/admin/livraisons')">
         <span class="icon">🚚</span> Livraisons
       </div>
+      <div class="nav-section">Documents</div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/rapport' }" @click="navigate('/admin/rapport')">
+        <span class="icon">📄</span> Rapport mensuel
+      </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/bons-livraison' }" @click="navigate('/admin/bons-livraison')">
+        <span class="icon">🧾</span> Bons de livraison
+      </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/proformas' }" @click="navigate('/admin/proformas')">
+        <span class="icon">📝</span> Factures proforma
+      </div>
       <div class="nav-section">Finance</div>
       <div class="nav-item" :class="{ active: $route.path === '/admin/finances' }" @click="navigate('/admin/finances')">
         <span class="icon">💰</span> Finances
@@ -74,6 +84,13 @@
       </div>
       <div class="nav-item" :class="{ active: $route.path === '/admin/relances' }" @click="navigate('/admin/relances')">
         <span class="icon">📞</span> Relances
+      </div>
+      <div class="nav-section">Système</div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/utilisateurs' }" @click="navigate('/admin/utilisateurs')">
+        <span class="icon">👥</span> Utilisateurs
+      </div>
+      <div class="nav-item" :class="{ active: $route.path === '/admin/parametres' }" @click="navigate('/admin/parametres')">
+        <span class="icon">⚙️</span> Paramètres
       </div>
       <div class="sidebar-footer">v2.0 • Abidjan 2025</div>
     </div>
@@ -127,6 +144,11 @@ const pageTitle = computed(() => {
     '/admin/prevision-stock': 'Prévision de Stock',
     '/admin/objectif': 'Objectif CA mensuel',
     '/admin/relances': 'Relances clients',
+    '/admin/rapport': 'Rapport mensuel',
+    '/admin/bons-livraison': 'Bons de livraison',
+    '/admin/proformas': 'Factures proforma',
+    '/admin/utilisateurs': 'Gestion des utilisateurs',
+    '/admin/parametres': 'Paramètres de l’entreprise',
   };
   return titles[route.path] || 'Administration';
 });

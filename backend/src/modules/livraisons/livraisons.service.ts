@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
+import { getPrefixe } from '../../common/utils/numerotation.util';
 
 @Injectable()
 export class LivraisonsService {
@@ -17,10 +18,11 @@ export class LivraisonsService {
   }
 
   async create(tenantId: string, data: any, utilisateurId?: string) {
+    const prefixe = await getPrefixe(this.prisma, tenantId, 'prefixeLivraison', 'LIV');
     const livraison = await this.prisma.livraison.create({
       data: {
         tenantId,
-        num: `LIV-${String(await this.prisma.livraison.count({ where: { tenantId } }) + 1).padStart(3, '0')}`,
+        num: `${prefixe}-${String(await this.prisma.livraison.count({ where: { tenantId } }) + 1).padStart(3, '0')}`,
         date: data.date ? new Date(data.date) : new Date(),
         livreurId: data.livreurId || null,
         cmdIds: data.cmdIds || [],

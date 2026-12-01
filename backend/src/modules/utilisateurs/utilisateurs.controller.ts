@@ -1,0 +1,51 @@
+import { Controller, Get, Post, Patch, Delete, Param, Query, Body, UseGuards, Req } from '@nestjs/common';
+import { UtilisateursService } from './utilisateurs.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+
+@Controller('utilisateurs')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class UtilisateursController {
+  constructor(private service: UtilisateursService) {}
+
+  @Get()
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR')
+  async findAll(@Req() req: any, @Query('search') search?: string) {
+    return this.service.findAll(req.user.tenantId, search);
+  }
+
+  @Get(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR')
+  async findOne(@Req() req: any, @Param('id') id: string) {
+    return this.service.findOne(req.user.tenantId, id);
+  }
+
+  @Post()
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  async create(@Req() req: any, @Body() data: any) {
+    return this.service.create(req.user.tenantId, data, req.user);
+  }
+
+  @Patch(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  async update(@Req() req: any, @Param('id') id: string, @Body() data: any) {
+    return this.service.update(req.user.tenantId, id, data, req.user);
+  }
+
+  @Patch(':id/mot-de-passe')
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  async reinitialiserMotDePasse(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: { password: string },
+  ) {
+    return this.service.reinitialiserMotDePasse(req.user.tenantId, id, body?.password);
+  }
+
+  @Delete(':id')
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  async remove(@Req() req: any, @Param('id') id: string) {
+    return this.service.remove(req.user.tenantId, id, req.user);
+  }
+}

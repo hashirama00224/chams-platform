@@ -33,8 +33,40 @@ model Tenant {
   ecrituresComptables EcritureComptable[]
   notifications Notification[]
   auditLogs AuditLog[]
+  parametres ParametresEntreprise?
 
   @@map("tenants")
+}
+
+// ==============================
+// PARAMÈTRES ENTREPRISE
+// ==============================
+model ParametresEntreprise {
+  id                   String   @id @default(uuid())
+  tenantId             String   @unique
+  tenant               Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  nomEntreprise        String   @default("CHAMS ENTREPRISE GROUPS")
+  slogan               String   @default("Société de distribution")
+  adresse              String   @default("Abidjan, Côte d'Ivoire")
+  telephone            String?
+  email                String?
+  siteWeb              String?
+  rccm                 String?
+  compteContribuable   String?
+  devise               String   @default("XOF")
+  tvaTaux              Decimal  @default(18)
+  logoUrl              String?
+  conditionsPaiement   String?
+  mentionsLegales      String?
+  delaiPaiementDefaut  Int      @default(0)
+  plafondCreditDefaut  Decimal  @default(0)
+  prefixeCommande      String   @default("CMD")
+  prefixeProforma      String   @default("PRO")
+  prefixeLivraison     String   @default("LIV")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("parametres_entreprise")
 }
 
 // ==============================
@@ -420,6 +452,7 @@ model Proforma {
   total       Decimal
   notes       String?
   statut      StatutProforma  @default(EN_ATTENTE)
+  commandeGenereeId String?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
 

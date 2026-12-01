@@ -1,0 +1,342 @@
+<template>
+  <div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <input class="search-bar" placeholder="🔍 Rechercher un utilisateur..." v-model="recherche">
+        <select v-model="filtreRole" class="search-bar" style="min-width:170px;">
+          <option value="">Tous les rôles</option>
+          <option v-for="r in roles" :key="r.valeur" :value="r.valeur">{{ r.libelle }}</option>
+        </select>
+      </div>
+      <button v-if="peutGerer" class="btn btn-nouveau" @click="ouvrirCreation">＋ Nouvel utilisateur</button>
+    </div>
+
+    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;">✅ {{ message }}</div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;">⚠️ {{ erreur }}</div>
+
+    <div class="stat-row" style="margin-bottom:16px;">
+      <div class="stat-item"><div class="val">{{ utilisateurs.length }}</div><div class="lbl">Utilisateurs</div></div>
+      <div class="stat-item"><div class="val">{{ actifs }}</div><div class="lbl">Comptes actifs</div></div>
+      <div class="stat-item"><div class="val">{{ clientsLies }}</div><div class="lbl">Comptes clients</div></div>
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead>
+          <tr><th>Utilisateur</th><th>Email</th><th>Rôle</th><th>Point de vente lié</th><th>Statut</th><th>Dernière connexion</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="u in utilisateursFiltres" :key="u.id">
+            <td>
+              <strong>{{ u.prenom }} {{ u.nom }}</strong>
+              <span v-if="u.id === moi?.id" class="badge badge-bleu" style="margin-left:6px;">Moi</span>
+            </td>
+            <td>{{ u.email }}</td>
+            <td><span class="badge" :class="badgeRole(u.role)">{{ libelleRole(u.role) }}</span></td>
+            <td>{{ u.client?.nom || '—' }}</td>
+            <td>
+              <span class="badge" :class="u.actif ? 'badge-vert' : 'badge-rouge'">{{ u.actif ? 'Actif' : 'Désactivé' }}</span>
+            </td>
+            <td>{{ u.lastLogin ? formatDateCourte(u.lastLogin) : 'Jamais' }}</td>
+            <td class="gap-8" style="flex-wrap:wrap;">
+              <template v-if="peutGerer">
+                <button class="btn btn-edit btn-sm" @click="ouvrirEdition(u)">✏️ Modifier</button>
+                <button class="btn btn-info btn-sm" @click="ouvrirReinit(u)">🔑 Mot de passe</button>
+                <button
+                  v-if="u.id !== moi?.id"
+                  class="btn btn-sm"
+                  :class="u.actif ? 'btn-delete' : 'btn-view'"
+                  @click="basculerActif(u)"
+                >{{ u.actif ? '⏸ Désactiver' : '▶️ Activer' }}</button>
+              </template>
+              <span v-else style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
+            </td>
+          </tr>
+          <tr v-if="!utilisateursFiltres.length">
+            <td colspan="7" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucun utilisateur trouvé</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Modal création / édition -->
+    <div class="modal-overlay" :class="{ show: showForm }">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>{{ edition ? '✏️ Modifier l’utilisateur' : '👤 Nouvel utilisateur' }}</h3>
+          <button class="close-btn" @click="fermerForm">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid form-grid-2">
+            <div class="form-group"><label>Prénom</label><input type="text" v-model="form.prenom" placeholder="Prénom"></div>
+            <div class="form-group"><label>Nom *</label><input type="text" v-model="form.nom" placeholder="Nom"></div>
+            <div class="form-group"><label>Email *</label><input type="email" v-model="form.email" placeholder="utilisateur@chams.ci"></div>
+            <div class="form-group"><label>Rôle *</label>
+              <select v-model="form.role">
+                <option v-for="r in rolesDisponibles" :key="r.valeur" :value="r.valeur">{{ r.libelle }}</option>
+              </select>
+            </div>
+            <div class="form-group" v-if="!edition"><label>Mot de passe * (8 caractères min.)</label><input type="password" v-model="form.password" placeholder="••••••••"></div>
+            <div class="form-group" v-if="!edition"><label>Confirmer le mot de passe *</label><input type="password" v-model="form.passwordConfirm" placeholder="••••••••"></div>
+            <div class="form-group" v-if="form.role === 'CLIENT'">
+              <label>Point de vente lié</label>
+              <select v-model="form.clientId">
+                <option value="">— Aucun —</option>
+                <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.nom }} ({{ c.type }})</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Compte actif</label>
+              <select v-model="form.actif">
+                <option :value="true">Oui</option>
+                <option :value="false">Non</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" @click="fermerForm">Annuler</button>
+          <button class="btn btn-nouveau" @click="enregistrer" :disabled="saving">
+            {{ saving ? '⏳...' : '💾 Enregistrer' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal réinitialisation mot de passe -->
+    <div class="modal-overlay" :class="{ show: showReinit }">
+      <div class="modal">
+        <div class="modal-head">
+          <h3>🔑 Réinitialiser le mot de passe</h3>
+          <button class="close-btn" @click="fermerReinit">✕</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:13px;color:var(--texte-sec);margin-bottom:14px;">
+            Compte : <strong>{{ utilisateurReinit?.prenom }} {{ utilisateurReinit?.nom }}</strong> ({{ utilisateurReinit?.email }})
+          </p>
+          <div class="form-group"><label>Nouveau mot de passe * (8 caractères min.)</label><input type="password" v-model="nouveauMotDePasse" placeholder="••••••••"></div>
+          <div class="form-group" style="margin-top:10px;"><label>Confirmer *</label><input type="password" v-model="confirmationMotDePasse" placeholder="••••••••"></div>
+          <p style="font-size:12px;color:var(--texte-sec);margin-top:12px;">⚠️ Toutes les sessions actives de cet utilisateur seront déconnectées.</p>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" @click="fermerReinit">Annuler</button>
+          <button class="btn btn-nouveau" @click="reinitialiser" :disabled="saving">🔑 Réinitialiser</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from 'vue';
+import api from '../../services/api';
+import { formatDateCourte } from '../../utils/documents';
+
+const roles = [
+  { valeur: 'SUPER_ADMIN', libelle: 'Super administrateur' },
+  { valeur: 'ADMIN', libelle: 'Administrateur' },
+  { valeur: 'DIRECTEUR', libelle: 'Directeur' },
+  { valeur: 'COMMERCIAL', libelle: 'Commercial' },
+  { valeur: 'COMPTABLE', libelle: 'Comptable' },
+  { valeur: 'GESTIONNAIRE_STOCK', libelle: 'Gestionnaire de stock' },
+  { valeur: 'CAISSIER', libelle: 'Caissier' },
+  { valeur: 'PREPARATEUR', libelle: 'Préparateur' },
+  { valeur: 'LIVREUR', libelle: 'Livreur' },
+  { valeur: 'CLIENT', libelle: 'Client' },
+];
+
+const utilisateurs = ref([]);
+const clients = ref([]);
+const moi = ref(JSON.parse(localStorage.getItem('user') || 'null'));
+const recherche = ref('');
+const filtreRole = ref('');
+const showForm = ref(false);
+const showReinit = ref(false);
+const edition = ref(null);
+const utilisateurReinit = ref(null);
+const nouveauMotDePasse = ref('');
+const confirmationMotDePasse = ref('');
+const saving = ref(false);
+const message = ref('');
+const erreur = ref('');
+const form = ref(videForm());
+
+const rolesDisponibles = computed(() =>
+  moi.value?.role === 'SUPER_ADMIN' ? roles : roles.filter((r) => r.valeur !== 'SUPER_ADMIN'),
+);
+
+const actifs = computed(() => utilisateurs.value.filter((u) => u.actif).length);
+const clientsLies = computed(() => utilisateurs.value.filter((u) => u.role === 'CLIENT').length);
+const peutGerer = computed(() => ['SUPER_ADMIN', 'ADMIN'].includes(moi.value?.role));
+
+const utilisateursFiltres = computed(() => {
+  let liste = utilisateurs.value;
+  if (filtreRole.value) liste = liste.filter((u) => u.role === filtreRole.value);
+  const q = recherche.value.trim().toLowerCase();
+  if (q) {
+    liste = liste.filter((u) =>
+      `${u.prenom} ${u.nom} ${u.email}`.toLowerCase().includes(q),
+    );
+  }
+  return liste;
+});
+
+onMounted(async () => {
+  await Promise.all([chargerUtilisateurs(), chargerClients()]);
+});
+
+function videForm() {
+  return { prenom: '', nom: '', email: '', role: 'COMMERCIAL', password: '', passwordConfirm: '', clientId: '', actif: true };
+}
+
+async function chargerUtilisateurs() {
+  try {
+    const { data } = await api.get('/utilisateurs');
+    utilisateurs.value = data || [];
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Impossible de charger les utilisateurs.';
+  }
+}
+
+async function chargerClients() {
+  try {
+    const { data } = await api.get('/clients?limit=300');
+    clients.value = data.data || [];
+  } catch {
+    clients.value = [];
+  }
+}
+
+function ouvrirCreation() {
+  edition.value = null;
+  form.value = videForm();
+  showForm.value = true;
+}
+
+function ouvrirEdition(u) {
+  edition.value = u.id;
+  form.value = {
+    prenom: u.prenom || '',
+    nom: u.nom || '',
+    email: u.email,
+    role: u.role,
+    password: '',
+    passwordConfirm: '',
+    clientId: u.clientId || '',
+    actif: u.actif,
+  };
+  showForm.value = true;
+}
+
+function fermerForm() {
+  showForm.value = false;
+  edition.value = null;
+}
+
+async function enregistrer() {
+  erreur.value = '';
+  message.value = '';
+  if (!form.value.nom.trim() || !form.value.email.trim()) {
+    erreur.value = 'Le nom et l’email sont obligatoires.';
+    return;
+  }
+  if (!edition.value) {
+    if ((form.value.password || '').length < 8) {
+      erreur.value = 'Le mot de passe doit contenir au moins 8 caractères.';
+      return;
+    }
+    if (form.value.password !== form.value.passwordConfirm) {
+      erreur.value = 'Les deux mots de passe ne correspondent pas.';
+      return;
+    }
+  }
+
+  saving.value = true;
+  try {
+    const payload = {
+      prenom: form.value.prenom,
+      nom: form.value.nom,
+      email: form.value.email,
+      role: form.value.role,
+      clientId: form.value.role === 'CLIENT' ? form.value.clientId || null : null,
+      actif: form.value.actif,
+    };
+    if (!edition.value) payload.password = form.value.password;
+
+    if (edition.value) {
+      await api.patch(`/utilisateurs/${edition.value}`, payload);
+      message.value = 'Utilisateur mis à jour.';
+    } else {
+      await api.post('/utilisateurs', payload);
+      message.value = 'Utilisateur créé avec succès.';
+    }
+    fermerForm();
+    await chargerUtilisateurs();
+    setTimeout(() => { message.value = ''; }, 4000);
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Erreur lors de l’enregistrement.';
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function basculerActif(u) {
+  const action = u.actif ? 'désactiver' : 'activer';
+  if (!confirm(`Voulez-vous ${action} le compte de ${u.prenom} ${u.nom} ?`)) return;
+  try {
+    await api.patch(`/utilisateurs/${u.id}`, { actif: !u.actif });
+    await chargerUtilisateurs();
+    message.value = `Compte ${u.actif ? 'désactivé' : 'activé'}.`;
+    setTimeout(() => { message.value = ''; }, 3000);
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Erreur.';
+  }
+}
+
+function ouvrirReinit(u) {
+  utilisateurReinit.value = u;
+  nouveauMotDePasse.value = '';
+  confirmationMotDePasse.value = '';
+  showReinit.value = true;
+}
+
+function fermerReinit() {
+  showReinit.value = false;
+  utilisateurReinit.value = null;
+}
+
+async function reinitialiser() {
+  erreur.value = '';
+  if (nouveauMotDePasse.value.length < 8) {
+    erreur.value = 'Le mot de passe doit contenir au moins 8 caractères.';
+    return;
+  }
+  if (nouveauMotDePasse.value !== confirmationMotDePasse.value) {
+    erreur.value = 'Les deux mots de passe ne correspondent pas.';
+    return;
+  }
+  saving.value = true;
+  try {
+    await api.patch(`/utilisateurs/${utilisateurReinit.value.id}/mot-de-passe`, { password: nouveauMotDePasse.value });
+    fermerReinit();
+    message.value = 'Mot de passe réinitialisé. Les sessions ont été invalidées.';
+    setTimeout(() => { message.value = ''; }, 4000);
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Erreur lors de la réinitialisation.';
+  } finally {
+    saving.value = false;
+  }
+}
+
+function libelleRole(role) {
+  return roles.find((r) => r.valeur === role)?.libelle || role;
+}
+
+function badgeRole(role) {
+  if (['SUPER_ADMIN', 'ADMIN'].includes(role)) return 'badge-rouge';
+  if (role === 'DIRECTEUR') return 'badge-or';
+  if (role === 'CLIENT') return 'badge-bleu';
+  if (role === 'LIVREUR') return 'badge-vert';
+  return 'badge-gris';
+}
+</script>

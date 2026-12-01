@@ -1,0 +1,216 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import * as request from 'supertest';
+import { AppModule } from '../src/app.module';
+
+/**
+ * Tests e2e Phase 1 :
+ * - Paramètres entreprise
+ * - Gestion des utilisateurs (lecture + absence de fuite du hash)
+ * - Proformas : création, liste, conversion en commande
+ * - Bon de livraison
+ * - Rapport mensuel
+ */
+describe('Phase 1 — Documents & administration (e2e)', () => {
+  let app: INestApplication;
+  let authToken: string;
+  const tenantId = 'a5ad29c1-70e3-4cd8-b543-fe057b5ce9ec';
+  let proformaId: string;
+  let commandeId: string;
+
+  beforeAll(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    );
+    await app.init();
+
+    const loginRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ email: 'admin@chams.ci', password: 'Admin123!', tenantId });
+    authToken = loginRes.body.accessToken;
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const auth = () => ({ Authorization: `Bearer ${authToken}` });
+
+  describe('Paramètres entreprise', () => {
+    it('retourne les paramètres du tenant', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/parametres')
+        .set(auth());
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveProperty('nomEntreprise');
+      expect(res.body).toHaveProperty('prefixeProforma');
+    });
+
+    it('met à jour les paramètres', async () => {
+      const res = await request(app.getHttpServer())
+        .patch('/api/v1/parametres')
+        .set(auth())
+        .send({ telephone: '+225 07 00 00 00 01', tvaTaux: 18 });
+
+      expect(res.status).toBe(200);
+      expect(res.body.telephone).toBe('+225 07 00 00 00 01');
+      expect(Number(res.body.tvaTaux)).toBe(18);
+    });
+  });
+
+  describe('Utilisateurs', () => {
+    it('liste les utilisateurs sans exposer le hash de mot de passe', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/utilisateurs')
+        .set(auth());
+
+      expect(res.status).toBe(200);
+      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body.length).toBeGreaterThan(0);
+      for (const user of res.body) {
+        expect(user).not.toHaveProperty('passwordHash');
+      }
+    });
+
+    it('refuse la création sans mot de passe valide', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/utilisateurs')
+        .set(auth())
+        .send({
+          email: `court-${Date.now()}@chams.ci`,
+          nom: 'Test',
+          prenom: 'Court',
+          password: '123',
+          role: 'COMMERCIAL',
+        });
+
+      expect(res.status).toBe(400);
+    });
+  });
+
+  describe('Proformas & bon de livraison', () => {
+    it('crée une proforma avec calcul serveur du total', async () => {
+      const clientsRes = await request(app.getHttpServer())
+        .get('/api/v1/clients?limit=1')
+        .set(auth());
+      const client = clientsRes.body.data[0];
+      expect(client).toBeDefined();
+
+      const produitsRes = await request(app.getHttpServer())
+        .get('/api/v1/produits?limit=100')
+        .set(auth());
+      const produit = produitsRes.body.data.find((p: any) => p.stock > 1);
+      expect(produit).toBeDefined();
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/proformas')
+        .set(auth())
+        .send({
+          clientId: client.id,
+          date: new Date().toISOString().slice(0, 10),
+          validite: 15,
+          remise: 100,
+          notes: 'Test e2e Phase 1',
+          lignes: [
+            {
+              produitId: produit.id,
+              produitNom: produit.nom,
+              qte: 2,
+              prixUnit: Number(produit.prixVente),
+              typePrix: 'public',
+            },
+          ],
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body).toHaveProperty('id');
+      expect(res.body).toHaveProperty('ref');
+      const attendu = Number(produit.prixVente) * 2 - 100;
+      expect(Number(res.body.total)).toBe(attendu);
+      proformaId = res.body.id;
+    });
+
+    it('liste la proforma créée', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/proformas?limit=100')
+        .set(auth());
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.some((p: any) => p.id === proformaId)).toBe(true);
+    });
+
+    it('convertit la proforma en commande ferme', async () => {
+      const res = await request(app.getHttpServer())
+        .post(`/api/v1/proformas/${proformaId}/convertir`)
+        .set(auth());
+
+      expect(res.status).toBe(201);
+      expect(res.body.statut).toBe('EN_ATTENTE_VALIDATION');
+      expect(res.body.lignes.length).toBeGreaterThan(0);
+      commandeId = res.body.id;
+    });
+
+    it('refuse une double conversion', async () => {
+      const res = await request(app.getHttpServer())
+        .post(`/api/v1/proformas/${proformaId}/convertir`)
+        .set(auth());
+
+      expect(res.status).toBe(400);
+    });
+
+    it('génère le bon de livraison de la commande', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/rapports/bon-livraison/${commandeId}`)
+        .set(auth());
+
+      expect(res.status).toBe(200);
+      expect(res.body.commande.id).toBe(commandeId);
+      expect(res.body.commande.lignes.length).toBeGreaterThan(0);
+      expect(res.body).toHaveProperty('entreprise');
+    });
+  });
+
+  describe('Rapport mensuel', () => {
+    it('retourne les mois disponibles', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/rapports/mois-disponibles')
+        .set(auth());
+
+      expect(res.status).toBe(200);
+      expect(Array.isArray(res.body)).toBe(true);
+      expect(res.body.length).toBeGreaterThan(0);
+      expect(res.body[0]).toHaveProperty('valeur');
+      expect(res.body[0]).toHaveProperty('libelle');
+    });
+
+    it('calcule le rapport mensuel', async () => {
+      const mois = new Date().toISOString().slice(0, 7);
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/rapports/mensuel?mois=${mois}`)
+        .set(auth());
+
+      expect(res.status).toBe(200);
+      expect(res.body).toHaveProperty('ca');
+      expect(res.body).toHaveProperty('benefice');
+      expect(res.body).toHaveProperty('marge');
+      expect(res.body).toHaveProperty('topClients');
+      expect(res.body).toHaveProperty('topProduits');
+      expect(Array.isArray(res.body.evolution)).toBe(true);
+    });
+
+    it('rejette un mois invalide', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/rapports/mensuel?mois=invalide')
+        .set(auth());
+
+      expect(res.status).toBe(400);
+    });
+  });
+});

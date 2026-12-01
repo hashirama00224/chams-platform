@@ -55,6 +55,11 @@ const routes = [
       { path: 'prevision-stock', name: 'admin-prevision-stock', component: () => import('../views/admin/PrevisionStockView.vue') },
       { path: 'objectif', name: 'admin-objectif', component: () => import('../views/admin/ObjectifView.vue') },
       { path: 'relances', name: 'admin-relances', component: () => import('../views/admin/RelancesView.vue') },
+      { path: 'rapport', name: 'admin-rapport', component: () => import('../views/admin/RapportView.vue') },
+      { path: 'bons-livraison', name: 'admin-bons-livraison', component: () => import('../views/admin/BonsLivraisonView.vue') },
+      { path: 'proformas', name: 'admin-proformas', component: () => import('../views/admin/ProformasView.vue') },
+      { path: 'utilisateurs', name: 'admin-utilisateurs', component: () => import('../views/admin/UtilisateursView.vue') },
+      { path: 'parametres', name: 'admin-parametres', component: () => import('../views/admin/ParametresView.vue') },
     ],
   },
 ];
@@ -71,8 +76,11 @@ router.beforeEach((to, from, next) => {
     next('/login');
   } else if (to.meta.requiresAdmin && !auth.isAdmin) {
     next('/dashboard');
+  } else if (to.path === '/dashboard' && auth.isAdmin) {
+    // Admin users go to admin dashboard
+    next('/admin');
   } else if (to.meta.guest && auth.isAuthenticated) {
-    next('/dashboard');
+    next(auth.isAdmin ? '/admin' : '/dashboard');
   } else {
     next();
   }

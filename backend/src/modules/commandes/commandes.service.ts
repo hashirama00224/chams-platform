@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
+import { getPrefixe } from '../../common/utils/numerotation.util';
 
 @Injectable()
 export class CommandesService {
@@ -54,12 +55,14 @@ export class CommandesService {
     }
 
     // Créer la commande et réserver le stock dans une transaction
+    const prefixe = await getPrefixe(this.prisma, tenantId, 'prefixeCommande', 'CMD');
+
     return this.prisma.$transaction(async (tx) => {
       const commande = await tx.commande.create({
         data: {
           ...commandeData,
           tenantId,
-          num: `CMD-${String(await tx.commande.count({ where: { tenantId } }) + 1).padStart(3, '0')}`,
+          num: `${prefixe}-${String(await tx.commande.count({ where: { tenantId } }) + 1).padStart(3, '0')}`,
           lignes: {
             create: lignes.map((l: any) => ({
               produitId: l.produitId,

@@ -16,6 +16,10 @@ import { FinancesModule } from './modules/finances/finances.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { SuggestionsModule } from './modules/suggestions/suggestions.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { ParametresModule } from './modules/parametres/parametres.module';
+import { UtilisateursModule } from './modules/utilisateurs/utilisateurs.module';
+import { ProformasModule } from './modules/proformas/proformas.module';
+import { RapportsModule } from './modules/rapports/rapports.module';
 import { PrismaService } from './prisma/prisma.service';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
 
@@ -40,6 +44,10 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
     SyncModule,
     SuggestionsModule,
     NotificationsModule,
+    ParametresModule,
+    UtilisateursModule,
+    ProformasModule,
+    RapportsModule,
   ],
   providers: [
     PrismaService,

@@ -91,7 +91,12 @@ onMounted(() => {
 async function handleLogin() {
   try {
     await auth.login(email.value, password.value, tenantId.value);
-    router.push('/dashboard');
+    // Rediriger vers l'admin si l'utilisateur est admin
+    if (auth.isAdmin) {
+      router.push('/admin');
+    } else {
+      router.push('/dashboard');
+    }
   } catch {
     // Erreur déjà dans auth.error
   }

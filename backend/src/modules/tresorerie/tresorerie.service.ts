@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 
 @Injectable()
 export class TresorerieService {
@@ -7,10 +8,11 @@ export class TresorerieService {
 
   // Comptes bancaires / caisses
   async getComptes(tenantId: string) {
-    return this.prisma.compteBancaire.findMany({
+    const comptes = await this.prisma.compteBancaire.findMany({
       where: { tenantId, actif: true },
       orderBy: { nom: 'asc' },
     });
+    return convertDecimalArray(comptes);
   }
 
   async createCompte(tenantId: string, data: any) {
@@ -34,7 +36,7 @@ export class TresorerieService {
       this.prisma.mouvementTresorerie.count({ where }),
     ]);
 
-    return { data, meta: { page, limit, total } };
+    return { data: convertDecimalArray(data), meta: { page, limit, total } };
   }
 
   async createMouvement(tenantId: string, data: any, utilisateurId?: string) {
@@ -114,13 +116,13 @@ export class TresorerieService {
       where: { tenantId, actif: true },
     });
 
-    const totalDisponible = comptes.reduce((s, c) => s + c.solde, 0);
+    const totalDisponible = comptes.reduce((s, c) => s + Number(c.solde), 0);
 
     // Créances clients
     const commandes = await this.prisma.commande.findMany({
       where: { tenantId, statut: { not: 'ANNULEE' }, paiementStatut: { not: 'PAYE_COMPTANT' } },
     });
-    const creances = commandes.reduce((s, c) => s + (c.total - c.montantPaye), 0);
+    const creances = commandes.reduce((s, c) => s + (Number(c.total) - Number(c.montantPaye)), 0);
 
     return {
       comptes,

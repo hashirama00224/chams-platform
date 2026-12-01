@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
@@ -16,6 +17,7 @@ import { SyncModule } from './modules/sync/sync.module';
 import { SuggestionsModule } from './modules/suggestions/suggestions.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PrismaService } from './prisma/prisma.service';
+import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
 
 @Module({
   imports: [
@@ -39,7 +41,13 @@ import { PrismaService } from './prisma/prisma.service';
     SuggestionsModule,
     NotificationsModule,
   ],
-  providers: [PrismaService],
+  providers: [
+    PrismaService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TenantInterceptor,
+    },
+  ],
   exports: [PrismaService],
 })
 export class AppModule {}

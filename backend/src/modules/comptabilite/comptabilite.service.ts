@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 
 @Injectable()
 export class ComptabiliteService {
@@ -39,7 +40,7 @@ export class ComptabiliteService {
       this.prisma.ecritureComptable.count({ where }),
     ]);
 
-    return { data, meta: { page, limit, total } };
+    return { data: convertDecimalArray(data), meta: { page, limit, total } };
   }
 
   // Valider une écriture
@@ -67,24 +68,25 @@ export class ComptabiliteService {
     const comptes: Record<string, { debit: number; credit: number }> = {};
     ecritures.forEach((e) => {
       if (!comptes[e.compte]) comptes[e.compte] = { debit: 0, credit: 0 };
-      comptes[e.compte].debit += e.debit;
-      comptes[e.compte].credit += e.credit;
+      comptes[e.compte].debit += Number(e.debit);
+      comptes[e.compte].credit += Number(e.credit);
     });
 
     return Object.entries(comptes).map(([compte, v]) => ({
       compte,
-      debit: Math.round(v.debit * 100) / 100,
-      credit: Math.round(v.credit * 100) / 100,
-      solde: Math.round((v.debit - v.credit) * 100) / 100,
+      debit: Math.round(Number(v.debit) * 100) / 100,
+      credit: Math.round(Number(v.credit) * 100) / 100,
+      solde: Math.round((Number(v.debit) - Number(v.credit)) * 100) / 100,
     })).sort((a, b) => a.compte.localeCompare(b.compte));
   }
 
   // Grand livre d'un compte
   async getGrandLivre(tenantId: string, compte: string) {
-    return this.prisma.ecritureComptable.findMany({
+    const ecritures = await this.prisma.ecritureComptable.findMany({
       where: { tenantId, compte, validee: true },
       orderBy: { date: 'asc' },
     });
+    return convertDecimalArray(ecritures);
   }
 
   // Compte de résultat (charges et produits)
@@ -95,8 +97,8 @@ export class ComptabiliteService {
     const charges = balance.filter((b) => b.compte.startsWith('6'));
     const produits = balance.filter((b) => b.compte.startsWith('7'));
 
-    const totalCharges = charges.reduce((s, c) => s + Math.max(0, c.solde), 0);
-    const totalProduits = produits.reduce((s, c) => s + Math.max(0, -c.solde), 0);
+    const totalCharges = charges.reduce((s, c) => s + Math.max(0, Number(c.solde)), 0);
+    const totalProduits = produits.reduce((s, c) => s + Math.max(0, -Number(c.solde)), 0);
     const resultat = totalProduits - totalCharges;
 
     return {

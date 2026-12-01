@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 
 @Injectable()
 export class FournisseursService {
@@ -21,7 +22,7 @@ export class FournisseursService {
       this.prisma.fournisseur.count({ where }),
     ]);
 
-    return { data, meta: { page, limit, total } };
+    return { data: convertDecimalArray(data), meta: { page, limit, total } };
   }
 
   async findOne(tenantId: string, id: string) {
@@ -30,17 +31,19 @@ export class FournisseursService {
       include: { achats: { orderBy: { date: 'desc' }, take: 10 } },
     });
     if (!fournisseur) throw new NotFoundException('Fournisseur non trouvé');
-    return fournisseur;
+    return convertDecimalToNumber(fournisseur);
   }
 
   async create(tenantId: string, data: any) {
-    return this.prisma.fournisseur.create({ data: { ...data, tenantId } });
+    const fournisseur = await this.prisma.fournisseur.create({ data: { ...data, tenantId } });
+    return convertDecimalToNumber(fournisseur);
   }
 
   async update(tenantId: string, id: string, data: any) {
     const existing = await this.prisma.fournisseur.findFirst({ where: { id, tenantId } });
     if (!existing) throw new NotFoundException('Fournisseur non trouvé');
-    return this.prisma.fournisseur.update({ where: { id }, data });
+    const updated = await this.prisma.fournisseur.update({ where: { id }, data });
+    return convertDecimalToNumber(updated);
   }
 
   async remove(tenantId: string, id: string) {

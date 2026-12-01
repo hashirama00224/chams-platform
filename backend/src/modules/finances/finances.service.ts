@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 
 @Injectable()
 export class FinancesService {
@@ -11,14 +12,14 @@ export class FinancesService {
       include: { lignes: true },
     });
 
-    const ca = commandesLivrees.reduce((s, c) => s + c.total, 0);
+    const ca = commandesLivrees.reduce((s, c) => s + Number(c.total), 0);
     const coutAchat = commandesLivrees.reduce(
-      (s, c) => s + c.lignes.reduce((ls, l) => ls + l.prixAchat * l.qte, 0),
+      (s, c) => s + c.lignes.reduce((ls, l) => ls + Number(l.prixAchat) * l.qte, 0),
       0,
     );
 
     const livraisons = await this.prisma.livraison.findMany({ where: { tenantId } });
-    const commissions = livraisons.reduce((s, l) => s + l.commission + l.carburant, 0);
+    const commissions = livraisons.reduce((s, l) => s + Number(l.commission) + Number(l.carburant), 0);
 
     const benefice = ca - coutAchat - commissions;
     const tauxMarge = ca > 0 ? (benefice / ca) * 100 : 0;
@@ -27,7 +28,7 @@ export class FinancesService {
     const commandesImpayees = await this.prisma.commande.findMany({
       where: { tenantId, statut: { not: 'ANNULEE' }, paiementStatut: { not: 'PAYE_COMPTANT' } },
     });
-    const creances = commandesImpayees.reduce((s, c) => s + (c.total - c.montantPaye), 0);
+    const creances = commandesImpayees.reduce((s, c) => s + (Number(c.total) - Number(c.montantPaye)), 0);
 
     // Dettes fournisseurs
     const achats = await this.prisma.achat.findMany({ where: { tenantId } });
@@ -35,17 +36,17 @@ export class FinancesService {
 
     // Valeur du stock
     const produits = await this.prisma.produit.findMany({ where: { tenantId, actif: true } });
-    const valeurStock = produits.reduce((s, p) => s + p.prixAchat * p.stock, 0);
+    const valeurStock = produits.reduce((s, p) => s + Number(p.prixAchat) * p.stock, 0);
 
     return {
-      ca: Math.round(ca),
-      coutAchat: Math.round(coutAchat),
-      commissions: Math.round(commissions),
-      benefice: Math.round(benefice),
+      ca: Math.round(Number(ca)),
+      coutAchat: Math.round(Number(coutAchat)),
+      commissions: Math.round(Number(commissions)),
+      benefice: Math.round(Number(benefice)),
       tauxMarge: Math.round(tauxMarge * 10) / 10,
-      creances: Math.round(creances),
+      creances: Math.round(Number(creances)),
       nbCreances: commandesImpayees.length,
-      valeurStock: Math.round(valeurStock),
+      valeurStock: Math.round(Number(valeurStock)),
       nbProduits: produits.length,
       nbProduitsRupture: produits.filter((p) => p.stock <= 0).length,
     };
@@ -58,8 +59,8 @@ export class FinancesService {
     });
 
     return commandes.map((c) => ({
-      commande: c,
-      reste: c.total - c.montantPaye,
+      commande: convertDecimalToNumber(c),
+      reste: Number(c.total) - Number(c.montantPaye),
       retard: c.echeance ? new Date(c.echeance) < new Date() : false,
     }));
   }
@@ -75,8 +76,8 @@ export class FinancesService {
     commandes.forEach((c) => {
       const m = c.date.toISOString().substr(0, 7);
       if (!byMonth[m]) byMonth[m] = { ca: 0, achats: 0, nb: 0 };
-      byMonth[m].ca += c.total;
-      byMonth[m].achats += c.lignes.reduce((s, l) => s + l.prixAchat * l.qte, 0);
+      byMonth[m].ca += Number(c.total);
+      byMonth[m].achats += c.lignes.reduce((s, l) => s + Number(l.prixAchat) * l.qte, 0);
       byMonth[m].nb++;
     });
 
@@ -101,7 +102,7 @@ export class FinancesService {
     const byClient: Record<string, { ca: number; nb: number }> = {};
     commandes.forEach((c) => {
       if (!byClient[c.clientNom]) byClient[c.clientNom] = { ca: 0, nb: 0 };
-      byClient[c.clientNom].ca += c.total;
+      byClient[c.clientNom].ca += Number(c.total);
       byClient[c.clientNom].nb++;
     });
 

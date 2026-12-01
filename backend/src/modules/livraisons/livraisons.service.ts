@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 
 @Injectable()
 export class LivraisonsService {
@@ -12,7 +13,7 @@ export class LivraisonsService {
       this.prisma.livraison.findMany({ where, skip, take: limit, orderBy: { createdAt: 'desc' } }),
       this.prisma.livraison.count({ where }),
     ]);
-    return { data, meta: { page, limit, total } };
+    return { data: convertDecimalArray(data), meta: { page, limit, total } };
   }
 
   async create(tenantId: string, data: any, utilisateurId?: string) {
@@ -38,7 +39,7 @@ export class LivraisonsService {
       });
     }
 
-    return livraison;
+    return convertDecimalToNumber(livraison);
   }
 
   async terminer(tenantId: string, id: string, utilisateurId?: string) {
@@ -59,6 +60,7 @@ export class LivraisonsService {
       });
     }
 
-    return this.prisma.livraison.findUnique({ where: { id } });
+    const result = await this.prisma.livraison.findUnique({ where: { id } });
+    return result ? convertDecimalToNumber(result) : null;
   }
 }

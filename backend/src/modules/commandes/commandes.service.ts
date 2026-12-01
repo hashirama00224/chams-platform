@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 
 @Injectable()
 export class CommandesService {
@@ -22,7 +23,7 @@ export class CommandesService {
       this.prisma.commande.count({ where }),
     ]);
 
-    return { data, meta: { page, limit, total } };
+    return { data: convertDecimalArray(data), meta: { page, limit, total } };
   }
 
   async findOne(tenantId: string, id: string) {
@@ -31,7 +32,7 @@ export class CommandesService {
       include: { lignes: { include: { produit: true } }, paiements: true, historique: true },
     });
     if (!commande) throw new NotFoundException('Commande non trouvée');
-    return commande;
+    return convertDecimalToNumber(commande);
   }
 
   async create(tenantId: string, data: any, utilisateurId?: string) {
@@ -113,7 +114,7 @@ export class CommandesService {
         },
       });
 
-      return commande;
+      return convertDecimalToNumber(commande);
     });
   }
 
@@ -204,14 +205,15 @@ export class CommandesService {
       });
     }
 
-    return this.findOne(tenantId, id);
+    const result = await this.findOne(tenantId, id);
+    return result;
   }
 
   async updatePaiement(tenantId: string, id: string, montantPaye: number, paiementStatut: string) {
     const commande = await this.prisma.commande.findFirst({ where: { id, tenantId } });
     if (!commande) throw new NotFoundException('Commande non trouvée');
 
-    return this.prisma.commande.update({
+    const updated = await this.prisma.commande.update({
       where: { id },
       data: {
         montantPaye,
@@ -219,6 +221,7 @@ export class CommandesService {
         version: { increment: 1 },
       },
     });
+    return convertDecimalToNumber(updated);
   }
 
   async remove(tenantId: string, id: string) {

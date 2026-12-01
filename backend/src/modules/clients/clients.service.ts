@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 
 @Injectable()
 export class ClientsService {
@@ -26,7 +27,7 @@ export class ClientsService {
       this.prisma.client.count({ where }),
     ]);
 
-    return { data, meta: { page, limit, total } };
+    return { data: convertDecimalArray(data), meta: { page, limit, total } };
   }
 
   async findOne(tenantId: string, id: string) {
@@ -39,23 +40,25 @@ export class ClientsService {
     });
 
     if (!client) throw new NotFoundException('Client non trouvé');
-    return client;
+    return convertDecimalToNumber(client);
   }
 
   async create(tenantId: string, data: any) {
-    return this.prisma.client.create({
+    const client = await this.prisma.client.create({
       data: { ...data, tenantId },
     });
+    return convertDecimalToNumber(client);
   }
 
   async update(tenantId: string, id: string, data: any) {
     const existing = await this.prisma.client.findFirst({ where: { id, tenantId } });
     if (!existing) throw new NotFoundException('Client non trouvé');
 
-    return this.prisma.client.update({
+    const updated = await this.prisma.client.update({
       where: { id },
       data,
     });
+    return convertDecimalToNumber(updated);
   }
 
   async remove(tenantId: string, id: string) {
@@ -77,12 +80,12 @@ export class ClientsService {
       include: { lignes: true },
     });
 
-    const totalAchats = commandes.reduce((s, c) => s + c.total, 0);
+    const totalAchats = commandes.reduce((s, c) => s + Number(c.total), 0);
     const commandesLivrees = commandes.filter((c) => c.statut === 'LIVREE');
-    const caLivre = commandesLivrees.reduce((s, c) => s + c.total, 0);
+    const caLivre = commandesLivrees.reduce((s, c) => s + Number(c.total), 0);
     const creances = commandes
       .filter((c) => c.paiementStatut !== 'PAYE_COMPTANT')
-      .reduce((s, c) => s + (c.total - c.montantPaye), 0);
+      .reduce((s, c) => s + (Number(c.total) - Number(c.montantPaye)), 0);
 
     // Produits fréquemment achetés
     const freqProduits: Record<string, { nom: string; qte: number; nb: number }> = {};
@@ -102,14 +105,14 @@ export class ClientsService {
       .map(([id, d]) => ({ id, ...d }));
 
     return {
-      client,
-      totalAchats,
-      caLivre,
-      creances,
+      client: convertDecimalToNumber(client),
+      totalAchats: Math.round(totalAchats),
+      caLivre: Math.round(caLivre),
+      creances: Math.round(creances),
       nbCommandes: commandes.length,
       nbCommandesLivrees: commandesLivrees.length,
       topProduits,
-      dernieresCommandes: commandes.slice(0, 5),
+      dernieresCommandes: convertDecimalArray(commandes.slice(0, 5)),
     };
   }
 }

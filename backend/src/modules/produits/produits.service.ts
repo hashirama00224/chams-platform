@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 
 @Injectable()
 export class ProduitsService {
@@ -22,23 +23,25 @@ export class ProduitsService {
       this.prisma.produit.count({ where }),
     ]);
 
-    return { data, meta: { page, limit, total } };
+    return { data: convertDecimalArray(data), meta: { page, limit, total } };
   }
 
   async findOne(tenantId: string, id: string) {
     const produit = await this.prisma.produit.findFirst({ where: { id, tenantId } });
     if (!produit) throw new NotFoundException('Produit non trouvé');
-    return produit;
+    return convertDecimalToNumber(produit);
   }
 
   async create(tenantId: string, data: any) {
-    return this.prisma.produit.create({ data: { ...data, tenantId } });
+    const produit = await this.prisma.produit.create({ data: { ...data, tenantId } });
+    return convertDecimalToNumber(produit);
   }
 
   async update(tenantId: string, id: string, data: any) {
     const existing = await this.prisma.produit.findFirst({ where: { id, tenantId } });
     if (!existing) throw new NotFoundException('Produit non trouvé');
-    return this.prisma.produit.update({ where: { id }, data });
+    const updated = await this.prisma.produit.update({ where: { id }, data });
+    return convertDecimalToNumber(updated);
   }
 
   async remove(tenantId: string, id: string) {
@@ -83,6 +86,7 @@ export class ProduitsService {
       }),
     ]);
 
-    return this.prisma.produit.findUnique({ where: { id: produitId } });
+    const updated = await this.prisma.produit.findUnique({ where: { id: produitId } });
+    return updated ? convertDecimalToNumber(updated) : null;
   }
 }

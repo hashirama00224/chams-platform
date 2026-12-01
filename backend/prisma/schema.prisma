@@ -106,10 +106,10 @@ model Client {
   responsable     String?
   adresse         String?
   notes           String?
-  remise          Float    @default(0)
+  remise          Decimal    @default(0)
   delaiPaiement   Int      @default(0)
-  plafondCredit   Float    @default(0)
-  caTotal         Float    @default(0)
+  plafondCredit   Decimal    @default(0)
+  caTotal         Decimal    @default(0)
   lastPurchase    DateTime?
   actif           Boolean  @default(true)
   createdAt       DateTime @default(now())
@@ -136,16 +136,16 @@ model Produit {
   categorie       String
   ref             String?
   codeBarres      String?
-  prixAchatHT     Float
+  prixAchatHT     Decimal
   tvaAchat        Boolean  @default(false)
   airsi           Boolean  @default(false)
-  prixAchat       Float
-  prixAchatFacture Float
-  prixVenteHT     Float
+  prixAchat       Decimal
+  prixAchatFacture Decimal
+  prixVenteHT     Decimal
   tvaVente        Boolean  @default(false)
-  prixVente       Float
-  prixGros        Float?
-  marge           Float
+  prixVente       Decimal
+  prixGros        Decimal?
+  marge           Decimal
   stock           Int      @default(0)
   stockReserve    Int      @default(0)
   seuilAlerte     Int      @default(5)
@@ -209,12 +209,12 @@ model Commande {
   client         Client         @relation(fields: [clientId], references: [id])
   clientNom      String
   date           DateTime
-  subtotal       Float
-  remise         Float          @default(0)
-  total          Float
+  subtotal       Decimal
+  remise         Decimal          @default(0)
+  total          Decimal
   statut         StatutCommande @default(EN_ATTENTE_VALIDATION)
   paiementStatut StatutPaiement @default(NON_PAYE)
-  montantPaye    Float          @default(0)
+  montantPaye    Decimal          @default(0)
   echeance       DateTime?
   notes          String?
   version        Int            @default(1)
@@ -258,8 +258,8 @@ model LigneCommande {
   produit     Produit  @relation(fields: [produitId], references: [id])
   produitNom  String
   qte         Int
-  prixUnit    Float
-  prixAchat   Float
+  prixUnit    Decimal
+  prixAchat   Decimal
   typePrix    String?
 
   @@index([commandeId])
@@ -289,7 +289,7 @@ model Paiement {
   commande      Commande?     @relation(fields: [commandeId], references: [id])
   clientId      String?
   client        Client?       @relation(fields: [clientId], references: [id])
-  montant       Float
+  montant       Decimal
   mode          ModePaiement
   reference     String?
   date          DateTime
@@ -325,7 +325,7 @@ model Fournisseur {
   adresse             String?
   conditionsPaiement  String?
   delaiLivraison      Int?
-  evaluation          Float?
+  evaluation          Decimal?
   actif               Boolean  @default(true)
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
@@ -346,7 +346,7 @@ model Achat {
   date          DateTime
   fournisseurId String?
   fournisseur   Fournisseur? @relation(fields: [fournisseurId], references: [id])
-  total         Float
+  total         Decimal
   modePaiement  ModePaiement
   notes         String?
   createdAt     DateTime @default(now())
@@ -366,7 +366,7 @@ model LigneAchat {
   produit     Produit  @relation(fields: [produitId], references: [id])
   produitNom  String
   qte         Int
-  prixUnit    Float
+  prixUnit    Decimal
 
   @@index([achatId])
   @@map("lignes_achat")
@@ -384,9 +384,9 @@ model Livraison {
   livreurId   String?
   livreur     User?             @relation(fields: [livreurId], references: [id])
   cmdIds      String[]
-  total       Float
-  commission  Float             @default(0)
-  carburant   Float             @default(0)
+  total       Decimal
+  commission  Decimal             @default(0)
+  carburant   Decimal             @default(0)
   statut      StatutLivraison   @default(PLANIFIEE)
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
@@ -415,9 +415,9 @@ model Proforma {
   client      Client          @relation(fields: [clientId], references: [id])
   date        DateTime
   validite    Int             @default(15)
-  subtotal    Float
-  remise      Float           @default(0)
-  total       Float
+  subtotal    Decimal
+  remise      Decimal           @default(0)
+  total       Decimal
   notes       String?
   statut      StatutProforma  @default(EN_ATTENTE)
   createdAt   DateTime        @default(now())
@@ -444,7 +444,7 @@ model LigneProforma {
   produit     Produit  @relation(fields: [produitId], references: [id])
   produitNom  String
   qte         Int
-  prixUnit    Float
+  prixUnit    Decimal
   typePrix    String?
 
   @@index([proformaId])
@@ -462,8 +462,8 @@ model EcritureComptable {
   journal     String
   compte      String
   libelle     String
-  debit       Float    @default(0)
-  credit      Float    @default(0)
+  debit       Decimal    @default(0)
+  credit      Decimal    @default(0)
   reference   String?
   validee     Boolean  @default(false)
   valideePar  String?
@@ -484,7 +484,7 @@ model CompteBancaire {
   tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   nom         String
   type        String
-  solde       Float    @default(0)
+  solde       Decimal    @default(0)
   devise      String   @default("XOF")
   actif       Boolean  @default(true)
   createdAt   DateTime @default(now())
@@ -502,7 +502,7 @@ model MouvementTresorerie {
   compteId      String
   compte        CompteBancaire @relation(fields: [compteId], references: [id], onDelete: Cascade)
   type          String
-  montant       Float
+  montant       Decimal
   date          DateTime
   libelle       String
   reference     String?
@@ -579,7 +579,7 @@ model Objectif {
   id        String   @id @default(uuid())
   tenantId  String
   mois      String
-  ca        Float    @default(0)
+  ca        Decimal    @default(0)
   cmds      Int      @default(0)
   clients   Int      @default(0)
   createdAt DateTime @default(now())
@@ -589,3 +589,4 @@ model Objectif {
   @@index([tenantId])
   @@map("objectifs")
 }
+

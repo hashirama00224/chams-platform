@@ -87,7 +87,7 @@ export class NotificationsService {
     });
     const enRetard = commandes.filter((c) => c.echeance && new Date(c.echeance) < new Date());
     if (enRetard.length > 0) {
-      const total = enRetard.reduce((s, c) => s + (c.total - c.montantPaye), 0);
+      const total = enRetard.reduce((s, c) => s + (Number(c.total) - Number(c.montantPaye)), 0);
       notifications.push({
         tenantId,
         type: 'CREANCE_RETARD',

@@ -59,7 +59,7 @@ export class SuggestionsService {
           ventesParJour: Math.round(ventesParJour * 100) / 100,
           joursRestants,
           qteRecommandee,
-          coutEstime: Math.round(qteRecommandee * p.prixAchat),
+          coutEstime: Math.round(qteRecommandee * Number(p.prixAchat)),
           priorite,
           dateRuptureEstimee: joursRestants !== null
             ? new Date(Date.now() + joursRestants * 86400000).toISOString().split('T')[0]
@@ -112,7 +112,7 @@ export class SuggestionsService {
           derniereCommande: derniereCommande.date,
           joursDepuisDerniere,
           frequenceHabituelle: Math.round(freqMoyenne / 86400000),
-          panierMoyen: Math.round(commandes.reduce((s, c) => s + c.total, 0) / commandes.length),
+          panierMoyen: Math.round(commandes.reduce((s, c) => s + Number(c.total), 0) / commandes.length),
           nbCommandes: commandes.length,
           priorite: joursDepuisDerniere > freqMoyenne / 86400000 * 1.5 ? 'haute' : 'moyenne',
         });
@@ -133,7 +133,7 @@ export class SuggestionsService {
     const parMois: Record<string, number> = {};
     commandes.forEach((c) => {
       const m = c.date.toISOString().substr(0, 7);
-      parMois[m] = (parMois[m] || 0) + c.total;
+      parMois[m] = (parMois[m] || 0) + Number(c.total);
     });
 
     const mois = Object.keys(parMois).sort();
@@ -208,8 +208,8 @@ export class SuggestionsService {
         where: { tenantId, clientId: client.id, statut: 'LIVREE', date: { gte: il_y_a_60j, lt: il_y_a_30j } },
       });
 
-      const caRecent = recent.reduce((s, c) => s + c.total, 0);
-      const caPrecedent = precedent.reduce((s, c) => s + c.total, 0);
+      const caRecent = recent.reduce((s, c) => s + Number(c.total), 0);
+      const caPrecedent = precedent.reduce((s, c) => s + Number(c.total), 0);
 
       if (caPrecedent > 0 && caRecent < caPrecedent * 0.5) {
         resultats.push({

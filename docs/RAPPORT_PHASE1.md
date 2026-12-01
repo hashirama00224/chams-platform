@@ -81,6 +81,7 @@ Sidebar admin enrichie de deux sections : **Documents** (Rapport, Bons, Proforma
 - Les totaux des proformas sont recalculés côté serveur (aucune confiance au client).
 - La conversion vérifie la disponibilité du stock avant réservation.
 - Double conversion bloquée (`commandeGenereeId`).
+- L'interface applique les mêmes rôles que l'API : la création/édition/conversion de proforma est réservée aux admins, directeurs et commerciaux ; la suppression aux admins et directeurs ; les paramètres et la gestion des utilisateurs sont en lecture seule pour les directeurs, éditables uniquement par les admins.
 
 ## 5. Preuves d'exécution
 
@@ -94,20 +95,32 @@ frontend : npm run build        → succès (1,98 s, PWA 52 entrées)
 ### Tests e2e Phase 1
 
 ```
+npm run test:e2e -- --runInBand
+
 PASS test/phase1.e2e-spec.ts
   Paramètres entreprise ............ 2/2
   Utilisateurs ..................... 2/2
   Proformas & bon de livraison ..... 5/5
   Rapport mensuel .................. 3/3
-Tests: 12 passed, 12 total
-```
-
-### Suite existante
-
-```
+PASS test/auth.e2e.spec.ts
+PASS test/clients.e2e.spec.ts
+PASS test/comptabilite.e2e.spec.ts
+PASS test/isolation.e2e.spec.ts
 Test Suites: 5 passed, 5 total
-Tests:       16 passed, 16 total
+Tests:       27 passed, 27 total
 ```
+
+Les tests Phase 1 nettoient leurs données en fin de suite (proforma, commande,
+réservation de stock, compteur client, paramètres modifiés). Vérifié par deux
+exécutions consécutives : `27 passed` les deux fois.
+
+### Tests unitaires
+
+```
+npm test  →  1 suite, 1 test
+```
+
+Les suites e2e sont désormais exclues de `npm test` et réservées à `npm run test:e2e`.
 
 ### Vérifications navigateur (données réelles)
 
@@ -132,7 +145,8 @@ Les boutons « Imprimer / Exporter en PDF » produisent un document HTML autonom
 
 - L'export PDF utilise l'impression native du navigateur (pas de moteur PDF serveur). Avantage : aucune dépendance lourde, rendu fidèle.
 - Les documents ne sont pas archivés côté serveur.
-- Les tests e2e créent des données de démonstration dans la base locale.
+- Les tests e2e créent puis suppriment leurs données ; la base de démonstration conserve volontairement `PRO-001`/`CMD-001` et `PRO-002`/`CMD-002` comme exemples.
+- Les rôles `COMMERCIAL` et `COMPTABLE` ne peuvent pas encore accéder à l'espace `/admin` (garde de navigation historique limitée aux admins/directeurs) alors que l'API les autorise sur les proformas. À aligner en Phase 2.
 
 ## 7. Prochaines étapes (Phase 2)
 

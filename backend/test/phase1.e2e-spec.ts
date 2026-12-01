@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
 
 /**
  * Tests e2e Phase 1 :
@@ -10,13 +11,20 @@ import { AppModule } from '../src/app.module';
  * - Proformas : création, liste, conversion en commande
  * - Bon de livraison
  * - Rapport mensuel
+ *
+ * Les données créées (proforma, commande, réservation de stock) sont
+ * supprimées en fin de suite pour rendre les tests rejouables à l'infini.
  */
 describe('Phase 1 — Documents & administration (e2e)', () => {
   let app: INestApplication;
+  let prisma: PrismaService;
   let authToken: string;
   const tenantId = 'a5ad29c1-70e3-4cd8-b543-fe057b5ce9ec';
   let proformaId: string;
   let commandeId: string;
+  let clientId: string;
+  let totalProforma: number;
+  let parametresAvant: { telephone: string | null; tvaTaux: any } | null = null;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -24,11 +32,17 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    prisma = app.get(PrismaService);
     app.setGlobalPrefix('api/v1');
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
     );
     await app.init();
+
+    const parametres = await prisma.parametresEntreprise.findUnique({ where: { tenantId } });
+    if (parametres) {
+      parametresAvant = { telephone: parametres.telephone, tvaTaux: parametres.tvaTaux };
+    }
 
     const loginRes = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
@@ -37,7 +51,51 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    // Nettoyage : libère la réservation de stock, supprime commande + proforma
+    try {
+      if (commandeId) {
+        const commande = await prisma.commande.findUnique({
+          where: { id: commandeId },
+          include: { lignes: true },
+        });
+        if (commande) {
+          for (const ligne of commande.lignes) {
+            const produit = await prisma.produit.findUnique({ where: { id: ligne.produitId } });
+            await prisma.produit.update({
+              where: { id: ligne.produitId },
+              data: {
+                stockReserve: Math.max(0, (produit?.stockReserve ?? 0) - ligne.qte),
+              },
+            });
+          }
+          await prisma.mouvementStock.deleteMany({ where: { reference: commande.num } });
+          await prisma.commande.delete({ where: { id: commande.id } });
+        }
+      }
+      if (proformaId) {
+        await prisma.proforma.deleteMany({ where: { id: proformaId } });
+      }
+      if (clientId && totalProforma) {
+        const client = await prisma.client.findUnique({ where: { id: clientId } });
+        if (client) {
+          await prisma.client.update({
+            where: { id: clientId },
+            data: { caTotal: Math.max(0, Number(client.caTotal) - totalProforma) },
+          });
+        }
+      }
+      if (parametresAvant) {
+        await prisma.parametresEntreprise.update({
+          where: { tenantId },
+          data: {
+            telephone: parametresAvant.telephone,
+            tvaTaux: parametresAvant.tvaTaux,
+          },
+        });
+      }
+    } finally {
+      await app.close();
+    }
   });
 
   const auth = () => ({ Authorization: `Bearer ${authToken}` });
@@ -102,11 +160,19 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
         .set(auth());
       const client = clientsRes.body.data[0];
       expect(client).toBeDefined();
+      clientId = client.id;
 
       const produitsRes = await request(app.getHttpServer())
-        .get('/api/v1/produits?limit=100')
+        .get('/api/v1/produits?limit=500')
         .set(auth());
-      const produit = produitsRes.body.data.find((p: any) => p.stock > 1);
+      // Produit avec le plus de stock disponible pour éviter toute rupture
+      const produit = produitsRes.body.data
+        .filter((p: any) => Number(p.stock) - Number(p.stockReserve || 0) >= 5)
+        .sort(
+          (a: any, b: any) =>
+            Number(b.stock) - Number(b.stockReserve || 0) -
+            (Number(a.stock) - Number(a.stockReserve || 0)),
+        )[0];
       expect(produit).toBeDefined();
 
       const res = await request(app.getHttpServer())
@@ -122,7 +188,7 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
             {
               produitId: produit.id,
               produitNom: produit.nom,
-              qte: 2,
+              qte: 1,
               prixUnit: Number(produit.prixVente),
               typePrix: 'public',
             },
@@ -132,8 +198,9 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
       expect(res.status).toBe(201);
       expect(res.body).toHaveProperty('id');
       expect(res.body).toHaveProperty('ref');
-      const attendu = Number(produit.prixVente) * 2 - 100;
+      const attendu = Number(produit.prixVente) - 100;
       expect(Number(res.body.total)).toBe(attendu);
+      totalProforma = attendu;
       proformaId = res.body.id;
     });
 

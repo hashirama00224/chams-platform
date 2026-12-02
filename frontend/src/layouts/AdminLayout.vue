@@ -7,91 +7,20 @@
         <p>Société de distribution</p>
         <div style="margin-top:8px; height:3px; width:60px; background:linear-gradient(90deg, #F9A825, #FF8F00, #E65100); border-radius:2px;"></div>
       </div>
-      <div class="nav-section">Principal</div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin' }" @click="navigate('/admin')">
-        <span class="icon">📊</span> Tableau de bord
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/clients' }" @click="navigate('/admin/clients')">
-        <span class="icon">🏪</span> Points de vente
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/produits' }" @click="navigate('/admin/produits')">
-        <span class="icon">📦</span> Produits & Stock
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/commandes' }" @click="navigate('/admin/commandes')">
-        <span class="icon">🛒</span> Commandes
-      </div>
-      <div class="nav-section">Logistique</div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/fournisseurs' }" @click="navigate('/admin/fournisseurs')">
-        <span class="icon">🛍️</span> Fournisseurs
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/achats' }" @click="navigate('/admin/achats')">
-        <span class="icon">📋</span> Approvisionnements
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/livraisons' }" @click="navigate('/admin/livraisons')">
-        <span class="icon">🚚</span> Livraisons
-      </div>
-      <div class="nav-section">Documents</div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/rapport' }" @click="navigate('/admin/rapport')">
-        <span class="icon">📄</span> Rapport mensuel
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/bons-livraison' }" @click="navigate('/admin/bons-livraison')">
-        <span class="icon">🧾</span> Bons de livraison
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/proformas' }" @click="navigate('/admin/proformas')">
-        <span class="icon">📝</span> Factures proforma
-      </div>
-      <div class="nav-section">Finance</div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/finances' }" @click="navigate('/admin/finances')">
-        <span class="icon">💰</span> Finances
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/tresorerie' }" @click="navigate('/admin/tresorerie')">
-        <span class="icon">🏦</span> Trésorerie
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/comptabilite' }" @click="navigate('/admin/comptabilite')">
-        <span class="icon">📒</span> Comptabilité
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/ecritures' }" @click="navigate('/admin/ecritures')">
-        <span class="icon">📝</span> Écritures
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/grand-livre' }" @click="navigate('/admin/grand-livre')">
-        <span class="icon">📖</span> Grand livre
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/bilan' }" @click="navigate('/admin/bilan')">
-        <span class="icon">📊</span> Bilan
-      </div>
-      <div class="nav-section">Outils</div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/alertes' }" @click="navigate('/admin/alertes')">
-        <span class="icon">🔔</span> Alertes
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/notifications' }" @click="navigate('/admin/notifications')">
-        <span class="icon">📬</span> Notifications
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/suggestions' }" @click="navigate('/admin/suggestions')">
-        <span class="icon">🧠</span> Suggestions
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/recherche' }" @click="navigate('/admin/recherche')">
-        <span class="icon">🔍</span> Recherche
-      </div>
-      <div class="nav-section">Pilotage</div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/score-clients' }" @click="navigate('/admin/score-clients')">
-        <span class="icon">⭐</span> Score Clients
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/prevision-stock' }" @click="navigate('/admin/prevision-stock')">
-        <span class="icon">🔮</span> Prévision Stock
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/objectif' }" @click="navigate('/admin/objectif')">
-        <span class="icon">🎯</span> Objectif CA
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/relances' }" @click="navigate('/admin/relances')">
-        <span class="icon">📞</span> Relances
-      </div>
-      <div class="nav-section">Système</div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/utilisateurs' }" @click="navigate('/admin/utilisateurs')">
-        <span class="icon">👥</span> Utilisateurs
-      </div>
-      <div class="nav-item" :class="{ active: $route.path === '/admin/parametres' }" @click="navigate('/admin/parametres')">
-        <span class="icon">⚙️</span> Paramètres
-      </div>
+
+      <template v-for="section in sectionsVisibles" :key="section.titre">
+        <div class="nav-section">{{ section.titre }}</div>
+        <div
+          v-for="item in section.items"
+          :key="item.path"
+          class="nav-item"
+          :class="{ active: $route.path === item.path }"
+          @click="navigate(item.path)"
+        >
+          <span class="icon">{{ item.icon }}</span> {{ item.label }}
+        </div>
+      </template>
+
       <div class="sidebar-footer">v2.0 • Abidjan 2025</div>
     </div>
 
@@ -122,6 +51,88 @@ const router = useRouter();
 const route = useRoute();
 const auth = useAuthStore();
 
+const ADMIN = ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR'];
+
+// Chaque entrée est filtrée selon le rôle : un livreur ne voit que ses tournées,
+// un commercial ne voit pas la comptabilité, etc.
+const sections = [
+  {
+    titre: 'Principal',
+    items: [
+      { path: '/admin', icon: '📊', label: 'Tableau de bord', roles: ADMIN },
+      { path: '/admin/clients', icon: '🏪', label: 'Points de vente', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'CAISSIER'] },
+      { path: '/admin/produits', icon: '📦', label: 'Produits & Stock', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER'] },
+      { path: '/admin/commandes', icon: '🛒', label: 'Commandes', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR'] },
+    ],
+  },
+  {
+    titre: 'Logistique',
+    items: [
+      { path: '/admin/fournisseurs', icon: '🛍️', label: 'Fournisseurs', roles: [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'] },
+      { path: '/admin/achats', icon: '📋', label: 'Approvisionnements', roles: [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'] },
+      { path: '/admin/commandes-fournisseur', icon: '🚛', label: 'Commandes fournisseur', roles: [...ADMIN, 'GESTIONNAIRE_STOCK'] },
+      { path: '/admin/livraisons', icon: '🚚', label: 'Livraisons', roles: [...ADMIN, 'COMMERCIAL', 'PREPARATEUR', 'LIVREUR'] },
+      { path: '/admin/tournees', icon: '🗺️', label: 'Mes tournées', roles: [...ADMIN, 'PREPARATEUR', 'LIVREUR'] },
+    ],
+  },
+  {
+    titre: 'Documents',
+    items: [
+      { path: '/admin/rapport', icon: '📄', label: 'Rapport mensuel', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE'] },
+      { path: '/admin/bons-livraison', icon: '🧾', label: 'Bons de livraison', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR'] },
+      { path: '/admin/proformas', icon: '📝', label: 'Factures proforma', roles: [...ADMIN, 'COMMERCIAL'] },
+      { path: '/admin/proposition', icon: '📑', label: 'Proposition commerciale', roles: [...ADMIN, 'COMMERCIAL'] },
+      { path: '/admin/whatsapp', icon: '💬', label: 'WhatsApp clients', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE'] },
+    ],
+  },
+  {
+    titre: 'Finance',
+    items: [
+      { path: '/admin/finances', icon: '💰', label: 'Finances', roles: [...ADMIN, 'COMPTABLE'] },
+      { path: '/admin/tresorerie', icon: '🏦', label: 'Trésorerie', roles: [...ADMIN, 'COMPTABLE', 'CAISSIER'] },
+      { path: '/admin/comptabilite', icon: '📒', label: 'Comptabilité', roles: [...ADMIN, 'COMPTABLE'] },
+      { path: '/admin/ecritures', icon: '📝', label: 'Écritures', roles: [...ADMIN, 'COMPTABLE'] },
+      { path: '/admin/grand-livre', icon: '📖', label: 'Grand livre', roles: [...ADMIN, 'COMPTABLE'] },
+      { path: '/admin/bilan', icon: '📊', label: 'Bilan', roles: [...ADMIN, 'COMPTABLE'] },
+    ],
+  },
+  {
+    titre: 'Outils',
+    items: [
+      { path: '/admin/alertes', icon: '🔔', label: 'Alertes', roles: [...ADMIN, 'GESTIONNAIRE_STOCK'] },
+      { path: '/admin/notifications', icon: '📬', label: 'Notifications', roles: [...ADMIN, 'COMMERCIAL'] },
+      { path: '/admin/suggestions', icon: '🧠', label: 'Suggestions', roles: ADMIN },
+      { path: '/admin/recherche', icon: '🔍', label: 'Recherche', roles: ADMIN },
+      { path: '/admin/exports', icon: '📤', label: 'Exports', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK'] },
+    ],
+  },
+  {
+    titre: 'Pilotage',
+    items: [
+      { path: '/admin/score-clients', icon: '⭐', label: 'Score Clients', roles: [...ADMIN, 'COMMERCIAL'] },
+      { path: '/admin/prevision-stock', icon: '🔮', label: 'Prévision Stock', roles: ADMIN },
+      { path: '/admin/objectif', icon: '🎯', label: 'Objectif CA', roles: ADMIN },
+      { path: '/admin/relances', icon: '📞', label: 'Relances', roles: [...ADMIN, 'COMMERCIAL'] },
+    ],
+  },
+  {
+    titre: 'Système',
+    items: [
+      { path: '/admin/utilisateurs', icon: '👥', label: 'Utilisateurs', roles: ADMIN },
+      { path: '/admin/parametres', icon: '⚙️', label: 'Paramètres', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER', 'PREPARATEUR', 'LIVREUR'] },
+    ],
+  },
+];
+
+const sectionsVisibles = computed(() =>
+  sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => item.roles.includes(auth.user?.role)),
+    }))
+    .filter((section) => section.items.length),
+);
+
 const pageTitle = computed(() => {
   const titles = {
     '/admin': 'Tableau de bord',
@@ -147,6 +158,11 @@ const pageTitle = computed(() => {
     '/admin/rapport': 'Rapport mensuel',
     '/admin/bons-livraison': 'Bons de livraison',
     '/admin/proformas': 'Factures proforma',
+    '/admin/proposition': 'Proposition commerciale',
+    '/admin/whatsapp': 'WhatsApp clients',
+    '/admin/commandes-fournisseur': 'Commandes fournisseur',
+    '/admin/tournees': 'Feuilles de tournée',
+    '/admin/exports': 'Exports de données',
     '/admin/utilisateurs': 'Gestion des utilisateurs',
     '/admin/parametres': 'Paramètres de l’entreprise',
   };

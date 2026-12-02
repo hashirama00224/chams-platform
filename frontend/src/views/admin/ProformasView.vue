@@ -164,7 +164,7 @@
           </div>
         </div>
         <div class="modal-body" style="background:var(--gris-bg);">
-          <div v-if="apercu" ref="zoneApercu" style="padding:24px;font-family:'Segoe UI',Arial,sans-serif;max-width:680px;margin:0 auto;background:white;border-radius:8px;">
+          <div v-if="apercu" ref="zoneApercu" style="padding:24px;font-family:'Segoe UI',Arial,sans-serif;max-width:680px;margin:0 auto;background:white;color:#263238;border-radius:8px;">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #0D47A1;">
               <div style="display:flex;align-items:center;gap:12px;">
                 <img :src="logo" alt="Logo" style="width:64px;height:64px;object-fit:contain;">

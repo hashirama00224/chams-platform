@@ -1,0 +1,29 @@
+import { Controller, Get, Post, Body, Query, UseGuards, Req } from '@nestjs/common';
+import { ApprovisionnementsService } from './approvisionnements.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+
+@Controller('approvisionnements')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class ApprovisionnementsController {
+  constructor(private service: ApprovisionnementsService) {}
+
+  @Get('suggestions')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK')
+  getSuggestions(@Req() req: any) {
+    return this.service.getSuggestions(req.user.tenantId);
+  }
+
+  @Get('commandes')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK', 'COMPTABLE')
+  getCommandes(@Req() req: any, @Query('limit') limit?: string) {
+    return this.service.getCommandesGenerees(req.user.tenantId, limit ? parseInt(limit) : 20);
+  }
+
+  @Post('generer')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK')
+  generer(@Req() req: any, @Body() dto: any) {
+    return this.service.generer(req.user.tenantId, dto, req.user.id);
+  }
+}

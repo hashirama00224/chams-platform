@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber } from '../../common/utils/decimal.util';
 
@@ -229,5 +229,163 @@ export class RapportsService {
     ]);
 
     return convertDecimalToNumber({ commande, livraison, entreprise });
+  }
+
+  async getFeuilleTournee(tenantId: string, livraisonId: string, utilisateur?: any) {
+    const livraison = await this.prisma.livraison.findFirst({
+      where: { id: livraisonId, tenantId },
+      include: {
+        livreur: { select: { id: true, nom: true, prenom: true, email: true } },
+      },
+    });
+    if (!livraison) throw new NotFoundException('Livraison non trouvée');
+
+    // Un livreur ne peut consulter que sa tournée (ou une tournée non assignée)
+    if (
+      utilisateur?.role === 'LIVREUR' &&
+      livraison.livreurId &&
+      livraison.livreurId !== utilisateur.id
+    ) {
+      throw new ForbiddenException('Cette tournée ne vous est pas assignée');
+    }
+
+    const cmdIds = (livraison.cmdIds as string[]) || [];
+    const [commandes, entreprise] = await Promise.all([
+      cmdIds.length
+        ? this.prisma.commande.findMany({
+            where: { tenantId, id: { in: cmdIds } },
+            include: { lignes: true, client: true, paiements: true },
+            orderBy: { num: 'asc' },
+          })
+        : Promise.resolve([]),
+      this.prisma.parametresEntreprise.findUnique({ where: { tenantId } }),
+    ]);
+
+    const montantAEncaisser = commandes.reduce(
+      (s, c) => s + Math.max(0, Number(c.total) - Number(c.montantPaye || 0)),
+      0,
+    );
+    const nbColis = commandes.reduce(
+      (s, c) => s + c.lignes.reduce((ls, l) => ls + l.qte, 0),
+      0,
+    );
+
+    return convertDecimalToNumber({
+      livraison,
+      commandes,
+      entreprise,
+      resume: {
+        nbCommandes: commandes.length,
+        nbColis,
+        montantAEncaisser: Math.round(montantAEncaisser),
+        montantTotal: Math.round(commandes.reduce((s, c) => s + Number(c.total), 0)),
+      },
+      genereLe: new Date().toISOString(),
+    });
+  }
+
+  async getProposition(tenantId: string, clientId: string, produitIds?: string[]) {
+    const [client, entreprise] = await Promise.all([
+      this.prisma.client.findFirst({ where: { id: clientId, tenantId } }),
+      this.prisma.parametresEntreprise.findUnique({ where: { tenantId } }),
+    ]);
+    if (!client) throw new NotFoundException('Client non trouvé');
+
+    let produits;
+    if (produitIds?.length) {
+      produits = await this.prisma.produit.findMany({
+        where: { tenantId, id: { in: produitIds }, actif: true },
+      });
+      produits.sort(
+        (a, b) => produitIds.indexOf(a.id) - produitIds.indexOf(b.id),
+      );
+    } else {
+      produits = await this.produitsHabituals(tenantId, client.id);
+    }
+
+    const lignes = produits.map((p) => ({
+      produitId: p.id,
+      nom: p.nom,
+      ref: p.ref,
+      categorie: p.categorie,
+      unite: p.unite || 'unité',
+      prixUnit: Number(p.prixVente),
+      prixGros: p.prixGros ? Number(p.prixGros) : null,
+      prixAchat: Number(p.prixAchat),
+      stockDisponible: p.stock - p.stockReserve,
+      qte: 1,
+    }));
+
+    return convertDecimalToNumber({
+      client,
+      lignes,
+      entreprise,
+      date: new Date(),
+      validite: 15,
+      remise: client.remise || 0,
+      conditions: entreprise?.conditionsPaiement || '',
+      mentions: entreprise?.mentionsLegales || '',
+      genereLe: new Date().toISOString(),
+    });
+  }
+
+  private async produitsHabituals(tenantId: string, clientId: string) {
+    const classer = (lignes: { qte: number; produit: any }[]) => {
+      const parProduit = new Map<string, { produit: any; qte: number }>();
+      for (const ligne of lignes) {
+        if (!ligne.produit || !ligne.produit.actif) continue;
+        const existant = parProduit.get(ligne.produit.id) || {
+          produit: ligne.produit,
+          qte: 0,
+        };
+        existant.qte += ligne.qte;
+        parProduit.set(ligne.produit.id, existant);
+      }
+      return Array.from(parProduit.values())
+        .sort((a, b) => b.qte - a.qte)
+        .slice(0, 12)
+        .map((v) => v.produit);
+    };
+
+    // 1. Produits les plus achetés par ce client
+    const lignesClient = await this.prisma.ligneCommande.findMany({
+      where: {
+        commande: { tenantId, clientId, statut: { not: 'ANNULEE' } },
+      },
+      include: { produit: true },
+    });
+    const habituels = classer(lignesClient);
+    if (habituels.length >= 6) return habituels;
+
+    // 2. Compléter avec les meilleures ventes du tenant
+    const lignesTenant = await this.prisma.ligneCommande.findMany({
+      where: { commande: { tenantId, statut: { not: 'ANNULEE' } } },
+      include: { produit: true },
+    });
+    const bestSellers = classer(lignesTenant);
+    const fusion = [...habituels];
+    for (const produit of bestSellers) {
+      if (fusion.length >= 12) break;
+      if (!fusion.some((p) => p.id === produit.id)) fusion.push(produit);
+    }
+    if (fusion.length >= 6) return fusion;
+
+    // 3. Compléter avec le catalogue actif pour une proposition présentable
+    const catalogue = await this.prisma.produit.findMany({
+      where: { tenantId, actif: true },
+      orderBy: { nom: 'asc' },
+      take: 24,
+    });
+    for (const produit of catalogue) {
+      if (fusion.length >= 12) break;
+      if (!fusion.some((p) => p.id === produit.id)) fusion.push(produit);
+    }
+    return fusion.length
+      ? fusion
+      : this.prisma.produit.findMany({
+          where: { tenantId, actif: true },
+          orderBy: { nom: 'asc' },
+          take: 12,
+        });
   }
 }

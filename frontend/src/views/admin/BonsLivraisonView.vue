@@ -29,7 +29,7 @@
         <span class="badge" :class="badgeStatut(bon.commande.statut)">{{ libelleStatut(bon.commande.statut) }}</span>
       </div>
       <div class="panel-body" style="background:var(--gris-bg);">
-        <div ref="zoneDocument" style="padding:28px;font-family:'Segoe UI',Arial,sans-serif;max-width:720px;margin:0 auto;background:white;border-radius:8px;">
+        <div ref="zoneDocument" style="padding:28px;font-family:'Segoe UI',Arial,sans-serif;max-width:720px;margin:0 auto;background:white;color:#263238;border-radius:8px;">
           <!-- En-tête -->
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #0D47A1;">
             <div style="display:flex;align-items:center;gap:12px;">

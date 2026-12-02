@@ -20,6 +20,9 @@ import { ParametresModule } from './modules/parametres/parametres.module';
 import { UtilisateursModule } from './modules/utilisateurs/utilisateurs.module';
 import { ProformasModule } from './modules/proformas/proformas.module';
 import { RapportsModule } from './modules/rapports/rapports.module';
+import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
+import { ApprovisionnementsModule } from './modules/approvisionnements/approvisionnements.module';
+import { ExportsModule } from './modules/exports/exports.module';
 import { PrismaService } from './prisma/prisma.service';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
 
@@ -48,6 +51,9 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
     UtilisateursModule,
     ProformasModule,
     RapportsModule,
+    WhatsappModule,
+    ApprovisionnementsModule,
+    ExportsModule,
   ],
   providers: [
     PrismaService,

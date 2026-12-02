@@ -27,4 +27,24 @@ export class RapportsController {
   async getBonLivraison(@Req() req: any, @Param('commandeId') commandeId: string) {
     return this.service.getBonLivraison(req.user.tenantId, commandeId);
   }
+
+  @Get('feuille-tournee/:livraisonId')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'PREPARATEUR', 'LIVREUR')
+  async getFeuilleTournee(@Req() req: any, @Param('livraisonId') livraisonId: string) {
+    return this.service.getFeuilleTournee(req.user.tenantId, livraisonId, req.user);
+  }
+
+  @Get('proposition/:clientId')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL')
+  async getProposition(
+    @Req() req: any,
+    @Param('clientId') clientId: string,
+    @Query('produitIds') produitIds?: string,
+  ) {
+    const ids = (produitIds || '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+    return this.service.getProposition(req.user.tenantId, clientId, ids);
+  }
 }

@@ -12,7 +12,12 @@ export class LivraisonsController {
   @Get()
   @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'PREPARATEUR', 'LIVREUR')
   async findAll(@Req() req: any, @Query('page') page?: string, @Query('limit') limit?: string) {
-    return this.service.findAll(req.user.tenantId, page ? parseInt(page) : 1, limit ? parseInt(limit) : 50);
+    return this.service.findAll(
+      req.user.tenantId,
+      page ? parseInt(page) : 1,
+      limit ? parseInt(limit) : 50,
+      req.user.role === 'LIVREUR' ? req.user.id : undefined,
+    );
   }
 
   @Post()
@@ -24,6 +29,6 @@ export class LivraisonsController {
   @Patch(':id/terminer')
   @Roles('SUPER_ADMIN', 'ADMIN', 'LIVREUR')
   async terminer(@Req() req: any, @Param('id') id: string) {
-    return this.service.terminer(req.user.tenantId, id, req.user.id);
+    return this.service.terminer(req.user.tenantId, id, req.user.id, req.user.role);
   }
 }

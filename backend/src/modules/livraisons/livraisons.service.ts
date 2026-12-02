@@ -1,17 +1,30 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CommandesService } from '../commandes/commandes.service';
 import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 import { getPrefixe } from '../../common/utils/numerotation.util';
 
 @Injectable()
 export class LivraisonsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private commandesService: CommandesService,
+  ) {}
 
-  async findAll(tenantId: string, page = 1, limit = 50) {
+  async findAll(tenantId: string, page = 1, limit = 50, livreurId?: string) {
     const skip = (page - 1) * limit;
-    const where = { tenantId };
+    // Un livreur ne voit que ses tournées (et celles non encore assignées)
+    const where = livreurId
+      ? { tenantId, OR: [{ livreurId }, { livreurId: null }] }
+      : { tenantId };
     const [data, total] = await Promise.all([
-      this.prisma.livraison.findMany({ where, skip, take: limit, orderBy: { createdAt: 'desc' } }),
+      this.prisma.livraison.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: { livreur: { select: { id: true, nom: true, prenom: true } } },
+      }),
       this.prisma.livraison.count({ where }),
     ]);
     return { data: convertDecimalArray(data), meta: { page, limit, total } };
@@ -44,22 +57,21 @@ export class LivraisonsService {
     return convertDecimalToNumber(livraison);
   }
 
-  async terminer(tenantId: string, id: string, utilisateurId?: string) {
+  async terminer(tenantId: string, id: string, utilisateurId?: string, role?: string) {
     const livraison = await this.prisma.livraison.findFirst({ where: { id, tenantId } });
     if (!livraison) throw new NotFoundException('Livraison non trouvée');
 
+    // Un livreur ne peut clôturer que sa tournée (ou une tournée non assignée)
+    if (role === 'LIVREUR' && livraison.livreurId && livraison.livreurId !== utilisateurId) {
+      throw new ForbiddenException('Cette tournée ne vous est pas assignée');
+    }
+
     await this.prisma.livraison.update({ where: { id }, data: { statut: 'TERMINEE' } });
 
-    // Marquer les commandes comme livrées
+    // Marquer les commandes comme livrées (stock physique + libération réserve)
     const cmdIds = (livraison.cmdIds as string[]) || [];
-    if (cmdIds.length) {
-      for (const cmdId of cmdIds) {
-        // Utiliser le service commandes pour gérer le stock
-      }
-      await this.prisma.commande.updateMany({
-        where: { id: { in: cmdIds }, tenantId },
-        data: { statut: 'LIVREE' },
-      });
+    for (const cmdId of cmdIds) {
+      await this.commandesService.updateStatut(tenantId, cmdId, 'LIVREE', utilisateurId);
     }
 
     const result = await this.prisma.livraison.findUnique({ where: { id } });

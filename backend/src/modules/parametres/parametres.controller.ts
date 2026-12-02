@@ -10,7 +10,7 @@ export class ParametresController {
   constructor(private service: ParametresService) {}
 
   @Get()
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER', 'CLIENT')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER', 'PREPARATEUR', 'LIVREUR', 'CLIENT')
   async findOne(@Req() req: any) {
     return this.service.findOne(req.user.tenantId);
   }

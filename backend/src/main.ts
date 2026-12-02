@@ -39,6 +39,7 @@ async function bootstrap() {
   app.enableCors({
     origin: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:5173'],
     credentials: true,
+    exposedHeaders: ['Content-Disposition'],
   });
 
   // Préfixe API

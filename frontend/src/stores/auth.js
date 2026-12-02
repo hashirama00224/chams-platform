@@ -14,6 +14,18 @@ export const useAuthStore = defineStore('auth', {
     isAuthenticated: (state) => !!state.accessToken,
     isClient: (state) => state.user?.role === 'CLIENT',
     isAdmin: (state) => ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR'].includes(state.user?.role),
+    isStaff: (state) => !!state.user && state.user.role !== 'CLIENT',
+    // Page d'accueil adaptée au rôle (livreur/préparateur ne peuvent pas voir le tableau de bord)
+    homePath: (state) => {
+      const role = state.user?.role;
+      if (['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR'].includes(role)) return '/admin';
+      if (role === 'LIVREUR' || role === 'PREPARATEUR') return '/admin/tournees';
+      if (role === 'COMMERCIAL') return '/admin/commandes';
+      if (role === 'COMPTABLE') return '/admin/finances';
+      if (role === 'GESTIONNAIRE_STOCK') return '/admin/produits';
+      if (role === 'CAISSIER') return '/admin/clients';
+      return '/dashboard';
+    },
   },
 
   actions: {

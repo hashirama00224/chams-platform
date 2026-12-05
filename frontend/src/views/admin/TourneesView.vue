@@ -38,7 +38,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="livraison in livraisonsAffichees" :key="livraison.id">
+            <tr v-for="livraison in sortedTournees" :key="livraison.id">
               <td><strong>{{ livraison.num }}</strong></td>
               <td>{{ formatDateCourte(livraison.date) }}</td>
               <td>{{ livraison.livreur ? `${livraison.livreur.prenom} ${livraison.livreur.nom}` : 'Non assigné' }}</td>
@@ -189,6 +189,14 @@ const livraisonsAffichees = computed(() => {
     (l) => !l.livreurId || l.livreurId === utilisateur.value?.id,
   );
 });
+
+const tourneeColumns = {
+  num: (l) => l?.num,
+  date: (l) => l?.date,
+  total: (l) => l?.total,
+  statut: (l) => l?.statut,
+};
+const { sortKey, sortDir, toggleSort, sorted: sortedTournees } = useTableSort(livraisonsAffichees, tourneeColumns);
 
 const planifiees = computed(() => livraisonsAffichees.value.filter((l) => l.statut === 'PLANIFIEE').length);
 const terminees = computed(() => livraisonsAffichees.value.filter((l) => l.statut === 'TERMINEE').length);

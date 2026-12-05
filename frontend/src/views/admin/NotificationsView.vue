@@ -9,7 +9,7 @@
       <table>
         <thead><tr><th>Date</th><th>Type</th><th>Titre</th><th>Message</th><th>Statut</th><th>Actions</th></tr></thead>
         <tbody>
-          <tr v-for="n in notifications" :key="n.id">
+          <tr v-for="n in sortedNotifications" :key="n.id">
             <td style="font-size:12px;">{{ formatDateTime(n.createdAt) }}</td>
             <td><span class="badge badge-bleu">{{ n.type }}</span></td>
             <td><strong>{{ n.titre }}</strong></td>
@@ -19,7 +19,10 @@
               <button v-if="!n.lue" class="btn btn-view btn-sm" @click="marquerLue(n.id)"><AppIcon name="check-circle" :size="15" /> Lue</button>
             </td>
           </tr>
-          <tr v-if="!notifications.length">
+          <tr v-if="loading">
+            <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des notifications...</td>
+          </tr>
+          <tr v-else-if="!sortedNotifications.length">
             <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucune notification</td>
           </tr>
         </tbody>
@@ -31,11 +34,19 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import api from '../../services/api';
+import { useTableSort } from '../../composables/useTableSort';
 import { useToast } from '../../composables/useToast';
 
 const notifications = ref([]);
 const loading = ref(true);
 const { toast } = useToast();
+
+const notificationsColumns = {
+  date: (n) => n?.createdAt,
+  type: (n) => n?.type,
+  titre: (n) => n?.titre,
+};
+const { sortKey, sortDir, toggleSort, sorted: sortedNotifications } = useTableSort(notifications, notificationsColumns);
 
 onMounted(loadNotifications);
 

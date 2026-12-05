@@ -1,14 +1,26 @@
 <template>
   <div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <div class="toolbar">
       <input class="search-bar" placeholder="Rechercher un fournisseur..." v-model="search" @input="filterFournisseurs">
-      <button class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouveau fournisseur</button>
+      <div class="row">
+        <button class="btn btn-ghost" @click="exporterFournisseurs" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
+        <button class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouveau fournisseur</button>
+      </div>
     </div>
     <div class="panel">
       <table>
-        <thead><tr><th>Nom</th><th>Contact</th><th>Téléphone</th><th>Email</th><th>Délai livraison</th><th>Actions</th></tr></thead>
+        <thead>
+          <tr>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'nom' }" @click="toggleSort('nom')">Nom <AppIcon v-if="sortKey === 'nom'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'contact' }" @click="toggleSort('contact')">Contact <AppIcon v-if="sortKey === 'contact'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'tel' }" @click="toggleSort('tel')">Téléphone <AppIcon v-if="sortKey === 'tel'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'email' }" @click="toggleSort('email')">Email <AppIcon v-if="sortKey === 'email'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'delaiLivraison' }" @click="toggleSort('delaiLivraison')">Délai livraison <AppIcon v-if="sortKey === 'delaiLivraison'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
         <tbody>
-          <tr v-for="f in filteredFournisseurs" :key="f.id">
+          <tr v-for="f in pagedFournisseurs" :key="f.id">
             <td><strong>{{ f.nom }}</strong></td>
             <td>{{ f.contact || '—' }}</td>
             <td>{{ f.tel || '—' }}</td>
@@ -19,11 +31,17 @@
               <button class="btn btn-delete btn-sm" @click="deleteFournisseur(f.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
             </td>
           </tr>
-          <tr v-if="!filteredFournisseurs.length">
+          <tr v-if="loading">
+            <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des fournisseurs...</td>
+          </tr>
+          <tr v-else-if="!sortedFournisseurs.length">
             <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucun fournisseur enregistré</td>
           </tr>
         </tbody>
       </table>
+      <div v-if="!loading" class="panel-foot">
+        <BasePagination v-if="totalFournisseurs > 0" :page="page" :total="totalFournisseurs" :totalPages="totalPages" @update:page="page = $event" />
+      </div>
     </div>
 
     <!-- Modal -->
@@ -51,8 +69,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import api from '../../services/api';
+import BasePagination from '../../components/common/BasePagination.vue';
+import { useTableSort } from '../../composables/useTableSort';
+import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
 
@@ -63,6 +84,8 @@ const { confirm } = useConfirm();
 const showForm = ref(false);
 const editing = ref(null);
 const search = ref('');
+const page = ref(1);
+const perPage = ref(10);
 const form = ref({ nom: '', contact: '', tel: '', email: '', adresse: '', delaiLivraison: '', conditionsPaiement: '' });
 
 const filteredFournisseurs = computed(() => {
@@ -70,6 +93,25 @@ const filteredFournisseurs = computed(() => {
   const q = search.value.toLowerCase();
   return fournisseurs.value.filter(f => (f.nom || '').toLowerCase().includes(q) || (f.contact || '').toLowerCase().includes(q) || (f.tel || '').toLowerCase().includes(q));
 });
+
+const fournisseurColumns = {
+  nom: (f) => f?.nom,
+  contact: (f) => f?.contact,
+  tel: (f) => f?.tel,
+  email: (f) => f?.email,
+  delaiLivraison: (f) => f?.delaiLivraison,
+};
+const { sortKey, sortDir, toggleSort, sorted: sortedFournisseurs } = useTableSort(filteredFournisseurs, fournisseurColumns);
+
+const pagedFournisseurs = computed(() => sortedFournisseurs.value.slice((page.value - 1) * perPage.value, page.value * perPage.value));
+const totalFournisseurs = computed(() => sortedFournisseurs.value.length);
+const totalPages = computed(() => Math.max(1, Math.ceil(totalFournisseurs.value / perPage.value)));
+
+watch(() => search.value, () => { page.value = 1; });
+
+async function exporterFournisseurs() {
+  exporterLignesCSV('fournisseurs', sortedFournisseurs.value, ['id', 'nom', 'contact', 'tel', 'email', 'delaiLivraison']);
+}
 
 onMounted(loadFournisseurs);
 
@@ -117,4 +159,7 @@ async function deleteFournisseur(id) {
   if (!ok) return;
   try { await api.delete(`/fournisseurs/${id}`); loadFournisseurs(); } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
+
+function filterFournisseurs() { page.value = 1; }
+
 </script>

@@ -86,12 +86,19 @@ Vérifications : `npm run build` ✅, `npm test` ✅ 35/35, console navigateur �
   - Achats : toolbar unifiée, tri date/fournisseur/produits/total/mode paiement, export, chargement, vide ;
   - Comptabilité : tri balance (compte/débit/créd/solde), export, chargement, vide ;
   - Écritures : tri (date/journal/compte/libellé/débit/créd/statut), export, chargement, vide.
+  - Fournisseurs : toolbar unifiée, tri 5 colonnes, pagination `BasePagination` (10/page), export, chargement, vide ;
+  - Livraisons : toolbar unifiée, tri 5 colonnes, pagination, export, chargement, vide ;
+  - Tournées : tri (num/date/total/statut), états chargement/vide ;
+  - Notifications : tri (date/type/titre), états chargement/vide ;
+  - Espace client — Commandes : toolbar unifiée, tri 5 colonnes, pagination, export, chargement, vide ;
+  - Espace client — Dashboard : tri produits fréquents (nom/nb/qte) + tri dernières commandes (num/date/montant/statut), états chargement/vide ;
+  - Espace client — Solde : tri historique commandes (num/date/montant/statut), états chargement/vide.
 
-Vérifications : `npm run build` ✅ · `npm test` ✅ 35/35 · console navigateur ✅ sans erreur.
+Vérifications : `npm run build` ✅ · `npm test` ✅ 35/35 · console navigateur ✅ sans erreur (routes vérifiées : /admin/finances, /grand-livre, /achats, /comptabilite, /ecritures, /tresorerie, /bilan, /fournisseurs, /livraisons, /tournees, /notifications, /client/dashboard).
 
 ### 3.12 — Fin de phase / suite
 
-Terminée : Phases 1.5 → 3 + Phase 4 (tables livrées : Dashboard, Clients, Commandes, Produits, Alertes, Relances, Finances, Grand Livre, Tresorerie, Bilan, Achats, Comptabilite, Ecritures). Migration en cours sur les tables restantes (Objectif, Prévision, Scores, Suggestions, WhatsApp, Utilisateurs, Fournisseurs, Livraisons, Notifications) via le même pattern (tri / pagination / export / états).
+Terminée : Phases 1.5 → 3 + Phase 4 (tables livrées : Dashboard, Clients, Commandes, Produits, Alertes, Relances, Finances, Grand Livre, Tresorerie, Bilan, Achats, Comptabilite, Écritures, Fournisseurs, Livraisons, Tournées, Notifications + tableaux clients Commandes/Dashboard/Solde). Migration en cours sur les tables restantes (Objectif, Prévision, Scores, Suggestions, WhatsApp, Approvisionnements, Exports) via le même pattern (tri / pagination / export / états).
 
 ### 3.13 Phase 5 - Toasts / formulaires feedback (terminée)
 

@@ -145,5 +145,5 @@ Synthèse : 50 fichiers modifiés, 9 fichiers ajoutés (hors documentation), don
 1. ~~**Phase 3 — Layouts** : sidebar repliable avec infobulles, topbar notifications/profil/entreprise, fil d'ariane. → **Terminée** (voir §3.9).
 2. **Phase 4 — Tableaux** : barre d'outils unifiée, tri, filtres, pagination, export, états vides/chargement. → **Cœur livré** (§3.11) ; migration des tables restantes en cours.
 3. **Phase 5 — Formulaires/feedback** : validation inline, toasts, confirmations, remplacement des alertes natives. → **Terminée** (§3.13) ; validation inline restante au scope Phase 6/7.
-4. **Phase 6 — Auth/client** : écran de connexion, inscription, espace client. → **En cours** (§3.14 : toasts ajoutés, reste = refonte layout client).
-5. **Phase 7 — QA** : parcours complets, accessibilité, responsive, mode sombre, captures finales.
+4. **Phase 6 — Auth/client** : écran de connexion, inscription, espace client. → **En cours** (§3.14 : toasts ajoutés, reste = refonte layout client / parcours client complet).
+5. **Phase 7 — QA** : parcours complets, accessibilité, responsive, mode sombre, captures finales. → **En cours** (vérifications console routes clés ✅, reste = parcours complet + captures finales).

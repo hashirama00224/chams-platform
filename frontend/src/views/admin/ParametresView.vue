@@ -2,25 +2,26 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div>
-        <h2 class="section-title" style="margin:0;">⚙️ Paramètres de l'entreprise</h2>
+        <h2 class="section-title" style="margin:0;"><AppIcon name="settings" :size="20" /> Paramètres de l'entreprise</h2>
         <p style="color:var(--texte-sec);font-size:13px;margin:4px 0 0;">
           Ces informations apparaissent sur vos documents (bons de livraison, proformas, rapports).
         </p>
       </div>
       <button v-if="peutModifier" class="btn btn-nouveau" @click="enregistrer" :disabled="saving">
-        {{ saving ? '⏳ Enregistrement...' : '💾 Enregistrer les paramètres' }}
+        <AppIcon :name="saving ? 'clock' : 'save'" :size="15" />
+        {{ saving ? 'Enregistrement…' : 'Enregistrer les paramètres' }}
       </button>
     </div>
 
-    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;">✅ {{ message }}</div>
-    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;">⚠️ {{ erreur }}</div>
-    <div v-if="!peutModifier" class="alert" style="margin-bottom:16px;background:#FFF9C4;color:#8D6E00;">
-      👁 Lecture seule — seuls les administrateurs, directeurs et super-admins peuvent modifier ces paramètres.
+    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;"><AppIcon name="check-circle" :size="16" /> {{ message }}</div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
+    <div v-if="!peutModifier" class="alert alert-warning" style="margin-bottom:16px;">
+      <AppIcon name="eye" :size="16" /> Lecture seule — seuls les administrateurs, directeurs et super-admins peuvent modifier ces paramètres.
     </div>
 
     <fieldset :disabled="!peutModifier" style="border:0;padding:0;margin:0;min-width:0;">
     <div class="panel">
-      <div class="panel-head"><h3>🏢 Identité de l'entreprise</h3></div>
+      <div class="panel-head"><h3><AppIcon name="building" :size="16" /> Identité de l'entreprise</h3></div>
       <div class="panel-body">
         <div class="form-grid form-grid-2">
           <div class="form-group"><label>Nom de l'entreprise *</label><input type="text" v-model="form.nomEntreprise" placeholder="CHAMS ENTREPRISE GROUPS"></div>
@@ -45,7 +46,7 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h3>💰 Facturation & crédit</h3></div>
+      <div class="panel-head"><h3><AppIcon name="wallet" :size="16" /> Facturation & crédit</h3></div>
       <div class="panel-body">
         <div class="form-grid form-grid-2">
           <div class="form-group"><label>Taux de TVA par défaut (%)</label><input type="number" v-model.number="form.tvaTaux" min="0" max="100" step="0.1"></div>
@@ -58,7 +59,7 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h3>🔢 Numérotation des documents</h3></div>
+      <div class="panel-head"><h3><AppIcon name="list-ordered" :size="16" /> Numérotation des documents</h3></div>
       <div class="panel-body">
         <div class="form-grid form-grid-2">
           <div class="form-group"><label>Préfixe commandes</label><input type="text" v-model="form.prefixeCommande" maxlength="10" placeholder="CMD"></div>
@@ -72,9 +73,10 @@
     </div>
 
     <div style="display:flex;justify-content:flex-end;gap:10px;" v-if="peutModifier">
-      <button class="btn btn-ghost" @click="charger" :disabled="saving">↺ Annuler les modifications</button>
+      <button class="btn btn-ghost" @click="charger" :disabled="saving"><AppIcon name="refresh" :size="15" /> Annuler les modifications</button>
       <button class="btn btn-nouveau" @click="enregistrer" :disabled="saving">
-        {{ saving ? '⏳ Enregistrement...' : '💾 Enregistrer' }}
+        <AppIcon :name="saving ? 'clock' : 'save'" :size="15" />
+        {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
       </button>
     </div>
     </fieldset>

@@ -1,10 +1,10 @@
 <template>
   <div>
-    <h2 class="section-title">🎯 Objectif CA mensuel</h2>
+    <h2 class="section-title"><AppIcon name="target" :size="20" /> Objectif CA mensuel</h2>
 
     <div class="grid-2" style="margin-bottom:20px;">
       <div class="panel">
-        <div class="panel-head"><h3>🎯 Définir l'objectif mensuel</h3></div>
+        <div class="panel-head"><h3><AppIcon name="target" :size="16" /> Définir l'objectif mensuel</h3></div>
         <div class="panel-body">
           <div class="form-group" style="margin-bottom:14px;">
             <label>Mois concerné</label>
@@ -24,16 +24,16 @@
             <label>Objectif nouveaux clients</label>
             <input type="number" v-model="objClients" placeholder="Ex: 5" style="width:100%;" @input="previewObjectif">
           </div>
-          <button class="btn btn-nouveau" style="width:100%;" @click="sauvegarder">💾 Enregistrer l'objectif</button>
+          <button class="btn btn-nouveau" style="width:100%;" @click="sauvegarder"><AppIcon name="save" :size="15" /> Enregistrer l'objectif</button>
         </div>
       </div>
 
       <div class="panel">
-        <div class="panel-head"><h3>📊 Progression en temps réel</h3></div>
+        <div class="panel-head"><h3><AppIcon name="chart-bar" :size="16" /> Progression en temps réel</h3></div>
         <div class="panel-body">
           <div style="padding:14px;background:var(--bleu-clair);border-radius:8px;margin-bottom:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:13px;font-weight:600;">💰 CA — {{ formatMonth(moisSel) }}</span>
+              <span style="font-size:13px;font-weight:600;"><AppIcon name="wallet" :size="16" /> CA — {{ formatMonth(moisSel) }}</span>
             </div>
             <div style="margin-top:6px;"><span style="font-size:22px;font-weight:700;color:var(--bleu-fonce);">{{ formatMoney(caRealise) }}</span><span style="font-size:13px;color:var(--texte-sec);"> / {{ objCa || '?' }} FCFA</span></div>
             <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
@@ -42,10 +42,10 @@
               </div>
               <span style="font-size:13px;font-weight:700;">{{ pctCa }}%</span>
             </div>
-            <div v-if="objCa && caRealise < objCa" style="margin-top:6px;font-size:12px;color:var(--orange);">📌 Il manque {{ formatMoney(objCa - caRealise) }} FCFA</div>
+            <div v-if="objCa && caRealise < objCa" style="margin-top:6px;font-size:12px;color:var(--orange);"><AppIcon name="pin" :size="16" /> Il manque {{ formatMoney(objCa - caRealise) }} FCFA</div>
           </div>
           <div style="padding:14px;background:var(--gris-bg);border-radius:8px;margin-bottom:12px;">
-            <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;font-weight:600;">🛒 Commandes livrées</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;font-weight:600;"><AppIcon name="cart" :size="16" /> Commandes livrées</span></div>
             <div style="margin-top:4px;"><span style="font-size:18px;font-weight:700;color:var(--bleu-fonce);">{{ nbCmds }}</span><span style="font-size:13px;color:var(--texte-sec);"> / {{ objCmds || '?' }}</span></div>
             <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
               <div style="flex:1;background:#ECEFF1;border-radius:20px;height:14px;overflow:hidden;">
@@ -55,7 +55,7 @@
             </div>
           </div>
           <div style="padding:14px;background:var(--gris-bg);border-radius:8px;">
-            <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;font-weight:600;">🆕 Nouveaux clients</span></div>
+            <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;font-weight:600;"><AppIcon name="plus-circle" :size="16" /> Nouveaux clients</span></div>
             <div style="margin-top:4px;"><span style="font-size:18px;font-weight:700;color:var(--bleu-fonce);">{{ nouveauxClients }}</span><span style="font-size:13px;color:var(--texte-sec);"> / {{ objClients || '?' }}</span></div>
             <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
               <div style="flex:1;background:#ECEFF1;border-radius:20px;height:14px;overflow:hidden;">
@@ -69,7 +69,7 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h3>📅 Historique des objectifs</h3></div>
+      <div class="panel-head"><h3><AppIcon name="calendar" :size="16" /> Historique des objectifs</h3></div>
       <div class="panel-body" style="padding:0;">
         <table>
           <thead><tr><th>Mois</th><th>Objectif CA</th><th>CA réalisé</th><th>Atteint ?</th><th>Nb commandes</th><th>Objectif cmds</th></tr></thead>
@@ -78,7 +78,10 @@
               <td>{{ formatMonth(mois) }}</td>
               <td>{{ obj.ca ? formatMoney(obj.ca) + ' FCFA' : '—' }}</td>
               <td><strong>{{ formatMoney(getCaRealise(mois)) }} FCFA</strong></td>
-              <td>{{ obj.ca ? (getCaRealise(mois) >= obj.ca ? '✅ Atteint' : '⏳ Non atteint') : '—' }}</td>
+              <td>
+              <AppIcon :name="obj.ca ? (getCaRealise(mois) >= obj.ca ? 'check-circle' : 'clock') : 'minus'" :size="14" />
+              {{ obj.ca ? (getCaRealise(mois) >= obj.ca ? 'Atteint' : 'Non atteint') : '—' }}
+            </td>
               <td>{{ getNbCmds(mois) }}</td>
               <td>{{ obj.cmds || '—' }}</td>
             </tr>
@@ -95,6 +98,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
+import { useToast } from '../../composables/useToast';
 
 const now = new Date();
 const moisOptions = [];
@@ -109,6 +113,7 @@ const objCmds = ref('');
 const objClients = ref('');
 const objectifs = ref({});
 const commandes = ref([]);
+const { toast } = useToast();
 
 const caRealise = computed(() => {
   return commandes.value.filter(c => c.statut === 'LIVREE' && c.date && c.date.startsWith(moisSel.value)).reduce((s, c) => s + (c.total || 0), 0);
@@ -143,10 +148,10 @@ function sauvegarder() {
   const ca = parseFloat(objCa.value) || 0;
   const cmds = parseInt(objCmds.value) || 0;
   const clients = parseInt(objClients.value) || 0;
-  if (!ca && !cmds && !clients) { alert('Définissez au moins un objectif.'); return; }
+  if (!ca && !cmds && !clients) { toast({ type: 'warning', message: 'Définissez au moins un objectif.' }); return; }
   objectifs.value[moisSel.value] = { ca, cmds, clients };
   localStorage.setItem('chams_objectifs', JSON.stringify(objectifs.value));
-  alert('✅ Objectif enregistré pour ' + formatMonth(moisSel.value) + '.');
+  toast({ type: 'success', message: 'Objectif enregistré pour ' + formatMonth(moisSel.value) + '.' });
 }
 
 function getCaRealise(mois) {

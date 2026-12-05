@@ -1,8 +1,9 @@
 <template>
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <h2 class="section-title" style="margin:0;">📒 Écritures comptables</h2>
-      <button class="btn btn-nouveau" @click="openForm()">＋ Nouvelle écriture</button>
+      <h2 class="section-title" style="margin:0;"><AppIcon name="book" :size="20" /> Écritures comptables</h2>
+      <button class="btn btn-ghost" @click="exporterEcritures" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
+      <button class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouvelle écriture</button>
     </div>
 
     <!-- Filtres -->
@@ -15,28 +16,42 @@
         <option value="BAN">BAN - Banque</option>
         <option value="OD">OD - Opérations diverses</option>
       </select>
-      <input class="search-bar" placeholder="🔍 Compte..." v-model="filtreCompte" @input="loadEcritures">
+      <input class="search-bar" placeholder="Compte..." v-model="filtreCompte" @input="loadEcritures">
     </div>
 
     <div class="panel">
       <table>
-        <thead><tr><th>Date</th><th>Journal</th><th>Compte</th><th>Libellé</th><th>Débit</th><th>Crédit</th><th>Statut</th><th>Actions</th></tr></thead>
+        <thead>
+          <tr>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'date' }" @click="toggleSort('date')">Date <AppIcon v-if="sortKey === 'date'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'journal' }" @click="toggleSort('journal')">Journal <AppIcon v-if="sortKey === 'journal'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'compte' }" @click="toggleSort('compte')">Compte <AppIcon v-if="sortKey === 'compte'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'libelle' }" @click="toggleSort('libelle')">Libellé <AppIcon v-if="sortKey === 'libelle'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'debit' }" @click="toggleSort('debit')">Débit <AppIcon v-if="sortKey === 'debit'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'credit' }" @click="toggleSort('credit')">Crédit <AppIcon v-if="sortKey === 'credit'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'statut' }" @click="toggleSort('statut')">Statut <AppIcon v-if="sortKey === 'statut'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
         <tbody>
-          <tr v-for="e in ecritures" :key="e.id">
+          <tr v-for="e in sortedEcritures" :key="e.id">
             <td>{{ formatDate(e.date) }}</td>
             <td><span class="badge badge-bleu">{{ e.journal }}</span></td>
             <td><strong>{{ e.compte }}</strong></td>
             <td style="font-size:12px;">{{ e.libelle }}</td>
             <td style="color:var(--bleu-fonce);font-weight:600;">{{ e.debit > 0 ? formatMoney(e.debit) : '—' }}</td>
-            <td style="color:var(--vert);font-weight:600;">{{ e.credit > 0 ? formatMoney(e.credit) : '—' }}</td>
+            <td style="color:var(--c-text);font-weight:600;">{{ e.credit > 0 ? formatMoney(e.credit) : '-' }}</td>
             <td>
-              <span class="badge" :class="e.validee ? 'badge-vert' : 'badge-or'">{{ e.validee ? '✅ Validée' : '⏳ Brouillon' }}</span>
+              <span class="badge" :class="e.validee ? 'badge-vert' : 'badge-or'"><AppIcon :name="e.validee ? 'check-circle' : 'clock'" :size="12" /> {{ e.validee ? 'Validée' : 'Brouillon' }}</span>
             </td>
             <td class="gap-8">
-              <button v-if="!e.validee" class="btn btn-view btn-sm" @click="valider(e.id)">✅ Valider</button>
+              <button v-if="!e.validee" class="btn btn-view btn-sm" @click="valider(e.id)"><AppIcon name="check-circle" :size="15" /> Valider</button>
             </td>
           </tr>
-          <tr v-if="!ecritures.length">
+          <tr v-if="loading">
+            <td colspan="8" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des écritures...</td>
+          </tr>
+          <tr v-else-if="!sortedEcritures.length">
             <td colspan="8" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucune écriture comptable</td>
           </tr>
         </tbody>
@@ -46,7 +61,7 @@
     <!-- Modal nouvelle écriture -->
     <div class="modal-overlay" :class="{ show: showForm }">
       <div class="modal">
-        <div class="modal-head"><h3>📒 Nouvelle écriture comptable</h3><button class="close-btn" @click="closeForm()">✕</button></div>
+        <div class="modal-head"><h3><AppIcon name="book" :size="15" /> Nouvelle écriture comptable</h3><button class="close-btn" aria-label="Fermer" @click="closeForm()"><AppIcon name="x" :size="18" /></button></div>
         <div class="modal-body">
           <div class="form-grid form-grid-2">
             <div class="form-group"><label>Date *</label><input type="date" v-model="form.date"></div>
@@ -61,12 +76,12 @@
             <div class="form-group"><label>Crédit (FCFA)</label><input type="number" v-model="form.credit" min="0"></div>
           </div>
           <div style="margin-top:10px;padding:8px;background:var(--bleu-clair);border-radius:6px;font-size:12px;">
-            ⚠️ Règle : Débit = Crédit pour une écriture équilibrée. Pour une écriture composée, créez plusieurs lignes avec le même numéro de pièce.
+            <AppIcon name="alert-triangle" :size="16" /> Règle : Débit = Crédit pour une écriture équilibrée. Pour une écriture composée, créez plusieurs lignes avec le même numéro de pièce.
           </div>
         </div>
         <div class="modal-foot">
           <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-nouveau" @click="saveEcriture()">💾 Enregistrer</button>
+          <button class="btn btn-nouveau" @click="saveEcriture()"><AppIcon name="save" :size="15" /> Enregistrer</button>
         </div>
       </div>
     </div>
@@ -76,13 +91,35 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import api from '../../services/api';
+import AppIcon from '../../components/common/AppIcon.vue';
+import { useTableSort } from '../../composables/useTableSort';
+import { exporterLignesCSV } from '../../utils/exports';
+import { useToast } from '../../composables/useToast';
+import { useConfirm } from '../../composables/useConfirm';
 
 const ecritures = ref([]);
 const loading = ref(true);
+const { toast } = useToast();
+const { confirm } = useConfirm();
 const showForm = ref(false);
 const filtreJournal = ref('');
 const filtreCompte = ref('');
 const form = ref({ date: new Date().toISOString().split('T')[0], journal: 'OD', compte: '', libelle: '', debit: 0, credit: 0, reference: '' });
+
+const ecrituresColumns = {
+  date: (e) => e?.date,
+  journal: (e) => e?.journal,
+  compte: (e) => e?.compte,
+  libelle: (e) => e?.libelle,
+  debit: (e) => e?.debit,
+  credit: (e) => e?.credit,
+  statut: (e) => (e?.validee ? 'Validée' : 'Brouillon'),
+};
+const { sortKey, sortDir, toggleSort, sorted: sortedEcritures } = useTableSort(ecritures, ecrituresColumns);
+
+async function exporterEcritures() {
+  exporterLignesCSV('comptabilite-ecritures', sortedEcritures.value, ['id', 'date', 'journal', 'compte', 'libelle', 'debit', 'credit', 'statut']);
+}
 
 onMounted(loadEcritures);
 
@@ -108,7 +145,7 @@ function closeForm() { showForm.value = false; }
 
 async function saveEcriture() {
   if (!form.value.date || !form.value.journal || !form.value.compte || !form.value.libelle) {
-    alert('Veuillez remplir tous les champs obligatoires.');
+    toast({ type: 'warning', message: 'Veuillez remplir tous les champs obligatoires.' });
     return;
   }
   try {
@@ -123,15 +160,18 @@ async function saveEcriture() {
     });
     closeForm();
     loadEcritures();
-  } catch (err) { console.error(err); alert(err.response?.data?.message || 'Erreur'); }
+    toast({ type: 'success', message: 'Écriture enregistrée.' });
+  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
 
 async function valider(id) {
-  if (!confirm('Valider cette écriture ? Une écriture validée ne peut plus être modifiée.')) return;
+  const ok = await confirm({ message: 'Valider cette écriture ? Une écriture validée ne peut plus être modifiée.', danger: true });
+  if (!ok) return;
   try {
     await api.patch(`/comptabilite/ecritures/${id}/valider`);
     loadEcritures();
-  } catch (err) { console.error(err); alert(err.response?.data?.message || 'Erreur'); }
+    toast({ type: 'success', message: 'Écriture validée.' });
+  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }

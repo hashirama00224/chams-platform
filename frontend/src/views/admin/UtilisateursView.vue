@@ -2,17 +2,17 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <input class="search-bar" placeholder="🔍 Rechercher un utilisateur..." v-model="recherche">
+        <input class="search-bar" placeholder="Rechercher un utilisateur..." v-model="recherche">
         <select v-model="filtreRole" class="search-bar" style="min-width:170px;">
           <option value="">Tous les rôles</option>
           <option v-for="r in roles" :key="r.valeur" :value="r.valeur">{{ r.libelle }}</option>
         </select>
       </div>
-      <button v-if="peutGerer" class="btn btn-nouveau" @click="ouvrirCreation">＋ Nouvel utilisateur</button>
+      <button v-if="peutGerer" class="btn btn-nouveau" @click="ouvrirCreation"><AppIcon name="plus" :size="15" /> Nouvel utilisateur</button>
     </div>
 
-    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;">✅ {{ message }}</div>
-    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;">⚠️ {{ erreur }}</div>
+    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;"><AppIcon name="check-circle" :size="16" /> {{ message }}</div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
 
     <div class="stat-row" style="margin-bottom:16px;">
       <div class="stat-item"><div class="val">{{ utilisateurs.length }}</div><div class="lbl">Utilisateurs</div></div>
@@ -40,14 +40,17 @@
             <td>{{ u.lastLogin ? formatDateCourte(u.lastLogin) : 'Jamais' }}</td>
             <td class="gap-8" style="flex-wrap:wrap;">
               <template v-if="peutGerer">
-                <button class="btn btn-edit btn-sm" @click="ouvrirEdition(u)">✏️ Modifier</button>
-                <button class="btn btn-info btn-sm" @click="ouvrirReinit(u)">🔑 Mot de passe</button>
+                <button class="btn btn-edit btn-sm" @click="ouvrirEdition(u)"><AppIcon name="pencil" :size="15" /> Modifier</button>
+                <button class="btn btn-info btn-sm" @click="ouvrirReinit(u)"><AppIcon name="key" :size="15" /> Mot de passe</button>
                 <button
                   v-if="u.id !== moi?.id"
                   class="btn btn-sm"
                   :class="u.actif ? 'btn-delete' : 'btn-view'"
                   @click="basculerActif(u)"
-                >{{ u.actif ? '⏸ Désactiver' : '▶️ Activer' }}</button>
+                >
+                  <AppIcon :name="u.actif ? 'pause' : 'play'" :size="14" />
+                  {{ u.actif ? 'Désactiver' : 'Activer' }}
+                </button>
               </template>
               <span v-else style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
             </td>
@@ -63,8 +66,8 @@
     <div class="modal-overlay" :class="{ show: showForm }">
       <div class="modal">
         <div class="modal-head">
-          <h3>{{ edition ? '✏️ Modifier l’utilisateur' : '👤 Nouvel utilisateur' }}</h3>
-          <button class="close-btn" @click="fermerForm">✕</button>
+          <h3><AppIcon :name="edition ? 'pencil' : 'user'" :size="16" /> {{ edition ? 'Modifier l’utilisateur' : 'Nouvel utilisateur' }}</h3>
+          <button class="close-btn" aria-label="Fermer" @click="fermerForm"><AppIcon name="x" :size="18" /></button>
         </div>
         <div class="modal-body">
           <div class="form-grid form-grid-2">
@@ -97,7 +100,8 @@
         <div class="modal-foot">
           <button class="btn btn-ghost" @click="fermerForm">Annuler</button>
           <button class="btn btn-nouveau" @click="enregistrer" :disabled="saving">
-            {{ saving ? '⏳...' : '💾 Enregistrer' }}
+            <AppIcon :name="saving ? 'clock' : 'save'" :size="15" />
+            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
           </button>
         </div>
       </div>
@@ -107,8 +111,8 @@
     <div class="modal-overlay" :class="{ show: showReinit }">
       <div class="modal">
         <div class="modal-head">
-          <h3>🔑 Réinitialiser le mot de passe</h3>
-          <button class="close-btn" @click="fermerReinit">✕</button>
+          <h3><AppIcon name="key" :size="16" /> Réinitialiser le mot de passe</h3>
+          <button class="close-btn" aria-label="Fermer" @click="fermerReinit"><AppIcon name="x" :size="18" /></button>
         </div>
         <div class="modal-body">
           <p style="font-size:13px;color:var(--texte-sec);margin-bottom:14px;">
@@ -116,11 +120,11 @@
           </p>
           <div class="form-group"><label>Nouveau mot de passe * (8 caractères min.)</label><input type="password" v-model="nouveauMotDePasse" placeholder="••••••••"></div>
           <div class="form-group" style="margin-top:10px;"><label>Confirmer *</label><input type="password" v-model="confirmationMotDePasse" placeholder="••••••••"></div>
-          <p style="font-size:12px;color:var(--texte-sec);margin-top:12px;">⚠️ Toutes les sessions actives de cet utilisateur seront déconnectées.</p>
+          <p style="font-size:12px;color:var(--texte-sec);margin-top:12px;"><AppIcon name="alert-triangle" :size="16" /> Toutes les sessions actives de cet utilisateur seront déconnectées.</p>
         </div>
         <div class="modal-foot">
           <button class="btn btn-ghost" @click="fermerReinit">Annuler</button>
-          <button class="btn btn-nouveau" @click="reinitialiser" :disabled="saving">🔑 Réinitialiser</button>
+          <button class="btn btn-nouveau" @click="reinitialiser" :disabled="saving"><AppIcon name="key" :size="15" /> Réinitialiser</button>
         </div>
       </div>
     </div>
@@ -131,6 +135,7 @@
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import { formatDateCourte } from '../../utils/documents';
+import { useConfirm } from '../../composables/useConfirm';
 
 const roles = [
   { valeur: 'SUPER_ADMIN', libelle: 'Super administrateur' },
@@ -148,6 +153,7 @@ const roles = [
 const utilisateurs = ref([]);
 const clients = ref([]);
 const moi = ref(JSON.parse(localStorage.getItem('user') || 'null'));
+const { confirm } = useConfirm();
 const recherche = ref('');
 const filtreRole = ref('');
 const showForm = ref(false);
@@ -282,7 +288,8 @@ async function enregistrer() {
 
 async function basculerActif(u) {
   const action = u.actif ? 'désactiver' : 'activer';
-  if (!confirm(`Voulez-vous ${action} le compte de ${u.prenom} ${u.nom} ?`)) return;
+  const ok = await confirm({ message: `Voulez-vous ${action} le compte de ${u.prenom} ${u.nom} ?` });
+  if (!ok) return;
   try {
     await api.patch(`/utilisateurs/${u.id}`, { actif: !u.actif });
     await chargerUtilisateurs();

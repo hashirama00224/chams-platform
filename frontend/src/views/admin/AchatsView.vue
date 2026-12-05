@@ -1,14 +1,26 @@
 <template>
   <div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <div class="toolbar">
       <input class="search-bar" placeholder="Rechercher un achat..." v-model="search" />
-      <button class="btn btn-nouveau" @click="openForm()">Nouvel achat</button>
+      <div class="row">
+        <button class="btn btn-ghost" @click="exporterAchats" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
+        <button class="btn btn-nouveau" @click="openForm()">Nouvel achat</button>
+      </div>
     </div>
     <div class="panel">
       <table>
-        <thead><tr><th>Date</th><th>Fournisseur</th><th>Produits</th><th>Total</th><th>Mode paiement</th><th>Actions</th></tr></thead>
+        <thead>
+          <tr>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'date' }" @click="toggleSort('date')">Date <AppIcon v-if="sortKey === 'date'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'fournisseur' }" @click="toggleSort('fournisseur')">Fournisseur <AppIcon v-if="sortKey === 'fournisseur'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'produits' }" @click="toggleSort('produits')">Produits <AppIcon v-if="sortKey === 'produits'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'total' }" @click="toggleSort('total')">Total <AppIcon v-if="sortKey === 'total'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'modePaiement' }" @click="toggleSort('modePaiement')">Mode paiement <AppIcon v-if="sortKey === 'modePaiement'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
         <tbody>
-          <tr v-for="a in filteredAchats" :key="a.id">
+          <tr v-for="a in sortedAchats" :key="a.id">
             <td>{{ formatDate(a.date) }}</td>
             <td><strong>{{ a.fournisseur?.nom || '—' }}</strong></td>
             <td style="font-size:12px;color:var(--texte-sec);">{{ (a.lignes || []).map(l => l.produitNom + ' x' + l.qte).join(', ') }}</td>
@@ -16,7 +28,10 @@
             <td><span class="badge badge-bleu">{{ a.modePaiement }}</span></td>
             <td><button class="btn btn-delete btn-sm" @click="deleteAchat(a.id)">Supprimer</button></td>
           </tr>
-          <tr v-if="!filteredAchats.length">
+          <tr v-if="loading">
+            <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des achats...</td>
+          </tr>
+          <tr v-else-if="!sortedAchats.length">
             <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucun achat enregistre</td>
           </tr>
         </tbody>
@@ -28,10 +43,17 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
+import AppIcon from '../../components/common/AppIcon.vue';
+import { useTableSort } from '../../composables/useTableSort';
+import { exporterLignesCSV } from '../../utils/exports';
+import { useToast } from '../../composables/useToast';
+import { useConfirm } from '../../composables/useConfirm';
 
 const achats = ref([]);
 const produits = ref([]);
 const loading = ref(true);
+const { toast } = useToast();
+const { confirm } = useConfirm();
 const showForm = ref(false);
 const search = ref('');
 const form = ref({ date: new Date().toISOString().split('T')[0], fournisseur: '', modePaiement: 'Especes', notes: '', lignes: [] });
@@ -43,6 +65,19 @@ const filteredAchats = computed(() => {
 });
 
 const totalAchat = computed(() => form.value.lignes.reduce((s, l) => s + (l.qte || 0) * (l.prixUnit || 0), 0));
+
+const achatsColumns = {
+  date: (a) => a?.date,
+  fournisseur: (a) => a?.fournisseur?.nom,
+  produits: (a) => (a?.lignes || []).map((l) => l?.produitNom).join(', '),
+  total: (a) => a?.total,
+  modePaiement: (a) => a?.modePaiement,
+};
+const { sortKey, sortDir, toggleSort, sorted: sortedAchats } = useTableSort(filteredAchats, achatsColumns);
+
+async function exporterAchats() {
+  exporterLignesCSV('achats', sortedAchats.value, ['id', 'date', 'fournisseur', 'produits', 'total', 'modePaiement']);
+}
 
 onMounted(async () => {
   loading.value = true;
@@ -78,7 +113,7 @@ function selectProduitAchat(i) {
 async function saveAchat() {
   const lignesValides = form.value.lignes.filter(l => l.produitId);
   if (!form.value.date || !form.value.fournisseur || !lignesValides.length) {
-    alert('Veuillez remplir la date, le fournisseur et ajouter au moins un produit.');
+    toast({ type: 'warning', message: 'Veuillez remplir la date, le fournisseur et ajouter au moins un produit.' });
     return;
   }
   try {
@@ -98,11 +133,12 @@ async function saveAchat() {
     closeForm();
     const { data } = await api.get('/achats?limit=100');
     achats.value = data.data || [];
-  } catch (err) { console.error(err); alert(err.response?.data?.message || 'Erreur'); }
+  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
 
 async function deleteAchat(id) {
-  if (!confirm('Supprimer cet achat ?')) return;
+  const ok = await confirm({ message: 'Supprimer cet achat ?', danger: true });
+  if (!ok) return;
   try { await api.delete(`/achats/${id}`); const { data } = await api.get('/achats?limit=100'); achats.value = data.data || []; } catch (err) { console.error(err); }
 }
 

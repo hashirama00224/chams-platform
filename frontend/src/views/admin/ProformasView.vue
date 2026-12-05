@@ -2,7 +2,7 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <input class="search-bar" placeholder="🔍 Rechercher une proforma..." v-model="recherche">
+        <input class="search-bar" placeholder="Rechercher une proforma..." v-model="recherche">
         <select v-model="filtreStatut" class="search-bar" style="min-width:160px;">
           <option value="">Tous les statuts</option>
           <option value="EN_ATTENTE">En attente</option>
@@ -11,11 +11,11 @@
           <option value="EXPIREE">Expirée</option>
         </select>
       </div>
-      <button v-if="peutGerer" class="btn btn-nouveau" @click="ouvrirCreation">＋ Nouvelle proforma</button>
+      <button v-if="peutGerer" class="btn btn-nouveau" @click="ouvrirCreation"><AppIcon name="plus" :size="15" /> Nouvelle proforma</button>
     </div>
 
-    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;">✅ {{ message }}</div>
-    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;">⚠️ {{ erreur }}</div>
+    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;"><AppIcon name="check-circle" :size="16" /> {{ message }}</div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
 
     <div class="stat-row" style="margin-bottom:16px;">
       <div class="stat-item"><div class="val">{{ proformas.length }}</div><div class="lbl">Proformas</div></div>
@@ -41,23 +41,23 @@
             </td>
             <td><span class="badge" :class="badgeStatut(statutAffiche(pf))">{{ libelleStatut(statutAffiche(pf)) }}</span></td>
             <td class="gap-8" style="flex-wrap:wrap;">
-              <button class="btn btn-view btn-sm" @click="ouvrirApercu(pf)">👁 Voir</button>
+              <button class="btn btn-view btn-sm" @click="ouvrirApercu(pf)"><AppIcon name="eye" :size="15" /> Voir</button>
               <template v-if="peutGerer">
                 <button
                   v-if="!pf.commandeGenereeId"
                   class="btn btn-edit btn-sm"
                   @click="ouvrirEdition(pf)"
-                >✏️ Modifier</button>
+                ><AppIcon name="pencil" :size="16" /> Modifier</button>
                 <button
                   v-if="!pf.commandeGenereeId"
                   class="btn btn-view btn-sm"
                   @click="convertir(pf)"
-                >🛒 Commander</button>
+                ><AppIcon name="cart" :size="16" /> Commander</button>
                 <button
                   v-if="!pf.commandeGenereeId && peutSupprimer"
                   class="btn btn-delete btn-sm"
                   @click="supprimer(pf)"
-                >🗑</button>
+                ><AppIcon name="trash" :size="16" /></button>
               </template>
               <span v-if="pf.commandeGenereeId" class="badge badge-vert" style="align-self:center;">Convertie</span>
             </td>
@@ -75,8 +75,8 @@
     <div class="modal-overlay" :class="{ show: showForm }">
       <div class="modal" style="width:900px;max-width:96vw;">
         <div class="modal-head">
-          <h3>{{ edition ? '✏️ Modifier la proforma ' + form.ref : '🧾 Nouvelle facture proforma' }}</h3>
-          <button class="close-btn" @click="fermerForm">✕</button>
+          <h3><AppIcon :name="edition ? 'pencil' : 'receipt'" :size="16" /> {{ edition ? 'Modifier la proforma ' + form.ref : 'Nouvelle facture proforma' }}</h3>
+          <button class="close-btn" aria-label="Fermer" @click="fermerForm"><AppIcon name="x" :size="18" /></button>
         </div>
         <div class="modal-body">
           <div class="form-grid form-grid-2">
@@ -103,7 +103,7 @@
           <div style="margin-top:16px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <label style="font-size:12px;font-weight:600;color:var(--texte-sec);">Produits proposés</label>
-              <button class="btn btn-ghost btn-sm" @click="ajouterLigne">＋ Ajouter un produit</button>
+              <button class="btn btn-ghost btn-sm" @click="ajouterLigne"><AppIcon name="plus" :size="14" /> Ajouter un produit</button>
             </div>
 
             <div v-for="(ligne, i) in form.lignes" :key="i" style="display:grid;grid-template-columns:1fr 120px 70px 110px 34px;gap:8px;align-items:center;margin-bottom:8px;">
@@ -121,7 +121,9 @@
 
               <input type="number" v-model.number="ligne.prixUnit" min="0" placeholder="Prix unit." style="padding:8px;border:1.5px solid var(--gris-bord);border-radius:7px;font-size:13px;">
 
-              <button @click="supprimerLigne(i)" style="background:#FFEBEE;color:#C62828;border:none;border-radius:7px;padding:8px;cursor:pointer;font-size:14px;">✕</button>
+              <button type="button" class="btn btn-delete btn-sm" aria-label="Supprimer la ligne" @click="supprimerLigne(i)">
+                <AppIcon name="trash" :size="14" />
+              </button>
             </div>
 
             <p v-if="!form.lignes.length" style="font-size:13px;color:var(--texte-sec);padding:12px;border:1px dashed var(--gris-bord);border-radius:7px;">
@@ -147,7 +149,8 @@
         <div class="modal-foot">
           <button class="btn btn-ghost" @click="fermerForm">Annuler</button>
           <button class="btn btn-nouveau" @click="enregistrer" :disabled="saving">
-            {{ saving ? '⏳...' : (edition ? '💾 Enregistrer les modifications' : '💾 Enregistrer la proforma') }}
+            <AppIcon :name="saving ? 'clock' : 'save'" :size="15" />
+            {{ saving ? 'Enregistrement…' : (edition ? 'Enregistrer les modifications' : 'Enregistrer la proforma') }}
           </button>
         </div>
       </div>
@@ -157,10 +160,10 @@
     <div class="modal-overlay" :class="{ show: showApercu }">
       <div class="modal" style="width:820px;max-width:96vw;">
         <div class="modal-head">
-          <h3>🧾 Aperçu — {{ apercu?.ref }}</h3>
+          <h3><AppIcon name="receipt" :size="16" /> Aperçu — {{ apercu?.ref }}</h3>
           <div class="gap-8">
-            <button class="btn btn-nouveau btn-sm" @click="imprimerApercu">🖨️ Imprimer / PDF</button>
-            <button class="close-btn" @click="fermerApercu">✕</button>
+            <button class="btn btn-nouveau btn-sm" @click="imprimerApercu"><AppIcon name="printer" :size="15" /> Imprimer / PDF</button>
+            <button class="close-btn" aria-label="Fermer" @click="fermerApercu"><AppIcon name="x" :size="18" /></button>
           </div>
         </div>
         <div class="modal-body" style="background:var(--gris-bg);">
@@ -258,6 +261,9 @@ import {
   imprimerDocument,
   urlLogoAbsolue,
 } from '../../utils/documents';
+import { useConfirm } from '../../composables/useConfirm';
+
+const { confirm } = useConfirm();
 
 const proformas = ref([]);
 const utilisateur = ref(JSON.parse(localStorage.getItem('user') || 'null'));
@@ -483,7 +489,8 @@ async function enregistrer() {
 }
 
 async function convertir(pf) {
-  if (!confirm(`Convertir la proforma ${pf.ref} en commande ferme ?\nLe stock sera réservé.`)) return;
+  const ok = await confirm({ message: `Convertir la proforma ${pf.ref} en commande ferme ?\nLe stock sera réservé.` });
+  if (!ok) return;
   erreur.value = '';
   try {
     const { data } = await api.post(`/proformas/${pf.id}/convertir`);
@@ -496,7 +503,8 @@ async function convertir(pf) {
 }
 
 async function supprimer(pf) {
-  if (!confirm(`Supprimer définitivement la proforma ${pf.ref} ?`)) return;
+  const ok = await confirm({ message: `Supprimer définitivement la proforma ${pf.ref} ?` });
+  if (!ok) return;
   erreur.value = '';
   try {
     await api.delete(`/proformas/${pf.id}`);

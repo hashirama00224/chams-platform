@@ -5,7 +5,7 @@
     <div v-else class="space-y-6">
       <!-- Réapprovisionnement -->
       <div class="bg-white rounded-xl shadow p-6">
-        <h2 class="text-lg font-semibold text-gray-800 mb-4">📦 Suggestions de réapprovisionnement</h2>
+        <h2 class="text-lg font-semibold text-gray-800 mb-4"><AppIcon name="package" :size="20" /> Suggestions de réapprovisionnement</h2>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead class="bg-gray-50">
@@ -41,7 +41,7 @@
 
       <!-- Clients à relancer -->
       <div class="bg-white rounded-xl shadow p-6">
-        <h2 class="text-lg font-semibold text-gray-800 mb-4">📞 Clients à relancer (commande due)</h2>
+        <h2 class="text-lg font-semibold text-gray-800 mb-4"><AppIcon name="phone" :size="20" /> Clients à relancer (commande due)</h2>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead class="bg-gray-50">
@@ -75,7 +75,7 @@
 
       <!-- Clients à risque -->
       <div class="bg-white rounded-xl shadow p-6">
-        <h2 class="text-lg font-semibold text-gray-800 mb-4">⚠️ Clients à risque (baisse d'activité)</h2>
+        <h2 class="text-lg font-semibold text-gray-800 mb-4"><AppIcon name="alert-triangle" :size="20" /> Clients à risque (baisse d'activité)</h2>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead class="bg-gray-50">
@@ -108,12 +108,18 @@
 
     <!-- Prévision des ventes -->
     <div class="panel">
-      <div class="panel-head"><h3>📈 Prévision des ventes</h3></div>
+      <div class="panel-head"><h3><AppIcon name="trending-up" :size="16" /> Prévision des ventes</h3></div>
       <div class="panel-body">
         <div v-if="previsionVentes" class="space-y-4">
           <div class="stat-row">
             <div class="stat-item"><div class="val">{{ formatMoney(previsionVentes.moyenneMensuelle) }}</div><div class="lbl">Moyenne mensuelle</div></div>
-            <div class="stat-item"><div class="val">{{ previsionVentes.tendance === 'hausse' ? '📈' : previsionVentes.tendance === 'baisse' ? '📉' : '➡️' }} {{ previsionVentes.tendance }}</div><div class="lbl">Tendance</div></div>
+            <div class="stat-item">
+              <div class="val">
+                <AppIcon :name="previsionVentes.tendance === 'hausse' ? 'trending-up' : previsionVentes.tendance === 'baisse' ? 'trending-down' : 'arrow-right'" :size="20" />
+                {{ previsionVentes.tendance }}
+              </div>
+              <div class="lbl">Tendance</div>
+            </div>
             <div class="stat-item"><div class="val">{{ Math.round(previsionVentes.r2 * 100) }}%</div><div class="lbl">Fiabilité (R²)</div></div>
           </div>
           <div v-if="previsionVentes.previsions?.length" style="margin-top:16px;">

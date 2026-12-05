@@ -2,22 +2,22 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div>
-        <h2 class="section-title" style="margin:0;">📑 Proposition commerciale</h2>
+        <h2 class="section-title" style="margin:0;"><AppIcon name="file-stack" :size="20" /> Proposition commerciale</h2>
         <p style="color:var(--texte-sec);font-size:13px;margin:4px 0 0;">
           Sélectionnez un client, ajustez les quantités, puis imprimez ou envoyez la proposition par WhatsApp.
         </p>
       </div>
       <div class="gap-8">
-        <button class="btn btn-ghost" @click="chargerClients">↻ Actualiser</button>
+        <button class="btn btn-ghost" @click="chargerClients"><AppIcon name="refresh" :size="15" /> Actualiser</button>
         <button class="btn btn-view" @click="envoyerWhatsApp" :disabled="!client || !totalGeneral || !client.tel">
-          💬 Envoyer par WhatsApp
+          <AppIcon name="message" :size="16" /> Envoyer par WhatsApp
         </button>
-        <button class="btn btn-nouveau" @click="imprimer" :disabled="!client">🖨️ Imprimer / PDF</button>
+        <button class="btn btn-nouveau" @click="imprimer" :disabled="!client"><AppIcon name="printer" :size="15" /> Imprimer / PDF</button>
       </div>
     </div>
 
-    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;">✅ {{ message }}</div>
-    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;">⚠️ {{ erreur }}</div>
+    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;"><AppIcon name="check-circle" :size="16" /> {{ message }}</div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
 
     <div class="panel">
       <div class="panel-body">
@@ -35,8 +35,8 @@
           </div>
         </div>
         <p v-if="client" style="font-size:12px;color:var(--texte-sec);margin:0;">
-          📍 {{ [client.quartier, client.commune].filter(Boolean).join(' - ') || client.adresse || 'Adresse non renseignée' }}
-          <span v-if="client.tel"> · 📞 {{ client.tel }}</span>
+          <AppIcon name="pin" :size="16" /> {{ [client.quartier, client.commune].filter(Boolean).join(' - ') || client.adresse || 'Adresse non renseignée' }}
+          <span v-if="client.tel"> · <AppIcon name="phone" :size="16" /> {{ client.tel }}</span>
           <span v-if="nombreCommandesClient"> · {{ nombreCommandesClient }} commande(s) historique(s)</span>
         </p>
       </div>
@@ -44,7 +44,7 @@
 
     <div v-if="client" class="panel">
       <div class="panel-head">
-        <h3>🛍️ Produits proposés</h3>
+        <h3><AppIcon name="store" :size="16" /> Produits proposés</h3>
         <span class="badge badge-bleu">{{ lignesActives.length }} ligne(s)</span>
       </div>
       <div class="panel-body" style="padding:0;">
@@ -109,7 +109,7 @@
     </div>
 
     <div v-if="client" class="panel">
-      <div class="panel-head"><h3>🧾 Aperçu du document</h3></div>
+      <div class="panel-head"><h3><AppIcon name="receipt" :size="16" /> Aperçu du document</h3></div>
       <div class="panel-body" style="background:var(--gris-bg);">
         <div ref="zoneDocument" style="padding:28px;font-family:'Segoe UI',Arial,sans-serif;max-width:720px;margin:0 auto;background:white;color:#263238;border-radius:8px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;padding-bottom:14px;border-bottom:3px solid #0D47A1;">

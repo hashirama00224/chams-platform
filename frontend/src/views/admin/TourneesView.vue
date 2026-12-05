@@ -2,12 +2,12 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div>
-        <h2 class="section-title" style="margin:0;">🚚 Feuilles de tournée</h2>
+        <h2 class="section-title" style="margin:0;"><AppIcon name="truck" :size="20" /> Feuilles de tournée</h2>
         <p style="color:var(--texte-sec);font-size:13px;margin:4px 0 0;">
           Sélectionnez une tournée pour imprimer la feuille du livreur, ou clôturez-la après livraison.
         </p>
       </div>
-      <button class="btn btn-ghost" @click="charger" :disabled="loading">↻ Actualiser</button>
+      <button class="btn btn-ghost" @click="charger" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
     </div>
 
     <div class="stat-row" style="margin-bottom:16px;">
@@ -17,12 +17,12 @@
       <div class="stat-item"><div class="val">{{ formatMontant(montantTournees) }}</div><div class="lbl">Montant total (FCFA)</div></div>
     </div>
 
-    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;">⚠️ {{ erreur }}</div>
-    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;">✅ {{ message }}</div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
+    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;"><AppIcon name="check-circle" :size="16" /> {{ message }}</div>
 
     <div class="panel">
       <div class="panel-head">
-        <h3>📋 Tournées</h3>
+        <h3><AppIcon name="clipboard" :size="16" /> Tournées</h3>
       </div>
       <div class="panel-body" style="padding:0;">
         <table>
@@ -46,12 +46,12 @@
               <td class="text-right"><strong>{{ formatMontant(livraison.total) }} FCFA</strong></td>
               <td><span class="badge" :class="badgeStatut(livraison.statut)">{{ libelleStatut(livraison.statut) }}</span></td>
               <td class="gap-8" style="flex-wrap:wrap;">
-                <button class="btn btn-view btn-sm" @click="ouvrir(livraison)">👁 Feuille de tournée</button>
+                <button class="btn btn-view btn-sm" @click="ouvrir(livraison)"><AppIcon name="eye" :size="15" /> Feuille de tournée</button>
                 <button
                   v-if="livraison.statut !== 'TERMINEE' && livraison.statut !== 'ANNULEE'"
                   class="btn btn-edit btn-sm"
                   @click="terminer(livraison)"
-                >✅ Clôturer</button>
+                ><AppIcon name="check-circle" :size="16" /> Clôturer</button>
               </td>
             </tr>
             <tr v-if="!livraisonsAffichees.length && !loading">
@@ -66,9 +66,9 @@
 
     <div v-if="feuille" class="panel" style="margin-top:16px;">
       <div class="panel-head">
-        <h3>🧾 Aperçu — {{ feuille.livraison.num }}</h3>
+        <h3><AppIcon name="receipt" :size="16" /> Aperçu — {{ feuille.livraison.num }}</h3>
         <div class="gap-8">
-          <button class="btn btn-nouveau btn-sm" @click="imprimer">🖨️ Imprimer / PDF</button>
+          <button class="btn btn-nouveau btn-sm" @click="imprimer"><AppIcon name="printer" :size="15" /> Imprimer / PDF</button>
         </div>
       </div>
       <div class="panel-body" style="background:var(--gris-bg);">
@@ -167,6 +167,9 @@ import {
   imprimerDocument,
   urlLogoAbsolue,
 } from '../../utils/documents';
+import { useConfirm } from '../../composables/useConfirm';
+
+const { confirm } = useConfirm();
 
 const livraisons = ref([]);
 const feuille = ref(null);
@@ -231,7 +234,8 @@ async function ouvrir(livraison) {
 }
 
 async function terminer(livraison) {
-  if (!confirm(`Clôturer la tournée ${livraison.num} ?\nLes commandes seront marquées comme livrées et le stock mis à jour.`)) return;
+  const ok = await confirm({ message: `Clôturer la tournée ${livraison.num} ?\nLes commandes seront marquées comme livrées et le stock mis à jour.` });
+  if (!ok) return;
   erreur.value = '';
   try {
     await api.patch(`/livraisons/${livraison.id}/terminer`);

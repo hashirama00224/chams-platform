@@ -1,24 +1,24 @@
 <template>
   <div>
-    <h2 class="section-title">⭐ Score & Classement Clients</h2>
+    <h2 class="section-title"><AppIcon name="star" :size="20" /> Score & Classement Clients</h2>
     <p style="color:var(--texte-sec);font-size:13px;margin-bottom:16px;">Chaque client reçoit un score automatique basé sur son CA, sa fréquence de commande et sa récence.</p>
 
     <div class="stat-row" style="margin-bottom:20px;">
-      <div class="stat-item"><div class="val" style="color:#F9A825;">{{ counts.VIP }}</div><div class="lbl">🏆 Clients VIP</div></div>
-      <div class="stat-item"><div class="val" style="color:#2E7D32;">{{ counts.Actif }}</div><div class="lbl">✅ Clients actifs</div></div>
-      <div class="stat-item"><div class="val" style="color:#E65100;">{{ counts.Tiede }}</div><div class="lbl">⚠️ Clients tièdes</div></div>
-      <div class="stat-item"><div class="val" style="color:#C62828;">{{ counts.Endormi }}</div><div class="lbl">😴 Clients endormis</div></div>
-      <div class="stat-item"><div class="val" style="color:#1565C0;">{{ counts.Nouveau }}</div><div class="lbl">🆕 Jamais commandé</div></div>
+      <div class="stat-item"><div class="val">{{ counts.VIP }}</div><div class="lbl"><AppIcon name="trophy" :size="16" /> Clients VIP</div></div>
+      <div class="stat-item"><div class="val">{{ counts.Actif }}</div><div class="lbl"><AppIcon name="check-circle" :size="16" /> Clients actifs</div></div>
+      <div class="stat-item"><div class="val">{{ counts.Tiede }}</div><div class="lbl"><AppIcon name="alert-triangle" :size="16" /> Clients tièdes</div></div>
+      <div class="stat-item"><div class="val">{{ counts.Endormi }}</div><div class="lbl"><AppIcon name="moon" :size="16" /> Clients endormis</div></div>
+      <div class="stat-item"><div class="val">{{ counts.Nouveau }}</div><div class="lbl"><AppIcon name="plus-circle" :size="16" /> Jamais commandé</div></div>
     </div>
 
     <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
       <select v-model="filtre" @change="loadScores" style="padding:6px 10px;border:1.5px solid var(--gris-bord);border-radius:7px;font-size:12px;">
         <option value="">Tous</option>
-        <option value="VIP">🏆 VIP seulement</option>
-        <option value="Actif">✅ Actifs</option>
-        <option value="Tiède">⚠️ Tièdes</option>
-        <option value="Endormi">😴 Endormis</option>
-        <option value="Nouveau">🆕 Nouveaux</option>
+        <option value="VIP">VIP seulement</option>
+        <option value="Actif">Actifs</option>
+        <option value="Tiède">Tièdes</option>
+        <option value="Endormi">Endormis</option>
+        <option value="Nouveau">Nouveaux</option>
       </select>
     </div>
 
@@ -32,13 +32,17 @@
             <td><span class="badge badge-bleu">{{ c.type }}</span></td>
             <td>
               <div style="display:flex;align-items:center;gap:6px;">
-                <div style="width:60px;background:#ECEFF1;border-radius:10px;height:8px;">
-                  <div :style="{ width: c.score + '%', background: scoreColor(c.score), height: '100%', borderRadius: '10px' }"></div>
+                <div style="width:60px;background:var(--c-surface-3);border-radius:10px;height:8px;">
+                  <div :style="{ width: c.score + '%', background: 'var(--c-blue)', height: '100%', borderRadius: '10px' }"></div>
                 </div>
                 <span style="font-size:12px;font-weight:700;">{{ c.score }}/100</span>
               </div>
             </td>
-            <td><span class="badge" :class="statutBadge(c.statut)">{{ c.emoji }} {{ c.statut }}</span></td>
+            <td>
+              <span class="badge" :class="statutBadge(c.statut)">
+                <AppIcon :name="c.icon" :size="12" /> {{ c.statut }}
+              </span>
+            </td>
             <td><strong>{{ formatMoney(c.caTotal) }} FCFA</strong></td>
             <td>{{ c.nbCmds }}</td>
             <td>{{ c.lastPurchase ? formatDate(c.lastPurchase) + ' (' + c.joursInactif + 'j)' : '—' }}</td>
@@ -94,26 +98,19 @@ function scoreClient(client) {
   const cmds = client.caTotal > 0 ? 1 : 0; // simplified
   const caTotal = client.caTotal || 0;
   const lastPurchase = client.lastPurchase;
-  if (!lastPurchase) return { score: 0, statut: 'Nouveau', badge: 'badge-bleu', emoji: '🆕', joursInactif: null, nbCmds: 0 };
+  if (!lastPurchase) return { score: 0, statut: 'Nouveau', badge: 'badge-bleu', icon: 'plus-circle', joursInactif: null, nbCmds: 0 };
   const joursInactif = Math.floor((new Date() - new Date(lastPurchase)) / (1000 * 60 * 60 * 24));
   const maxCA = Math.max(...clients.value.map(c => c.caTotal || 0), 1);
   const scoreCA = Math.min(40, Math.round((caTotal / maxCA) * 40));
   const scoreFreq = Math.min(30, Math.round(Math.min(1, 1) * 30));
   const scoreRecence = joursInactif <= 15 ? 30 : joursInactif <= 30 ? 20 : joursInactif <= 60 ? 10 : 0;
   const score = scoreCA + scoreFreq + scoreRecence;
-  let statut, badge, emoji;
-  if (score >= 75) { statut = 'VIP'; badge = 'badge-or'; emoji = '🏆'; }
-  else if (score >= 50) { statut = 'Actif'; badge = 'badge-vert'; emoji = '✅'; }
-  else if (score >= 25) { statut = 'Tiède'; badge = 'badge-or'; emoji = '⚠️'; }
-  else { statut = 'Endormi'; badge = 'badge-rouge'; emoji = '😴'; }
-  return { score, statut, badge, emoji, joursInactif, nbCmds: 1 };
-}
-
-function scoreColor(s) {
-  if (s >= 75) return '#F9A825';
-  if (s >= 50) return '#2E7D32';
-  if (s >= 25) return '#E65100';
-  return '#C62828';
+  let statut, badge, icon;
+  if (score >= 75) { statut = 'VIP'; badge = 'badge-or'; icon = 'trophy'; }
+  else if (score >= 50) { statut = 'Actif'; badge = 'badge-vert'; icon = 'check-circle'; }
+  else if (score >= 25) { statut = 'Tiède'; badge = 'badge-or'; icon = 'alert-triangle'; }
+  else { statut = 'Endormi'; badge = 'badge-rouge'; icon = 'moon'; }
+  return { score, statut, badge, icon, joursInactif, nbCmds: 1 };
 }
 
 function statutBadge(s) {

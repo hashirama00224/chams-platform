@@ -2,9 +2,9 @@
   <div class="grid-2">
     <!-- Catalogue -->
     <div class="panel">
-      <div class="panel-head"><h3>📦 Catalogue produits</h3></div>
+      <div class="panel-head"><h3><AppIcon name="package" :size="16" /> Catalogue produits</h3></div>
       <div class="panel-body">
-        <input class="search-bar" style="width:100%;margin-bottom:12px;" placeholder="🔍 Rechercher un produit..." v-model="search">
+        <input class="search-bar" style="width:100%;margin-bottom:12px;" placeholder="Rechercher un produit..." v-model="search">
         <div style="max-height:500px;overflow-y:auto;">
           <div v-for="p in filteredProduits" :key="p.id" class="gap-8" style="display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid var(--gris-clair);cursor:pointer;" @click="addToCart(p)">
             <div>
@@ -13,7 +13,7 @@
             </div>
             <div style="text-align:right;">
               <strong style="color:var(--bleu-fonce);">{{ formatMoney(p.prixVente) }} FCFA</strong>
-              <br><button class="btn btn-primary btn-sm" style="margin-top:4px;">+ Ajouter</button>
+              <br><button type="button" class="btn btn-primary btn-sm" style="margin-top:4px;" @click.stop="addToCart(p)">+ Ajouter</button>
             </div>
           </div>
           <p v-if="!filteredProduits.length" class="text-center" style="color:var(--texte-sec);padding:20px;">Aucun produit trouvé</p>
@@ -23,14 +23,14 @@
 
     <!-- Panier -->
     <div class="panel">
-      <div class="panel-head"><h3>🛒 Panier ({{ cart.length }})</h3></div>
+      <div class="panel-head"><h3><AppIcon name="cart" :size="16" /> Panier ({{ cart.length }})</h3></div>
       <div class="panel-body">
         <div v-if="cart.length" style="display:flex;flex-direction:column;gap:8px;">
           <div v-for="(item, i) in cart" :key="i" style="display:flex;justify-content:space-between;align-items:center;padding:8px;border-bottom:1px solid var(--gris-clair);">
             <div>
               <strong style="font-size:13px;">{{ item.nom }}</strong>
               <div class="gap-8" style="display:flex;align-items:center;margin-top:4px;">
-                <button class="btn btn-ghost btn-sm" @click="decrement(i)">−</button>
+                <button class="btn btn-ghost btn-sm" @click="decrement(i)"><AppIcon name="minus" :size="14" /></button>
                 <span style="font-weight:700;">{{ item.qte }}</span>
                 <button class="btn btn-ghost btn-sm" @click="increment(i)">+</button>
               </div>
@@ -50,8 +50,9 @@
             <label>Notes</label>
             <textarea v-model="notes" placeholder="Observations..." style="min-height:50px;"></textarea>
           </div>
-          <button class="btn btn-success" style="width:100%;justify-content:center;" @click="submitOrder" :disabled="submitting || !cart.length">
-            {{ submitting ? 'Envoi...' : '✅ Valider la commande' }}
+          <button class="btn btn-primary" style="width:100%;justify-content:center;" @click="submitOrder" :disabled="submitting || !cart.length">
+            <AppIcon :name="submitting ? 'clock' : 'check-circle'" :size="15" />
+            {{ submitting ? 'Envoi…' : 'Valider la commande' }}
           </button>
         </div>
         <p v-else class="text-center" style="color:var(--texte-sec);padding:40px;">Votre panier est vide. Cliquez sur un produit pour l'ajouter.</p>
@@ -65,9 +66,11 @@ import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import api from '../../services/api';
+import { useToast } from '../../composables/useToast';
 
 const auth = useAuthStore();
 const router = useRouter();
+const { toast } = useToast();
 const produits = ref([]);
 const search = ref('');
 const cart = ref([]);
@@ -124,7 +127,7 @@ async function submitOrder() {
     router.push('/commandes');
   } catch (err) {
     console.error(err);
-    alert('Erreur lors de la commande: ' + (err.response?.data?.message || err.message));
+    toast({ type: 'danger', message: 'Erreur lors de la commande: ' + (err.response?.data?.message || err.message) });
   } finally { submitting.value = false; }
 }
 

@@ -1,3 +1,5 @@
+import { useToast } from '../composables/useToast';
+
 /**
  * Ouvre une fenêtre d'impression avec un contenu HTML autonome.
  * L'utilisateur peut ensuite « Enregistrer au format PDF » depuis la boîte de dialogue.
@@ -5,7 +7,7 @@
 export function imprimerDocument(htmlInterne, titre = 'Document') {
   const win = window.open('', '_blank', 'width=920,height=760');
   if (!win) {
-    alert("Veuillez autoriser les fenêtres pop-up pour imprimer le document.");
+    useToast().toast({ type: 'warning', message: 'Veuillez autoriser les fenêtres pop-up pour imprimer le document.' });
     return;
   }
 

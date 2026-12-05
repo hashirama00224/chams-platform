@@ -2,12 +2,12 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div>
-        <h2 class="section-title" style="margin:0;">💬 WhatsApp clients</h2>
+        <h2 class="section-title" style="margin:0;"><AppIcon name="message" :size="20" /> WhatsApp clients</h2>
         <p style="color:var(--texte-sec);font-size:13px;margin:4px 0 0;">
           Préparez un message contextualisé, puis ouvrez WhatsApp avec le texte pré-rempli.
         </p>
       </div>
-      <button class="btn btn-ghost" @click="charger" :disabled="loading">↻ Actualiser</button>
+      <button class="btn btn-ghost" @click="charger" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
     </div>
 
     <div class="stat-row" style="margin-bottom:16px;">
@@ -20,9 +20,9 @@
     <div style="display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start;">
       <!-- LISTE CLIENTS -->
       <div class="panel" style="margin:0;">
-        <div class="panel-head"><h3>👥 Clients</h3></div>
+        <div class="panel-head"><h3><AppIcon name="users" :size="16" /> Clients</h3></div>
         <div class="panel-body" style="padding-bottom:8px;">
-          <input class="search-bar" style="width:100%;" v-model="recherche" placeholder="🔍 Nom, téléphone, quartier...">
+          <input class="search-bar" style="width:100%;" v-model="recherche" placeholder="Nom, téléphone, quartier...">
         </div>
         <div class="panel-body" style="padding:0;max-height:520px;overflow-y:auto;">
           <div
@@ -52,7 +52,7 @@
       <!-- COMPOSITION -->
       <div class="panel" style="margin:0;">
         <div class="panel-head">
-          <h3>✍️ Message</h3>
+          <h3><AppIcon name="pen" :size="16" /> Message</h3>
           <span v-if="clientSelectionne" class="badge badge-bleu">{{ clientSelectionne.nom }}</span>
         </div>
         <div class="panel-body">
@@ -94,13 +94,13 @@
             </div>
 
             <div v-if="!lien" class="alert alert-rouge" style="margin:10px 0;">
-              ⚠️ Ce client n'a pas de numéro de téléphone exploitable. Ajoutez-le dans sa fiche pour envoyer via WhatsApp.
+              <AppIcon name="alert-triangle" :size="16" /> Ce client n'a pas de numéro de téléphone exploitable. Ajoutez-le dans sa fiche pour envoyer via WhatsApp.
             </div>
 
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
-              <button class="btn btn-ghost" @click="copier" :disabled="!message">📋 Copier le message</button>
-              <button class="btn btn-view" @click="ouvrirWhatsApp" :disabled="!lien">💬 Ouvrir WhatsApp</button>
-              <button class="btn btn-edit" @click="journaliser" :disabled="!message">🗂 Journaliser</button>
+              <button class="btn btn-ghost" @click="copier" :disabled="!message"><AppIcon name="clipboard" :size="15" /> Copier le message</button>
+              <button class="btn btn-view" @click="ouvrirWhatsApp" :disabled="!lien"><AppIcon name="message" :size="15" /> Ouvrir WhatsApp</button>
+              <button class="btn btn-edit" @click="journaliser" :disabled="!message"><AppIcon name="folder" :size="15" /> Journaliser</button>
             </div>
 
             <div style="margin-top:18px;padding:14px;background:#ECE5DD;border-radius:12px;">
@@ -115,10 +115,10 @@
       </div>
     </div>
 
-    <div v-if="retour" class="alert alert-vert" style="margin-top:16px;">✅ {{ retour }}</div>
+    <div v-if="retour" class="alert alert-vert" style="margin-top:16px;"><AppIcon name="check-circle" :size="16" /> {{ retour }}</div>
 
     <div class="panel" style="margin-top:16px;">
-      <div class="panel-head"><h3>🗂 Derniers messages préparés</h3></div>
+      <div class="panel-head"><h3><AppIcon name="folder" :size="16" /> Derniers messages préparés</h3></div>
       <div class="panel-body" style="padding:0;">
         <table>
           <thead><tr><th>Date</th><th>Client</th><th>Modèle</th><th>Extrait</th></tr></thead>

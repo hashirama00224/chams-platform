@@ -2,15 +2,16 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div>
-        <h2 class="section-title" style="margin:0;">📦 Commandes fournisseur automatiques</h2>
+        <h2 class="section-title" style="margin:0;"><AppIcon name="package" :size="20" /> Commandes fournisseur automatiques</h2>
         <p style="color:var(--texte-sec);font-size:13px;margin:4px 0 0;">
           Produits sous le seuil d'alerte, regroupés par fournisseur. La génération crée des commandes à réceptionner.
         </p>
       </div>
       <div class="gap-8">
-        <button class="btn btn-ghost" @click="charger" :disabled="loading">↻ Actualiser</button>
+        <button class="btn btn-ghost" @click="charger" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
         <button class="btn btn-nouveau" @click="generer" :disabled="!nbSelectionnes || saving">
-          {{ saving ? '⏳ Génération...' : `🚚 Générer ${nbSelectionnes} commande(s)` }}
+          <AppIcon :name="saving ? 'clock' : 'truck'" :size="15" />
+          {{ saving ? 'Génération…' : `Générer ${nbSelectionnes} commande(s)` }}
         </button>
       </div>
     </div>
@@ -22,14 +23,14 @@
       <div class="stat-item"><div class="val">{{ formatMontant(coutSelectionne) }}</div><div class="lbl">Coût sélectionné (FCFA)</div></div>
     </div>
 
-    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;">✅ {{ message }}</div>
-    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;">⚠️ {{ erreur }}</div>
+    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;"><AppIcon name="check-circle" :size="16" /> {{ message }}</div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
 
-    <div v-if="loading" class="panel"><div class="panel-body text-center" style="padding:30px;color:var(--texte-sec);">⏳ Analyse du stock...</div></div>
+    <div v-if="loading" class="panel"><div class="panel-body text-center" style="padding:30px;color:var(--texte-sec);"><AppIcon name="clock" :size="16" /> Analyse du stock...</div></div>
 
     <div v-else-if="!groupes.length" class="panel">
       <div class="panel-body text-center" style="padding:30px;color:var(--vert);">
-        ✅ Aucun produit sous le seuil d'alerte — le stock est suffisant.
+        <AppIcon name="check-circle" :size="16" /> Aucun produit sous le seuil d'alerte — le stock est suffisant.
       </div>
     </div>
 
@@ -37,11 +38,11 @@
       <div class="panel-head">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <input type="checkbox" :checked="groupe.selectionne" @change="basculerGroupe(groupe)">
-          <h3 style="margin:0;">🏭 {{ groupe.nom }}</h3>
+          <h3 style="margin:0;"><AppIcon name="factory" :size="16" /> {{ groupe.nom }}</h3>
           <span class="badge" :class="groupe.fournisseurId ? 'badge-vert' : 'badge-gris'">
             {{ groupe.fournisseurId ? 'Fournisseur enregistré' : 'Nom libre' }}
           </span>
-          <small v-if="groupe.tel" style="color:var(--texte-sec);">📞 {{ groupe.tel }}</small>
+          <small v-if="groupe.tel" style="color:var(--texte-sec);"><AppIcon name="phone" :size="16" /> {{ groupe.tel }}</small>
         </div>
         <div style="font-size:13px;">
           <strong>{{ groupe.nbProduits }}</strong> produit(s) ·
@@ -96,7 +97,7 @@
     </div>
 
     <div class="panel" style="margin-top:16px;">
-      <div class="panel-head"><h3>🧾 Commandes fournisseur générées</h3></div>
+      <div class="panel-head"><h3><AppIcon name="receipt" :size="16" /> Commandes fournisseur générées</h3></div>
       <div class="panel-body" style="padding:0;">
         <table>
           <thead><tr><th>Date</th><th>Fournisseur</th><th class="text-right">Lignes</th><th class="text-right">Total</th><th>Statut</th></tr></thead>

@@ -4,18 +4,18 @@
       <div class="kpi bleu">
         <div class="kpi-label">Total achats</div>
         <div class="kpi-val">{{ formatMoney(data.totalAchats) }} FCFA</div>
-        <div class="kpi-icon">💰</div>
+        <div class="kpi-icon"><AppIcon name="wallet" :size="30" /></div>
       </div>
       <div class="kpi rouge">
         <div class="kpi-label">Créances (à payer)</div>
         <div class="kpi-val">{{ formatMoney(data.creances) }} FCFA</div>
-        <div class="kpi-icon">💳</div>
+        <div class="kpi-icon"><AppIcon name="credit-card" :size="30" /></div>
       </div>
       <div class="kpi vert">
         <div class="kpi-label">Commandes</div>
         <div class="kpi-val">{{ data.nbCommandes }}</div>
         <div class="kpi-sub">{{ data.nbCommandesLivrees }} livrées</div>
-        <div class="kpi-icon">🛒</div>
+        <div class="kpi-icon"><AppIcon name="cart" :size="30" /></div>
       </div>
     </div>
 

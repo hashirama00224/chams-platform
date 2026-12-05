@@ -1,7 +1,7 @@
 <template>
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <h2 class="section-title" style="margin:0;">📖 Grand livre</h2>
+      <h2 class="section-title" style="margin:0;"><AppIcon name="book" :size="20" /> Grand livre</h2>
       <div style="display:flex;gap:8px;">
         <input class="search-bar" placeholder="Compte (ex: 411, 701...)" v-model="compte" @keyup.enter="loadGrandLivre">
         <button class="btn btn-primary btn-sm" @click="loadGrandLivre">Charger</button>
@@ -15,18 +15,28 @@
     </div>
 
     <div v-if="ecritures.length" class="panel">
-      <div class="panel-head"><h3>Compte {{ compte }} — {{ ecritures.length }} écriture(s)</h3></div>
+      <div class="panel-head"><h3>Compte {{ compte }} — {{ ecritures.length }} écriture(s)</h3><button class="btn btn-ghost btn-sm" @click="exporterGrandLivre"><AppIcon name="download" :size="14" /> Exporter</button></div>
       <div class="panel-body" style="padding:0;">
         <table>
-          <thead><tr><th>Date</th><th>Journal</th><th>Libellé</th><th>Référence</th><th>Débit</th><th>Crédit</th><th>Solde cumulé</th></tr></thead>
+          <thead>
+            <tr>
+              <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'date' }" @click="toggleSort('date')">Date <AppIcon v-if="sortKey === 'date'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+              <th>Journal</th>
+              <th>Libellé</th>
+              <th>Référence</th>
+              <th>Débit</th>
+              <th>Crédit</th>
+              <th>Solde cumulé</th>
+            </tr>
+          </thead>
           <tbody>
-            <tr v-for="(e, i) in ecritures" :key="e.id">
+            <tr v-for="(e, i) in sortedEcrites" :key="e.id">
               <td>{{ formatDate(e.date) }}</td>
               <td><span class="badge badge-bleu">{{ e.journal }}</span></td>
               <td style="font-size:12px;">{{ e.libelle }}</td>
               <td>{{ e.reference || '—' }}</td>
               <td style="color:var(--bleu-fonce);font-weight:600;">{{ e.debit > 0 ? formatMoney(e.debit) : '—' }}</td>
-              <td style="color:var(--vert);font-weight:600;">{{ e.credit > 0 ? formatMoney(e.credit) : '—' }}</td>
+              <td style="color:var(--c-text);font-weight:600;">{{ e.credit > 0 ? formatMoney(e.credit) : '-' }}</td>
               <td style="font-weight:700;">{{ formatMoney(soldeCumule(i)) }}</td>
             </tr>
           </tbody>
@@ -34,7 +44,7 @@
             <tr style="background:var(--bleu-clair);font-weight:700;">
               <td colspan="4">TOTAL</td>
               <td style="color:var(--bleu-fonce);">{{ formatMoney(totalDebit) }}</td>
-              <td style="color:var(--vert);">{{ formatMoney(totalCredit) }}</td>
+              <td style="color:var(--c-text);">{{ formatMoney(totalCredit) }}</td>
               <td>{{ formatMoney(totalDebit - totalCredit) }}</td>
             </tr>
           </tfoot>
@@ -47,18 +57,29 @@
 <script setup>
 import { ref, computed } from 'vue';
 import api from '../../services/api';
+import AppIcon from '../../components/common/AppIcon.vue';
+import { useTableSort } from '../../composables/useTableSort';
+import { exporterLignesCSV } from '../../utils/exports';
+import { useToast } from '../../composables/useToast';
 
 const ecritures = ref([]);
 const compte = ref('');
 const loading = ref(false);
+const { toast } = useToast();
+
+const { sortKey, sortDir, toggleSort, sorted: sortedEcrites } = useTableSort(ecritures, { date: (e) => e?.date });
+
+async function exporterGrandLivre() {
+  exporterLignesCSV(`grand-livre-${compte.value}`, sortedEcrites.value, ['date', 'journal', 'libelle', 'reference', 'debit', 'credit', 'soldeCumule']);
+}
 
 async function loadGrandLivre() {
-  if (!compte.value) { alert('Veuillez entrer un numéro de compte.'); return; }
+  if (!compte.value) { toast({ type: 'warning', message: 'Veuillez entrer un numéro de compte.' }); return; }
   loading.value = true;
   try {
     const { data } = await api.get(`/comptabilite/grand-livre/${compte.value}`);
     ecritures.value = data || [];
-  } catch (err) { console.error(err); alert(err.response?.data?.message || 'Erreur'); }
+  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
   finally { loading.value = false; }
 }
 

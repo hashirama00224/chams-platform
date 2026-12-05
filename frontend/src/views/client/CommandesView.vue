@@ -1,8 +1,8 @@
 <template>
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <input class="search-bar" placeholder="🔍 Rechercher..." v-model="search">
-      <button class="btn btn-nouveau" @click="$router.push('/commandes/nouvelle')">＋ Nouvelle commande</button>
+      <input class="search-bar" placeholder="Rechercher..." v-model="search">
+      <button class="btn btn-nouveau" @click="$router.push('/commandes/nouvelle')"><AppIcon name="plus" :size="15" /> Nouvelle commande</button>
     </div>
     <div class="panel">
       <table>

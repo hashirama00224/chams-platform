@@ -2,18 +2,18 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div>
-        <h2 class="section-title" style="margin:0;">📤 Exports de données</h2>
+        <h2 class="section-title" style="margin:0;"><AppIcon name="upload" :size="20" /> Exports de données</h2>
         <p style="color:var(--texte-sec);font-size:13px;margin:4px 0 0;">
           Téléchargez vos données au format CSV (compatible Excel, séparateur point-virgule, encodage UTF-8).
         </p>
       </div>
     </div>
 
-    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;">✅ {{ message }}</div>
-    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;">⚠️ {{ erreur }}</div>
+    <div v-if="message" class="alert alert-vert" style="margin-bottom:16px;"><AppIcon name="check-circle" :size="16" /> {{ message }}</div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
 
     <div class="panel">
-      <div class="panel-head"><h3>📅 Période (optionnelle)</h3></div>
+      <div class="panel-head"><h3><AppIcon name="calendar" :size="16" /> Période (optionnelle)</h3></div>
       <div class="panel-body">
         <div class="form-grid form-grid-2">
           <div class="form-group"><label>Date de début</label><input type="date" v-model="debut"></div>
@@ -28,18 +28,19 @@
     <div class="kpi-grid" style="grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));">
       <div v-for="entite in entites" :key="entite.id" class="panel" style="margin:0;">
         <div class="panel-body">
-          <div style="font-size:26px;margin-bottom:6px;">{{ icone(entite.id) }}</div>
+          <div style="margin-bottom:6px;color:var(--c-blue);"><AppIcon :name="icone(entite.id)" :size="26" /></div>
           <h3 style="margin:0 0 4px;font-size:15px;">{{ entite.nom }}</h3>
           <p style="font-size:12px;color:var(--texte-sec);margin:0 0 12px;min-height:32px;">{{ entite.description }}</p>
           <button class="btn btn-view btn-sm" @click="exporter(entite)" :disabled="enCours === entite.id">
-            {{ enCours === entite.id ? '⏳ Préparation...' : '⬇️ Télécharger CSV' }}
+            <AppIcon :name="enCours === entite.id ? 'clock' : 'download'" :size="14" />
+            {{ enCours === entite.id ? 'Préparation…' : 'Télécharger CSV' }}
           </button>
         </div>
       </div>
     </div>
 
     <div class="panel" style="margin-top:16px;">
-      <div class="panel-head"><h3>💡 Bon à savoir</h3></div>
+      <div class="panel-head"><h3><AppIcon name="lightbulb" :size="16" /> Bon à savoir</h3></div>
       <div class="panel-body" style="font-size:13px;color:var(--texte-sec);">
         <p style="margin:0 0 6px;">• Les fichiers s'ouvrent directement dans Excel ou LibreOffice (double-clic).</p>
         <p style="margin:0 0 6px;">• Les montants sont exportés en nombres, sans séparateur de milliers, pour permettre les calculs.</p>
@@ -89,12 +90,12 @@ async function exporter(entite) {
 
 function icone(id) {
   return {
-    clients: '🏪',
-    produits: '📦',
-    commandes: '🛒',
-    achats: '📋',
-    stock: '🏷️',
-    ecritures: '📒',
-  }[id] || '📄';
+    clients: 'store',
+    produits: 'package',
+    commandes: 'cart',
+    achats: 'clipboard',
+    stock: 'package',
+    ecritures: 'book',
+  }[id] || 'file-text';
 }
 </script>

@@ -71,6 +71,7 @@ export class AuthService {
         prenom: user.prenom,
         role: user.role,
         tenantId: user.tenantId,
+        clientId: user.clientId,
       },
     };
   }

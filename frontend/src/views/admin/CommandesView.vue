@@ -1,14 +1,27 @@
 <template>
   <div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <input class="search-bar" placeholder="🔍 Rechercher une commande..." v-model="search" @input="filterCommandes">
-      <button class="btn btn-nouveau" @click="alert('Fonctionnalité en cours de développement')">＋ Nouvelle commande</button>
+    <div class="toolbar">
+      <input class="search-bar" placeholder="Rechercher une commande..." v-model="search" @input="filterCommandes">
+      <div class="row">
+        <button class="btn btn-ghost" @click="exporterCommandes" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
+        <button class="btn btn-ghost" @click="loadCommandes" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
+      </div>
     </div>
     <div class="panel">
-      <table id="tbl-cmds">
-        <thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Montant</th><th>Paiement</th><th>Statut</th><th>Actions</th></tr></thead>
+      <table id="tbl-cmds" v-if="!loading">
+        <thead>
+          <tr>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'num' }" @click="toggleSort('num')">N° <AppIcon v-if="sortKey === 'num'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'date' }" @click="toggleSort('date')">Date <AppIcon v-if="sortKey === 'date'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'clientNom' }" @click="toggleSort('clientNom')">Client <AppIcon v-if="sortKey === 'clientNom'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'total' }" @click="toggleSort('total')">Montant <AppIcon v-if="sortKey === 'total'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'paiementStatut' }" @click="toggleSort('paiementStatut')">Paiement <AppIcon v-if="sortKey === 'paiementStatut'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'statut' }" @click="toggleSort('statut')">Statut <AppIcon v-if="sortKey === 'statut'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th>Actions</th>
+          </tr>
+        </thead>
         <tbody>
-          <tr v-for="c in filteredCommandes" :key="c.id">
+          <tr v-for="c in pagedCommandes" :key="c.id">
             <td><strong>{{ c.num }}</strong></td>
             <td>{{ formatDate(c.date) }}</td>
             <td>{{ c.clientNom }}</td>
@@ -16,33 +29,66 @@
             <td><span class="badge" :class="paiementBadge(c.paiementStatut)">{{ c.paiementStatut }}</span></td>
             <td><span class="badge" :class="statutBadge(c.statut)">{{ c.statut }}</span></td>
             <td class="gap-8">
-              <button class="btn btn-info btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Valider">✅ Valider</button>
-              <button class="btn btn-view btn-sm" @click="changeStatut(c.id, 'LIVREE')" title="Livrer">🚚 Livrer</button>
-              <button class="btn btn-delete btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler">❌ Annuler</button>
+              <button class="btn btn-info btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Valider"><AppIcon name="check-circle" :size="15" /> Valider</button>
+              <button class="btn btn-view btn-sm" @click="changeStatut(c.id, 'LIVREE')" title="Livrer"><AppIcon name="truck" :size="15" /> Livrer</button>
+              <button class="btn btn-delete btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler"><AppIcon name="x-circle" :size="15" /> Annuler</button>
             </td>
           </tr>
-          <tr v-if="!filteredCommandes.length">
+          <tr v-if="loading">
+            <td colspan="7" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des commandes…</td>
+          </tr>
+          <tr v-else-if="!filteredCommandes.length">
             <td colspan="7" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucune commande enregistrée</td>
           </tr>
         </tbody>
       </table>
+      <div v-if="!loading" class="panel-foot">
+        <BasePagination v-if="totalCommandes > 0" :page="page" :total="totalCommandes" :totalPages="totalPages" @update:page="page = $event" />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import api from '../../services/api';
+import BasePagination from '../../components/common/BasePagination.vue';
+import { useTableSort } from '../../composables/useTableSort';
+import { exporterLignesCSV } from '../../utils/exports';
+import { useToast } from '../../composables/useToast';
 
 const commandes = ref([]);
 const loading = ref(true);
+const { toast } = useToast();
 const search = ref('');
+const page = ref(1);
+const perPage = ref(10);
 
 const filteredCommandes = computed(() => {
   if (!search.value) return commandes.value;
   const q = search.value.toLowerCase();
   return commandes.value.filter(c => (c.num || '').toLowerCase().includes(q) || (c.clientNom || '').toLowerCase().includes(q));
 });
+
+const columnKeyMap = {
+  num: (c) => c.num,
+  date: (c) => c.date,
+  clientNom: (c) => c.clientNom,
+  total: (c) => c.total,
+  paiementStatut: (c) => c.paiementStatut,
+  statut: (c) => c.statut,
+};
+const { sortKey, sortDir, toggleSort, sorted: sortedCommandes } = useTableSort(filteredCommandes, columnKeyMap);
+
+const pagedCommandes = computed(() => sortedCommandes.value.slice((page.value - 1) * perPage.value, page.value * perPage.value));
+const totalCommandes = computed(() => sortedCommandes.value.length);
+const totalPages = computed(() => Math.max(1, Math.ceil(totalCommandes.value / perPage.value)));
+
+watch(() => search.value, () => { page.value = 1; });
+
+async function exporterCommandes() {
+  exporterLignesCSV('commandes', sortedCommandes.value, ['id', 'num', 'date', 'clientNom', 'total', 'paiementStatut', 'statut']);
+}
 
 onMounted(loadCommandes);
 
@@ -59,7 +105,7 @@ async function changeStatut(id, statut) {
   try {
     await api.patch(`/commandes/${id}/statut`, { statut });
     loadCommandes();
-  } catch (err) { console.error(err); alert(err.response?.data?.message || 'Erreur'); }
+  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }

@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h2 class="section-title">📞 Relances clients</h2>
+    <h2 class="section-title"><AppIcon name="phone" :size="20" /> Relances clients</h2>
     <p style="color:var(--texte-sec);font-size:13px;margin-bottom:16px;">Clients qui n'ont pas commandé depuis un certain temps. Cliquez sur WhatsApp pour les relancer.</p>
 
     <div class="stat-row" style="margin-bottom:16px;">
@@ -9,9 +9,11 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h3>🔴 Clients à relancer (inactifs depuis 15+ jours)</h3></div>
+      <div class="panel-head"><h3><AppIcon name="dot" :size="16" /> Clients à relancer (inactifs depuis 15+ jours)</h3>
+        <button class="btn btn-ghost btn-sm" @click="exporterInactifs" :disabled="loading"><AppIcon name="download" :size="14" /> Exporter</button>
+      </div>
       <div class="panel-body" style="padding:0;">
-        <table>
+        <table v-if="!loading">
           <thead><tr><th>Client</th><th>Type</th><th>Dernier achat</th><th>Jours d'inactivité</th><th>CA total</th><th>Action</th></tr></thead>
           <tbody>
             <tr v-for="c in inactifs15" :key="c.id">
@@ -21,12 +23,15 @@
               <td><strong :style="{ color: c.daysSince >= 30 ? 'var(--rouge)' : 'var(--orange)' }">{{ c.daysSince }} jours</strong></td>
               <td>{{ formatMoney(c.caTotal) }} FCFA</td>
               <td>
-                <a v-if="c.tel" :href="waLink(c)" target="_blank" class="btn btn-success btn-sm">💬 WhatsApp</a>
+                <a v-if="c.tel" :href="waLink(c)" target="_blank" class="btn btn-success btn-sm"><AppIcon name="message" :size="15" /> WhatsApp</a>
                 <span v-else style="color:var(--texte-sec);font-size:12px;">Pas de contact</span>
               </td>
             </tr>
-            <tr v-if="!inactifs15.length">
-              <td colspan="6" class="text-center" style="color:var(--vert);padding:24px;">✅ Tous vos clients sont actifs</td>
+          <tr v-if="loading">
+            <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des relances…</td>
+          </tr>
+          <tr v-else-if="!inactifs15.length">
+              <td colspan="6" class="text-center" style="color:var(--vert);padding:24px;"><AppIcon name="check-circle" :size="16" /> Tous vos clients sont actifs</td>
             </tr>
           </tbody>
         </table>
@@ -34,9 +39,11 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h3>⚪ Clients jamais sollicités (aucune commande)</h3></div>
+      <div class="panel-head"><h3><AppIcon name="dot" :size="16" /> Clients jamais sollicités (aucune commande)</h3>
+        <button class="btn btn-ghost btn-sm" @click="exporterJamais" :disabled="loading"><AppIcon name="download" :size="14" /> Exporter</button>
+      </div>
       <div class="panel-body" style="padding:0;">
-        <table>
+        <table v-if="!loading">
           <thead><tr><th>Client</th><th>Type</th><th>Quartier</th><th>Action</th></tr></thead>
           <tbody>
             <tr v-for="c in jamais" :key="c.id">
@@ -44,12 +51,15 @@
               <td><span class="badge badge-bleu">{{ c.type }}</span></td>
               <td>{{ c.quartier || '—' }} {{ c.commune ? '- ' + c.commune : '' }}</td>
               <td>
-                <a v-if="c.tel" :href="waLinkNew(c)" target="_blank" class="btn btn-success btn-sm">💬 WhatsApp</a>
+                <a v-if="c.tel" :href="waLinkNew(c)" target="_blank" class="btn btn-success btn-sm"><AppIcon name="message" :size="15" /> WhatsApp</a>
                 <span v-else style="color:var(--texte-sec);font-size:12px;">Pas de contact</span>
               </td>
             </tr>
-            <tr v-if="!jamais.length">
-              <td colspan="4" class="text-center" style="color:var(--vert);padding:24px;">✅ Tous vos clients ont déjà commandé</td>
+            <tr v-if="loading">
+              <td colspan="4" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des relances…</td>
+            </tr>
+            <tr v-else-if="!jamais.length">
+              <td colspan="4" class="text-center" style="color:var(--vert);padding:24px;"><AppIcon name="check-circle" :size="16" /> Tous vos clients ont déjà commandé</td>
             </tr>
           </tbody>
         </table>
@@ -61,6 +71,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
+import { exporterLignesCSV } from '../../utils/exports';
 
 const clients = ref([]);
 const loading = ref(true);
@@ -83,6 +94,14 @@ onMounted(async () => {
   } catch (err) { console.error(err); }
   finally { loading.value = false; }
 });
+
+async function exporterInactifs() {
+  exporterLignesCSV('relances-inactifs', inactifs15.value, ['id', 'nom', 'type', 'lastPurchase', 'daysSince', 'caTotal', 'tel']);
+}
+
+async function exporterJamais() {
+  exporterLignesCSV('relances-jamais', jamais.value, ['id', 'nom', 'type', 'quartier', 'commune', 'caTotal', 'tel']);
+}
 
 function waLink(c) {
   const tel = (c.tel || '').replace(/[^0-9]/g, '');

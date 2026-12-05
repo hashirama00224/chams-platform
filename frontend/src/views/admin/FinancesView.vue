@@ -4,40 +4,51 @@
       <div class="kpi bleu">
         <div class="kpi-label">CA total</div>
         <div class="kpi-val">{{ formatMoney(dashboard.ca) }} FCFA</div>
-        <div class="kpi-icon">💰</div>
+        <div class="kpi-icon"><AppIcon name="wallet" :size="30" /></div>
       </div>
       <div class="kpi vert">
         <div class="kpi-label">Bénéfice total</div>
         <div class="kpi-val">{{ formatMoney(dashboard.benefice) }} FCFA</div>
-        <div class="kpi-icon">📈</div>
+        <div class="kpi-icon"><AppIcon name="trending-up" :size="30" /></div>
       </div>
       <div class="kpi or">
         <div class="kpi-label">Coût achats</div>
         <div class="kpi-val">{{ formatMoney(dashboard.coutAchat) }} FCFA</div>
-        <div class="kpi-icon">🛍️</div>
+        <div class="kpi-icon"><AppIcon name="store" :size="30" /></div>
       </div>
       <div class="kpi rouge">
         <div class="kpi-label">Commissions livreur</div>
         <div class="kpi-val">{{ formatMoney(dashboard.commissions) }} FCFA</div>
-        <div class="kpi-icon">🚚</div>
+        <div class="kpi-icon"><AppIcon name="truck" :size="30" /></div>
       </div>
     </div>
 
     <div class="grid-2">
       <div class="panel">
-        <div class="panel-head"><h3>📅 Synthèse par mois</h3></div>
+        <div class="panel-head"><h3><AppIcon name="calendar" :size="16" /> Synthèse par mois</h3><button class="btn btn-ghost btn-sm" @click="exporterSynthese"><AppIcon name="download" :size="14" /> Exporter</button></div>
         <div class="panel-body" style="padding:0;">
           <table>
-            <thead><tr><th>Mois</th><th>CA</th><th>Achats</th><th>Bénéfice</th><th>Marge</th></tr></thead>
+            <thead>
+              <tr>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeySynthese === 'mois' }" @click="toggleSortSynthese('mois')">Mois <AppIcon v-if="sortKeySynthese === 'mois'" :name="sortDirSynthese === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeySynthese === 'ca' }" @click="toggleSortSynthese('ca')">CA <AppIcon v-if="sortKeySynthese === 'ca'" :name="sortDirSynthese === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeySynthese === 'achats' }" @click="toggleSortSynthese('achats')">Achats <AppIcon v-if="sortKeySynthese === 'achats'" :name="sortDirSynthese === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeySynthese === 'benefice' }" @click="toggleSortSynthese('benefice')">Bénéfice <AppIcon v-if="sortKeySynthese === 'benefice'" :name="sortDirSynthese === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeySynthese === 'marge' }" @click="toggleSortSynthese('marge')">Marge <AppIcon v-if="sortKeySynthese === 'marge'" :name="sortDirSynthese === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+              </tr>
+            </thead>
             <tbody>
-              <tr v-for="m in synthese" :key="m.mois">
+              <tr v-for="m in sortedSynthese" :key="m.mois">
                 <td>{{ m.mois }}</td>
                 <td>{{ formatMoney(m.ca) }}</td>
                 <td>{{ formatMoney(m.achats) }}</td>
                 <td style="font-weight:700;color:var(--vert);">{{ formatMoney(m.benefice) }}</td>
                 <td>{{ m.marge }}%</td>
               </tr>
-              <tr v-if="!synthese.length">
+              <tr v-if="loading">
+                <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des données financières…</td>
+              </tr>
+              <tr v-else-if="!sortedSynthese.length">
                 <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:20px;">Aucune donnée</td>
               </tr>
             </tbody>
@@ -45,18 +56,27 @@
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><h3>💳 Créances clients</h3></div>
+        <div class="panel-head"><h3><AppIcon name="credit-card" :size="16" /> Créances clients</h3><button class="btn btn-ghost btn-sm" @click="exporterCreances"><AppIcon name="download" :size="14" /> Exporter</button></div>
         <div class="panel-body" style="padding:0;">
           <table>
-            <thead><tr><th>Client</th><th>Reste à payer</th><th>Échéance</th></tr></thead>
-            <tbody>
-              <tr v-for="c in creances" :key="c.commande.id">
-                <td>{{ c.commande.clientNom }}</td>
-                <td><strong style="color:var(--rouge);">{{ formatMoney(c.reste) }} FCFA</strong></td>
-                <td>{{ c.commande.echeance ? formatDate(c.commande.echeance) : '—' }} <span v-if="c.retard" class="badge badge-rouge">En retard</span></td>
+            <thead>
+              <tr>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeyCreances === 'client' }" @click="toggleSortCreances('client')">Client <AppIcon v-if="sortKeyCreances === 'client'" :name="sortDirCreances === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeyCreances === 'reste' }" @click="toggleSortCreances('reste')">Reste à payer <AppIcon v-if="sortKeyCreances === 'reste'" :name="sortDirCreances === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeyCreances === 'echeance' }" @click="toggleSortCreances('echeance')">Échéance <AppIcon v-if="sortKeyCreances === 'echeance'" :name="sortDirCreances === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
               </tr>
-              <tr v-if="!creances.length">
-                <td colspan="3" class="text-center" style="color:var(--vert);padding:20px;">✅ Aucune créance en attente</td>
+            </thead>
+            <tbody>
+              <tr v-for="c in sortedCreances" :key="c.commande?.id">
+                <td>{{ c.commande?.clientNom }}</td>
+                <td><strong style="color:var(--rouge);">{{ formatMoney(c.reste) }} FCFA</strong></td>
+                <td>{{ c.commande?.echeance ? formatDate(c.commande.echeance) : '—' }} <span v-if="c.retard" class="badge badge-rouge">En retard</span></td>
+              </tr>
+              <tr v-if="loading">
+                <td colspan="3" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des créances…</td>
+              </tr>
+              <tr v-else-if="!sortedCreances.length">
+                <td colspan="3" class="text-center" style="color:var(--vert);padding:20px;"><AppIcon name="check-circle" :size="16" /> Aucune créance en attente</td>
               </tr>
             </tbody>
           </table>
@@ -65,17 +85,26 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h3>🏪 CA par client (Top 10)</h3></div>
+      <div class="panel-head"><h3><AppIcon name="store" :size="16" /> CA par client (Top 10)</h3><button class="btn btn-ghost btn-sm" @click="exporterTopClients"><AppIcon name="download" :size="14" /> Exporter</button></div>
       <div class="panel-body" style="padding:0;">
         <table>
-          <thead><tr><th>Client</th><th>CA total</th><th>Nb cmd</th></tr></thead>
+          <thead>
+            <tr>
+              <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeyTopClients === 'nom' }" @click="toggleSortTopClients('nom')">Client <AppIcon v-if="sortKeyTopClients === 'nom'" :name="sortDirTopClients === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+              <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeyTopClients === 'ca' }" @click="toggleSortTopClients('ca')">CA total <AppIcon v-if="sortKeyTopClients === 'ca'" :name="sortDirTopClients === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+              <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeyTopClients === 'nb' }" @click="toggleSortTopClients('nb')">Nb cmd <AppIcon v-if="sortKeyTopClients === 'nb'" :name="sortDirTopClients === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            </tr>
+          </thead>
           <tbody>
-            <tr v-for="c in topClients" :key="c.nom">
+            <tr v-for="c in sortedTopClients" :key="c.nom">
               <td>{{ c.nom }}</td>
               <td><strong>{{ formatMoney(c.ca) }} FCFA</strong></td>
               <td>{{ c.nb }}</td>
             </tr>
-            <tr v-if="!topClients.length">
+            <tr v-if="loading">
+              <td colspan="3" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des données financières…</td>
+            </tr>
+            <tr v-else-if="!sortedTopClients.length">
               <td colspan="3" class="text-center" style="color:var(--texte-sec);padding:20px;">Aucune donnée</td>
             </tr>
           </tbody>
@@ -88,12 +117,38 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import api from '../../services/api';
+import AppIcon from '../../components/common/AppIcon.vue';
+import { useTableSort } from '../../composables/useTableSort';
+import { exporterLignesCSV } from '../../utils/exports';
 
 const dashboard = ref({});
 const synthese = ref([]);
 const creances = ref([]);
 const topClients = ref([]);
 const loading = ref(true);
+
+const syntheseColumns = {
+  mois: (m) => m?.mois,
+  ca: (m) => m?.ca,
+  achats: (m) => m?.achats,
+  benefice: (m) => m?.benefice,
+  marge: (m) => m?.marge,
+};
+const { sortKey: sortKeySynthese, sortDir: sortDirSynthese, toggleSort: toggleSortSynthese, sorted: sortedSynthese } = useTableSort(synthese, syntheseColumns);
+
+const creancesColumns = {
+  client: (c) => c?.commande?.clientNom,
+  reste: (c) => c?.reste,
+  echeance: (c) => c?.commande?.echeance,
+};
+const { sortKey: sortKeyCreances, sortDir: sortDirCreances, toggleSort: toggleSortCreances, sorted: sortedCreances } = useTableSort(creances, creancesColumns);
+
+const topClientsColumns = {
+  nom: (c) => c?.nom,
+  ca: (c) => c?.ca,
+  nb: (c) => c?.nb,
+};
+const { sortKey: sortKeyTopClients, sortDir: sortDirTopClients, toggleSort: toggleSortTopClients, sorted: sortedTopClients } = useTableSort(topClients, topClientsColumns);
 
 onMounted(async () => {
   loading.value = true;
@@ -111,6 +166,18 @@ onMounted(async () => {
   } catch (err) { console.error(err); }
   finally { loading.value = false; }
 });
+
+async function exporterSynthese() {
+  exporterLignesCSV('finances-synthese', sortedSynthese.value, ['mois', 'ca', 'achats', 'benefice', 'marge']);
+}
+
+async function exporterCreances() {
+  exporterLignesCSV('finances-creances', sortedCreances.value.map((c) => ({ ...c, clientNom: c?.commande?.clientNom, echeance: c?.commande?.echeance })), ['clientNom', 'reste', 'echeance', 'retard']);
+}
+
+async function exporterTopClients() {
+  exporterLignesCSV('finances-top-clients', sortedTopClients.value, ['nom', 'ca', 'nb']);
+}
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
 function formatDate(d) {

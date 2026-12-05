@@ -1,22 +1,29 @@
 <template>
   <div>
-    <h2 class="section-title">🔮 Prévision de Stock</h2>
+    <h2 class="section-title"><AppIcon name="sparkles" :size="20" /> Prévision de Stock</h2>
     <p style="color:var(--texte-sec);font-size:13px;margin-bottom:16px;">Basé sur la cadence de vente réelle des 30 derniers jours.</p>
 
     <div class="stat-row" style="margin-bottom:20px;">
-      <div class="stat-item"><div class="val" style="color:#C62828;">{{ counts.critique }}</div><div class="lbl">Rupture dans -7 jours</div></div>
-      <div class="stat-item"><div class="val" style="color:#E65100;">{{ counts.alerte }}</div><div class="lbl">Rupture dans 8-15 jours</div></div>
-      <div class="stat-item"><div class="val" style="color:#F9A825;">{{ counts.warning }}</div><div class="lbl">Rupture dans 16-30 jours</div></div>
-      <div class="stat-item"><div class="val" style="color:#2E7D32;">{{ counts.ok }}</div><div class="lbl">Stock OK +30 jours</div></div>
+      <div class="stat-item"><div class="val">{{ counts.critique }}</div><div class="lbl">Rupture dans -7 jours</div></div>
+      <div class="stat-item"><div class="val">{{ counts.alerte }}</div><div class="lbl">Rupture dans 8-15 jours</div></div>
+      <div class="stat-item"><div class="val">{{ counts.warning }}</div><div class="lbl">Rupture dans 16-30 jours</div></div>
+      <div class="stat-item"><div class="val">{{ counts.ok }}</div><div class="lbl">Stock OK +30 jours</div></div>
     </div>
 
     <div class="panel">
       <table>
         <thead><tr><th>Produit</th><th>Stock actuel</th><th>Ventes/jour</th><th>Jours restants</th><th>Date rupture</th><th>Qté à commander</th></tr></thead>
         <tbody>
-          <tr v-for="l in prevision" :key="l.p.id" :style="{ background: rowBg(l.urgence) }">
-            <td>{{ l.icon }} <strong>{{ l.p.nom }}</strong><br><small style="color:var(--texte-sec);">{{ l.p.categorie }}</small></td>
-            <td style="text-align:center;font-weight:700;" :style="{ color: l.p.stock === 0 ? 'var(--rouge)' : l.p.stock <= l.p.seuilAlerte ? 'var(--orange)' : 'var(--vert)' }">{{ l.p.stock }}</td>
+          <tr v-for="l in prevision" :key="l.p.id">
+            <td>
+              <AppIcon
+                :name="l.icon"
+                :size="16"
+                :style="{ color: l.urgence === 'rupture' || l.urgence === 'critique' ? 'var(--c-danger)' : l.urgence === 'alert' ? 'var(--c-orange)' : l.urgence === 'warning' ? 'var(--c-warning)' : 'var(--c-success)' }"
+              />
+              <strong>{{ l.p.nom }}</strong><br><small style="color:var(--texte-sec);">{{ l.p.categorie }}</small>
+            </td>
+            <td style="text-align:center;font-weight:700;" :style="{ color: l.p.stock === 0 ? 'var(--c-danger)' : 'var(--c-text)' }">{{ l.p.stock }}</td>
             <td style="text-align:center;">{{ l.ventesParJour > 0 ? l.ventesParJour.toFixed(2) : '0' }}</td>
             <td style="text-align:center;">{{ l.joursAffiche }}</td>
             <td style="text-align:center;">{{ l.dateAffiche }}</td>
@@ -61,7 +68,7 @@ const prevision = computed(() => {
       else urgence = 'sans-historique';
     }
     const qteRecommandee = ventesParJour > 0 ? Math.max(0, Math.ceil(ventesParJour * 45) - p.stock) : 0;
-    const icon = urgence === 'critique' || urgence === 'rupture' ? '🔴' : urgence === 'alert' ? '🟠' : urgence === 'warning' ? '🟡' : '🟢';
+    const icon = urgence === 'critique' || urgence === 'rupture' ? 'x-circle' : urgence === 'alert' ? 'alert-triangle' : urgence === 'warning' ? 'clock' : 'check-circle';
     const joursAffiche = urgence === 'rupture' ? 'RUPTURE' : joursRestants === null ? 'Sans données' : joursRestants + ' j';
     const dateAffiche = dateRupture && urgence !== 'sans-historique' && urgence !== 'ok' ? formatDate(dateRupture) : 'OK';
     return { p, qteVendue30j, ventesParJour, joursRestants, dateRupture, urgence, qteRecommandee, icon, joursAffiche, dateAffiche };
@@ -104,13 +111,6 @@ onMounted(async () => {
   } catch (err) { console.error(err); }
   finally { loading.value = false; }
 });
-
-function rowBg(u) {
-  if (u === 'critique' || u === 'rupture') return '#FFEBEE';
-  if (u === 'alert') return '#FFF3E0';
-  if (u === 'warning') return '#FFFDE7';
-  return 'white';
-}
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
 function formatDate(d) {

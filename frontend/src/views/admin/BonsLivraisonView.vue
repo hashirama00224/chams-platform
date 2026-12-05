@@ -8,14 +8,14 @@
         </option>
       </select>
       <div class="gap-8">
-        <button class="btn btn-ghost" @click="chargerCommandes" :disabled="loading">↻ Actualiser</button>
-        <button class="btn btn-nouveau" @click="imprimer" :disabled="!bon">🖨️ Imprimer / Exporter en PDF</button>
+        <button class="btn btn-ghost" @click="chargerCommandes" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
+        <button class="btn btn-nouveau" @click="imprimer" :disabled="!bon"><AppIcon name="printer" :size="15" /> Imprimer / Exporter en PDF</button>
       </div>
     </div>
 
-    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;">⚠️ {{ erreur }}</div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
 
-    <div v-if="loading" class="panel"><div class="panel-body text-center" style="padding:40px;color:var(--texte-sec);">⏳ Chargement...</div></div>
+    <div v-if="loading" class="panel"><div class="panel-body text-center" style="padding:40px;color:var(--texte-sec);"><AppIcon name="clock" :size="16" /> Chargement...</div></div>
 
     <div v-else-if="!bon" class="panel">
       <div class="panel-body text-center" style="padding:40px;color:var(--texte-sec);">
@@ -25,7 +25,7 @@
 
     <div v-else class="panel">
       <div class="panel-head">
-        <h3>📄 Aperçu du bon de livraison — {{ bon.commande.num }}</h3>
+        <h3><AppIcon name="file-text" :size="16" /> Aperçu du bon de livraison — {{ bon.commande.num }}</h3>
         <span class="badge" :class="badgeStatut(bon.commande.statut)">{{ libelleStatut(bon.commande.statut) }}</span>
       </div>
       <div class="panel-body" style="background:var(--gris-bg);">

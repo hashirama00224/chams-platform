@@ -6,29 +6,29 @@
       <div class="kpi bleu">
         <div class="kpi-label">Total achats</div>
         <div class="kpi-val">{{ formatMoney(dashboard.totalAchats) }} FCFA</div>
-        <div class="kpi-icon">💰</div>
+        <div class="kpi-icon"><AppIcon name="wallet" :size="30" /></div>
       </div>
       <div class="kpi vert">
         <div class="kpi-label">CA livré</div>
         <div class="kpi-val">{{ formatMoney(dashboard.caLivre) }} FCFA</div>
-        <div class="kpi-icon">📈</div>
+        <div class="kpi-icon"><AppIcon name="trending-up" :size="30" /></div>
       </div>
       <div class="kpi rouge">
         <div class="kpi-label">Créances</div>
         <div class="kpi-val">{{ formatMoney(dashboard.creances) }} FCFA</div>
-        <div class="kpi-icon">💳</div>
+        <div class="kpi-icon"><AppIcon name="credit-card" :size="30" /></div>
       </div>
       <div class="kpi or">
         <div class="kpi-label">Commandes</div>
         <div class="kpi-val">{{ dashboard.nbCommandes }}</div>
         <div class="kpi-sub">{{ dashboard.nbCommandesLivrees }} livrées</div>
-        <div class="kpi-icon">🛒</div>
+        <div class="kpi-icon"><AppIcon name="cart" :size="30" /></div>
       </div>
     </div>
 
     <div class="grid-2" v-if="dashboard">
       <div class="panel">
-        <div class="panel-head"><h3>⭐ Vos produits fréquents</h3></div>
+        <div class="panel-head"><h3><AppIcon name="star" :size="16" /> Vos produits fréquents</h3></div>
         <div class="panel-body" style="padding:0;">
           <table>
             <thead><tr><th>Produit</th><th>Nb commandes</th><th>Quantité</th></tr></thead>
@@ -46,7 +46,7 @@
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><h3>📋 Dernières commandes</h3></div>
+        <div class="panel-head"><h3><AppIcon name="clipboard" :size="16" /> Dernières commandes</h3></div>
         <div class="panel-body" style="padding:0;">
           <table>
             <thead><tr><th>N°</th><th>Date</th><th>Montant</th><th>Statut</th></tr></thead>

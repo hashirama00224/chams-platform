@@ -1,8 +1,8 @@
 <template>
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <h2 class="section-title" style="margin:0;">🚚 Livraisons</h2>
-      <button class="btn btn-nouveau" @click="openForm()">＋ Nouvelle tournée</button>
+      <h2 class="section-title" style="margin:0;"><AppIcon name="truck" :size="20" /> Livraisons</h2>
+      <button class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouvelle tournée</button>
     </div>
     <div class="panel">
       <table>
@@ -15,7 +15,7 @@
             <td>{{ formatMoney(l.commission) }} FCFA</td>
             <td><span class="badge" :class="statutBadge(l.statut)">{{ l.statut }}</span></td>
             <td class="gap-8">
-              <button v-if="l.statut !== 'TERMINEE'" class="btn btn-view btn-sm" @click="terminer(l.id)">✅ Terminer</button>
+              <button v-if="l.statut !== 'TERMINEE'" class="btn btn-view btn-sm" @click="terminer(l.id)"><AppIcon name="check-circle" :size="15" /> Terminer</button>
             </td>
           </tr>
           <tr v-if="!livraisons.length">
@@ -28,7 +28,7 @@
     <!-- Modal livraison -->
     <div class="modal-overlay" :class="{ show: showForm }">
       <div class="modal">
-        <div class="modal-head"><h3>🚚 Nouvelle tournée</h3><button class="close-btn" @click="closeForm()">✕</button></div>
+        <div class="modal-head"><h3><AppIcon name="truck" :size="15" /> Nouvelle tournée</h3><button class="close-btn" aria-label="Fermer" @click="closeForm()"><AppIcon name="x" :size="18" /></button></div>
         <div class="modal-body">
           <div class="form-grid form-grid-2">
             <div class="form-group"><label>Date *</label><input type="date" v-model="form.date"></div>
@@ -53,7 +53,7 @@
         </div>
         <div class="modal-foot">
           <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-nouveau" @click="saveLivraison()">💾 Enregistrer</button>
+          <button class="btn btn-nouveau" @click="saveLivraison()"><AppIcon name="save" :size="15" /> Enregistrer</button>
         </div>
       </div>
     </div>
@@ -63,10 +63,12 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
+import { useToast } from '../../composables/useToast';
 
 const livraisons = ref([]);
 const commandes = ref([]);
 const loading = ref(true);
+const { toast } = useToast();
 const showForm = ref(false);
 const form = ref({ date: new Date().toISOString().split('T')[0], livreur: '', cmdIds: [], total: 0, commission: 0, carburant: 2000, statut: 'Planifiée' });
 
@@ -102,7 +104,7 @@ function calcTotal() {
 
 async function saveLivraison() {
   if (!form.value.date || !form.value.livreur) {
-    alert('Date et livreur obligatoires.');
+    toast({ type: 'warning', message: 'Date et livreur obligatoires.' });
     return;
   }
   try {
@@ -118,7 +120,7 @@ async function saveLivraison() {
     closeForm();
     const { data } = await api.get('/livraisons?limit=100');
     livraisons.value = data.data || [];
-  } catch (err) { console.error(err); alert(err.response?.data?.message || 'Erreur'); }
+  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
 
 async function terminer(id) {

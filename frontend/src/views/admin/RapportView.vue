@@ -5,14 +5,14 @@
         <select v-model="moisSelectionne" @change="chargerRapport" class="search-bar" style="min-width:190px;">
           <option v-for="m in moisDisponibles" :key="m.valeur" :value="m.valeur">{{ m.libelle }}</option>
         </select>
-        <button class="btn btn-ghost" @click="chargerRapport" :disabled="loading">↻ Actualiser</button>
+        <button class="btn btn-ghost" @click="chargerRapport" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
       </div>
-      <button class="btn btn-nouveau" @click="imprimer" :disabled="!rapport || loading">🖨️ Imprimer / Exporter en PDF</button>
+      <button class="btn btn-nouveau" @click="imprimer" :disabled="!rapport || loading"><AppIcon name="printer" :size="15" /> Imprimer / Exporter en PDF</button>
     </div>
 
-    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;">⚠️ {{ erreur }}</div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
 
-    <div v-if="loading" class="panel"><div class="panel-body text-center" style="padding:40px;color:var(--texte-sec);">⏳ Chargement du rapport...</div></div>
+    <div v-if="loading" class="panel"><div class="panel-body text-center" style="padding:40px;color:var(--texte-sec);"><AppIcon name="clock" :size="16" /> Chargement du rapport...</div></div>
 
     <template v-else-if="rapport">
       <div class="kpi-grid">
@@ -40,7 +40,7 @@
 
       <div class="grid-2">
         <div class="panel">
-          <div class="panel-head"><h3>📈 Détail de l'activité — {{ rapport.libelleMois }}</h3></div>
+          <div class="panel-head"><h3><AppIcon name="trending-up" :size="16" /> Détail de l'activité — {{ rapport.libelleMois }}</h3></div>
           <div class="panel-body" style="padding:0;">
             <table>
               <tbody>
@@ -59,7 +59,7 @@
         </div>
 
         <div class="panel">
-          <div class="panel-head"><h3>📊 Évolution du CA (6 mois)</h3></div>
+          <div class="panel-head"><h3><AppIcon name="chart-bar" :size="16" /> Évolution du CA (6 mois)</h3></div>
           <div class="panel-body">
             <div class="chart-bar-wrap" style="height:170px;">
               <div v-for="e in rapport.evolution" :key="e.mois" class="chart-bar-col" :title="e.libelle + ' : ' + formatMontant(e.ca) + ' FCFA'">
@@ -74,7 +74,7 @@
 
       <div class="grid-2">
         <div class="panel">
-          <div class="panel-head"><h3>🏆 Top 5 clients du mois</h3></div>
+          <div class="panel-head"><h3><AppIcon name="trophy" :size="16" /> Top 5 clients du mois</h3></div>
           <div class="panel-body" style="padding:0;">
             <table>
               <thead><tr><th>Client</th><th class="text-right">CA</th></tr></thead>
@@ -87,7 +87,7 @@
         </div>
 
         <div class="panel">
-          <div class="panel-head"><h3>📦 Top 5 produits du mois</h3></div>
+          <div class="panel-head"><h3><AppIcon name="package" :size="16" /> Top 5 produits du mois</h3></div>
           <div class="panel-body" style="padding:0;">
             <table>
               <thead><tr><th>Produit</th><th class="text-right">Qté</th><th class="text-right">CA</th></tr></thead>
@@ -101,7 +101,7 @@
       </div>
 
       <div class="panel">
-        <div class="panel-head"><h3>🗂️ Répartition du CA par catégorie</h3></div>
+        <div class="panel-head"><h3><AppIcon name="folder" :size="16" /> Répartition du CA par catégorie</h3></div>
         <div class="panel-body" style="padding:0;">
           <table>
             <thead><tr><th>Catégorie</th><th class="text-right">CA</th><th class="text-right">Part</th></tr></thead>

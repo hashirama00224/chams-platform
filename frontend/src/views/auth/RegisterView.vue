@@ -1,6 +1,6 @@
 <template>
   <div class="login-page">
-    <div class="login-bg" style="background-image: url('/fond-1.jpg'); background-size: cover; background-position: center; background-repeat: no-repeat;">
+    <div class="login-bg">
       <div class="login-bg-overlay"></div>
     </div>
 
@@ -31,23 +31,23 @@
 
         <div class="login-field">
           <div class="login-input-wrapper">
-            <span class="login-input-icon">✉️</span>
+            <span class="login-input-icon"><AppIcon name="mail" :size="16" /></span>
             <input v-model="email" type="email" required class="login-input" placeholder="Adresse email" />
           </div>
         </div>
 
         <div class="login-field">
           <div class="login-input-wrapper">
-            <span class="login-input-icon">🔒</span>
+            <span class="login-input-icon"><AppIcon name="lock" :size="16" /></span>
             <input v-model="password" type="password" required minlength="8" class="login-input" placeholder="Min. 8 caractères" />
           </div>
         </div>
 
         <div v-if="auth.error" class="login-error">
-          <span>⚠️</span> {{ auth.error }}
+          <span><AppIcon name="alert-triangle" :size="16" /></span> {{ auth.error }}
         </div>
         <div v-if="success" class="login-success">
-          <span>✅</span> {{ success }}
+          <span><AppIcon name="check-circle" :size="16" /></span> {{ success }}
         </div>
 
         <button type="submit" :disabled="auth.loading" class="login-button" :class="{ 'login-button-loading': auth.loading }">
@@ -104,16 +104,3 @@ async function handleRegister() {
 }
 </script>
 
-<style scoped>
-.login-success {
-  background: #E8F5E9;
-  color: #2E7D32;
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  border-left: 4px solid #2E7D32;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-</style>

@@ -1,7 +1,7 @@
 <template>
   <div>
     <div style="position:relative;margin-bottom:20px;">
-      <input v-model="query" @input="search" type="text" placeholder="🔍 Chercher dans toute l'entreprise : client, commande, produit, livraison, achat..." style="width:100%;padding:14px 16px;font-size:15px;border:2px solid var(--bleu);border-radius:10px;font-family:inherit;" autofocus>
+      <input v-model="query" @input="search" type="text" placeholder="Chercher dans toute l'entreprise : client, commande, produit, livraison, achat..." style="width:100%;padding:14px 16px;font-size:15px;border:2px solid var(--bleu);border-radius:10px;font-family:inherit;" autofocus>
       <span style="position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--texte-sec);">{{ resultCount }}</span>
     </div>
 
@@ -12,7 +12,7 @@
     <div v-else>
       <!-- Commandes -->
       <div v-if="results.commandes.length" class="panel" style="margin-bottom:16px;">
-        <div class="panel-head"><h3>🛒 Commandes ({{ results.commandes.length }})</h3></div>
+        <div class="panel-head"><h3><AppIcon name="cart" :size="16" /> Commandes ({{ results.commandes.length }})</h3></div>
         <div style="padding:0;">
           <table><thead><tr><th>N°</th><th>Date</th><th>Client</th><th>Montant</th><th>Statut</th></tr></thead>
           <tbody>
@@ -29,7 +29,7 @@
 
       <!-- Clients -->
       <div v-if="results.clients.length" class="panel" style="margin-bottom:16px;">
-        <div class="panel-head"><h3>🏪 Points de vente ({{ results.clients.length }})</h3></div>
+        <div class="panel-head"><h3><AppIcon name="store" :size="16" /> Points de vente ({{ results.clients.length }})</h3></div>
         <div style="padding:0;">
           <table><thead><tr><th>Nom</th><th>Type</th><th>Quartier</th><th>Contact</th><th>CA</th></tr></thead>
           <tbody>
@@ -46,7 +46,7 @@
 
       <!-- Produits -->
       <div v-if="results.produits.length" class="panel" style="margin-bottom:16px;">
-        <div class="panel-head"><h3>📦 Produits ({{ results.produits.length }})</h3></div>
+        <div class="panel-head"><h3><AppIcon name="package" :size="16" /> Produits ({{ results.produits.length }})</h3></div>
         <div style="padding:0;">
           <table><thead><tr><th>Produit</th><th>Réf.</th><th>Catégorie</th><th>Prix vente</th><th>Stock</th></tr></thead>
           <tbody>
@@ -63,7 +63,7 @@
 
       <!-- Aucun résultat -->
       <div v-if="!hasResults" style="text-align:center;padding:60px;color:var(--texte-sec);">
-        <div style="font-size:40px;margin-bottom:12px;">🔍</div>
+        <div style="font-size:40px;margin-bottom:12px;"><AppIcon name="search" :size="16" /></div>
         <strong>Aucun résultat pour "{{ query }}"</strong>
       </div>
     </div>

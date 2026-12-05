@@ -29,3 +29,29 @@ export async function telechargerExport(entite, { debut, fin } = {}) {
 
   return nomFichier;
 }
+
+/**
+ * Exporte une liste de lignes (tableau d'objets) en CSV local et déclenche le téléchargement.
+ * Utilisé par les vues : exporterLignesCSV('commandes', lignes, ['id', 'clientNom', 'total', 'statut']);
+ */
+export function exporterLignesCSV(nomFichier, lignes = [], entetes = []) {
+  const escape = (v) => {
+    const s = v === null || v === undefined ? '' : String(v);
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+
+  const lignesCsv = [
+    entetes.map(escape).join(','),
+    ...lignes.map((l) => entetes.map((e) => escape(l?.[e])).join(',')),
+  ].filter((ligne) => ligne && ligne.trim().length > 0);
+
+  const blob = new Blob([lignesCsv.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const lien = document.createElement('a');
+  lien.href = url;
+  lien.download = `${nomFichier}.csv`;
+  document.body.appendChild(lien);
+  lien.click();
+  lien.remove();
+  URL.revokeObjectURL(url);
+}

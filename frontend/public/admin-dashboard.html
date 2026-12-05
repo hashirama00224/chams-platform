@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CHAMS ENTREPRISE GROUPS — Tableau de bord</title>
+<style>
+  :root {
+    --navy:#123B70; --navy-800:#0E2F5A; --navy-900:#0A2444;
+    --blue:#1D5FA7; --blue-600:#17518F; --blue-700:#12406F; --blue-light:#EAF2FC;
+    --orange:#F28C18; --orange-hover:#DC7710; --orange-light:#FFF4E6;
+    --bg:#F3F6FA; --surface:#FFFFFF; --surface-2:#F8FAFD; --surface-3:#EEF3F9;
+    --border:#D6DEE8; --border-strong:#CBD5E1;
+    --text:#1F2937; --muted:#64748B; --soft:#94A3B8; --on-dark:#FFFFFF;
+    --success:#16A36A; --danger:#DC4545; --warning:#E9A23B; --info:#1D5FA7;
+    --r-sm:6px; --r-md:8px; --r-lg:12px; --r-xl:16px; --r-pill:999px;
+    --shadow-sm:0 1px 3px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
+    --shadow-md:0 10px 30px rgba(15,23,42,.12);
+    --shadow-lg:0 24px 60px rgba(15,23,42,.22);
+    --t-base:180ms ease;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:'Segoe UI',Inter,system-ui,Arial,sans-serif;font-size:14px;line-height:1.5;color:var(--text);background:var(--bg);display:flex;height:100vh;overflow:hidden}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  a{color:var(--blue)} h1,h2,h3,h4{line-height:1.25;color:var(--text)}
+  button{font-family:inherit}
+
+  /* ================= SIDEBAR ================= */
+  #sidebar{width:250px;background:linear-gradient(180deg,var(--navy) 0%,var(--navy-800) 100%);color:var(--on-dark);display:flex;flex-direction:column;flex-shrink:0;height:100vh;overflow-y:auto;transition:transform var(--t-base)}
+  .sb-brand{padding:20px 16px 14px;border-bottom:1px solid rgba(255,255,255,.1);display:flex;gap:12px;align-items:center}
+  .sb-logo{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .sb-brand h1{font-size:13px;letter-spacing:1px;line-height:1.3}
+  .sb-brand small{font-size:9px;color:rgba(255,255,255,.6);letter-spacing:1.2px;text-transform:uppercase}
+  .sb-section{padding:16px 16px 6px;font-size:9px;font-weight:700;letter-spacing:1.5px;color:rgba(255,255,255,.42);text-transform:uppercase}
+  #nav{flex:1;padding-bottom:8px}
+  .sb-item{display:flex;align-items:center;gap:10px;padding:10px 16px;font-size:var(--fs-md);color:rgba(255,255,255,.8);border-left:3px solid transparent;background:transparent;border-top:0;border-right:0;border-bottom:0;width:100%;text-align:left;cursor:pointer;transition:background var(--t-base),color var(--t-base)}
+  .sb-item:hover{background:rgba(255,255,255,.07);color:#fff}
+  .sb-item.active{background:var(--blue);color:#fff;border-left-color:var(--orange)}
+  .sb-item .ic{width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .sb-badge{margin-left:auto;background:var(--orange);color:var(--navy-900);font-size:10px;font-weight:700;padding:1px 7px;border-radius:var(--r-pill)}
+  .sb-foot{margin-top:auto;padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);font-size:11px;color:rgba(255,255,255,.45)}
+
+  /* ================= MAIN / TOPBAR ================= */
+  #main{flex:1;display:flex;flex-direction:column;min-width:0}
+  #topbar{min-height:64px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:var(--sp-4);padding:0 var(--sp-6);flex-shrink:0}
+  #topbar h2{font-size:var(--fs-lg);font-weight:700}
+  .tb-right{margin-left:auto;display:flex;align-items:center;gap:var(--sp-3)}
+  .tb-icon{width:38px;height:38px;border-radius:var(--r-md);border:1px solid var(--border);background:var(--surface);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:background var(--t-base),color var(--t-base)}
+  .tb-icon:hover{background:var(--surface-2);color:var(--text)}
+  .tb-icon .dot{position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--danger);border:1.5px solid var(--surface)}
+  .tb-user{display:flex;align-items:center;gap:10px;padding-left:var(--sp-3);border-left:1px solid var(--border)}
+  .tb-avatar{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+  .tb-user small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .tb-search{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:0 14px;height:38px;width:min(340px,34vw);color:var(--soft);transition:border-color var(--t-base),box-shadow var(--t-base),background var(--t-base)}
+  .tb-search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,95,167,.18);background:var(--surface)}
+  .tb-search input{border:0;outline:0;background:transparent;font:inherit;color:var(--text);width:100%}
+
+  #content{flex:1;overflow-y:auto;padding:var(--sp-6);width:100%;min-width:0}
+
+  /* ================= KPI ================= */
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-4);margin-bottom:var(--sp-6)}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);padding:18px 20px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;transition:box-shadow var(--t-base),transform var(--t-base)}
+  .kpi:hover{box-shadow:var(--shadow-md);transform:translateY(-4px)}
+  .kpi-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sp-2)}
+  .kpi-ic{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .kpi-label{font-size:var(--fs-xs);color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+  .kpi-val{font-size:var(--fs-2xl);font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.2}
+  .kpi-sub{font-size:var(--fs-sm);color:var(--muted);margin-top:4px}
+  .delta{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-sm);font-weight:600;padding:2px 8px;border-radius:var(--r-pill)}
+  .delta.up{color:var(--success);background:var(--success);opacity:.12}
+  .delta.down{color:var(--danger);opacity:.12;background:var(--danger)}
+  .delta.up{background:rgba(22,163,106,.12)} .delta.down{background:rgba(220,69,69,.12)}
+  .kpi .spark{position:absolute;right:12px;bottom:12px;opacity:.9}
+
+  /* ================= GRID / PANELS ================= */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);margin-bottom:var(--sp-6)}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-xl);box-shadow:var(--shadow-sm);transition:box-shadow var(--t-base),transform var(--t-base)}
+  .panel:hover{box-shadow:var(--shadow-md);transform:translateY(-4px)}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:16px 20px;border-bottom:1px solid var(--border)}
+  .panel-head h3{font-size:var(--fs-md);font-weight:700;display:flex;align-items:center;gap:8px}
+  .panel-body{padding:20px}
+  .panel-body.flush{padding:0}
+
+  /* ================= SANTÉ / ACTIONS ================= */
+  .health-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-3)}
+  .health{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-2)}
+  .health .kpi-ic{width:32px;height:32px;border-radius:9px}
+  .health .val-strong{font-size:var(--fs-lg);font-weight:700;color:var(--navy)}
+  .health small{font-size:var(--fs-sm);color:var(--muted)}
+
+  /* ================= BOUTONS ================= */
+  .btn{border:1px solid transparent;height:40px;padding:0 16px;border-radius:var(--r-md);font-size:var(--fs-md);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;transition:background var(--t-base),border-color var(--t-base),color var(--t-base)}
+  .btn-primary{background:var(--navy);color:#fff}
+  .btn-primary:hover{background:var(--navy-800)}
+  .btn-ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
+  .btn-ghost:hover{background:var(--surface-3);border-color:var(--border-strong)}
+  .btn-danger{background:var(--surface);color:var(--danger);border-color:var(--border)}
+  .btn-danger:hover{background:rgba(220,69,69,.08);border-color:var(--danger)}
+  .btn-sm{height:34px;padding:0 10px;font-size:var(--fs-sm);border-radius:var(--r-sm)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+
+  /* ================= BADGE / ALERT ================= */
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:600;line-height:1.5;background:var(--surface-3);color:var(--text)}
+  .badge-vert,.badge-success{color:var(--success)} .badge-rouge,.badge-danger{color:var(--danger)} .badge-or,.badge-warning{color:var(--warning)} .badge-bleu,.badge-info{color:var(--info)} .badge-gris,.badge-neutral{color:var(--muted)}
+  .alert{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:var(--r-md);border:1px solid var(--border);border-left:4px solid var(--info);background:var(--surface);font-size:var(--fs-md);margin-bottom:var(--sp-4)}
+  .alert-stock{border-left-color:var(--danger)} .alert-stock.is-warning{border-left-color:var(--warning)}
+
+  /* ================= CHART ================= */
+  .chart-wrap{position:relative}
+  .chart-wrap svg{width:100%;height:auto;display:block}
+  .chart-tip{position:absolute;display:none;background:var(--navy);color:#fff;font-size:11px;padding:6px 10px;border-radius:8px;pointer-events:none;transform:translate(-50%,-110%);white-space:nowrap;z-index:2}
+  .chart-tip b{display:block;font-size:12px}
+
+  /* ================= MISC ================= */
+  .row{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+  .muted{color:var(--muted)} .small{font-size:var(--fs-sm)}
+  .val-strong{font-weight:700;color:var(--navy)}
+  .overlay{position:fixed;inset:0;background:rgba(10,36,68,.45);z-index:80}
+  @media (max-width:1024px){ .kpi-grid{grid-template-columns:repeat(2,1fr)} .grid-2{grid-template-columns:1fr} }
+  @media (max-width:768px){
+    #sidebar{position:fixed;z-index:90;height:100vh;transform:translateX(-102%);box-shadow:var(--shadow-lg)}
+    #sidebar.open{transform:none}
+    #topbar{padding:0 var(--sp-4)}
+    #content{padding:var(--sp-4)}
+    .tb-search{width:100%;order:3;flex-basis:100%}
+    .tb-user .who{display:none}
+  }
+  @media (max-width:480px){ .kpi-grid{grid-template-columns:1fr} .health-grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<aside id="sidebar" aria-hidden="true">
+  <div class="sb-brand">
+    <div class="sb-logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+    </div>
+    <div>
+      <h1>CHAMS ENTREPRISE<br />GROUPS</h1>
+      <small>Distribution</small>
+    </div>
+  </div>
+  <nav id="nav"></nav>
+  <div class="sb-foot">CHAMS v2.0 · Abidjan 2025</div>
+</aside>
+<div id="scrim" hidden></div>
+
+<div id="main">
+  <header id="topbar">
+    <button class="tb-icon btn-menu" id="menuBtn" aria-label="Ouvrir le menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <div>
+      <h2>Tableau de bord</h2>
+      <span class="muted small" id="topDate">Direction commerciale</span>
+    </div>
+    <div class="tb-right">
+      <label class="tb-search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" placeholder="Rechercher…" aria-label="Rechercher" />
+      </label>
+      <button class="tb-icon" aria-label="Notifications">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        <span class="dot"></span>
+      </button>
+      <div class="tb-user">
+        <div class="tb-avatar">A</div>
+        <div class="who"><strong>Admin</strong><small>Super Admin</small></div>
+      </div>
+      <button class="tb-icon" aria-label="Déconnexion">⏻</button>
+    </div>
+  </header>
+
+  <main id="content">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-top">
+          <div class="kpi-ic" style="background:var(--orange-light);color:var(--orange)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M2 12h20"/></svg></div>
+          <span class="delta up">▲ 12,5 %</span>
+        </div>
+        <div class="kpi-label">Chiffre d'affaires</div>
+        <div class="kpi-val">46 820</div>
+        <div class="kpi-sub">FCFA · 30 derniers jours</div>
+        <svg class="spark" width="90" height="30" viewBox="0 0 90 30" fill="none"><path d="M0 22 L12 18 L24 20 L36 12 L48 14 L60 8 L72 10 L90 4" stroke="var(--orange)" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <div class="kpi">
+        <div class="kpi-top">
+          <div class="kpi-ic" style="background:var(--blue-light);color:var(--blue)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18l-7 9v6l-4 2v-8L3 3z"/><circle cx="8" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg></div>
+          <span class="delta up">▲ 8,2 %</span>
+        </div>
+        <div class="kpi-label">Commandes</div>
+        <div class="kpi-val">128</div>
+        <div class="kpi-sub">12 en attente de livraison</div>
+        <svg class="spark" width="90" height="30" viewBox="0 0 90 30" fill="none"><path d="M0 16 L14 14 L28 15 L42 9 L56 11 L70 6 L90 3" stroke="var(--blue)" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <div class="kpi">
+        <div class="kpi-top">
+          <div class="kpi-ic" style="background:var(--surface-3);color:var(--navy)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 21c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4a5 5 0 0 1 0 8"/></svg></div>
+          <span class="delta up">▲ 4,0 %</span>
+        </div>
+        <div class="kpi-label">Clients actifs</div>
+        <div class="kpi-val">342</div>
+        <div class="kpi-sub">+18 nouveaux cette semaine</div>
+        <svg class="spark" width="90" height="30" viewBox="0 0 90 30" fill="none"><path d="M0 20 L12 19 L24 17 L36 18 L48 12 L60 13 L72 9 L90 7" stroke="var(--navy)" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <div class="kpi">
+        <div class="kpi-top">
+          <div class="kpi-ic" style="background:rgba(220,69,69,.1);color:var(--danger)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3a2 2 0 0 0-3.4 0Z"/></svg></div>
+          <span class="delta down">▼ 3,1 %</span>
+        </div>
+        <div class="kpi-label">Alertes stock</div>
+        <div class="kpi-val">24</div>
+        <div class="kpi-sub">Ruptures + stocks faibles</div>
+        <svg class="spark" width="90" height="30" viewBox="0 0 90 30" fill="none"><path d="M0 8 L14 10 L28 8 L42 12 L56 10 L70 14 L90 12" stroke="var(--danger)" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head"><h3>État de santé de l’entreprise</h3><button class="btn btn-ghost btn-sm">Voir le détail</button></div>
+        <div class="panel-body">
+          <div class="health-grid">
+            <div class="health">
+              <div class="kpi-ic" style="background:rgba(22,163,106,.12);color:var(--success)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+              <div><div class="val-strong">100 %</div><small>Base de données</small></div>
+            </div>
+            <div class="health">
+              <div class="kpi-ic" style="background:var(--blue-light);color:var(--blue)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 8a9 9 0 1 1-9-9c2.5 0 4.9 1 6.5 2.6L21 4"/><path d="M21 9v5h-5"/></svg></div>
+              <div><div class="val-strong">128</div><small>Commandes actives</small></div>
+            </div>
+            <div class="health">
+              <div class="kpi-ic" style="background:var(--surface-3);color:var(--navy)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 8a9 9 0 1 1-9-9c2.5 0 4.9 1 6.5 2.6L21 4"/><path d="M21 9v5h-5"/></svg></div>
+              <div><div class="val-strong">86 %</div><small>Taux de remplissage</small></div>
+            </div>
+            <div class="health">
+              <div class="kpi-ic" style="background:rgba(220,69,69,.1);color:var(--danger)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
+              <div><div class="val-strong">24</div><small>Alertes à traiter</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h3>Actions rapides</h3></div>
+        <div class="panel-body row">
+          <button class="btn btn-primary" onclick="location.href='#clients'">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Gérer les clients
+          </button>
+          <button class="btn btn-ghost" onclick="location.href='#commandes'">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18l-7 9v6l-4 2v-8L3 3z"/><circle cx="8" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
+            Gérer les commandes
+          </button>
+          <button class="btn btn-ghost" onclick="location.href='#alertes'">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.3 3 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            Voir les alertes
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Activité des ventes — 14 derniers jours</h3><span class="small muted">Revenus cumulés</span></div>
+      <div class="panel-body">
+        <div class="chart-wrap">
+          <svg id="chart" viewBox="0 0 760 240" role="img" aria-label="Graphique des ventes"></svg>
+          <div class="chart-tip" id="chartTip"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  /* ---------------- Icônes SVG fines (style Lucide) ---------------- */
+  const ICONS = {
+    layout: ['M3 3h18v18H3z','M3 3v18h18','M21 9v12','M3 9h18'],
+    store: ['M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z','M3 6h18','M16 6h2a2 2 0 0 1 2 2v14','M15 22v-7','M8 22v-7'],
+    cart: ['M3 3h18l-7 9v6l-4 2v-8L3 3z','M8 18h.01','M17 18h.01'],
+    package: ['M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z','M3.3 7 12 12l8.7-5','M12 22V12'],
+    alert: ['M10.3 3 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3a2 2 0 0 0-3.4 0Z','M12 9v4','M12 17h.01'],
+    ledger: ['M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z','M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'],
+    calc: ['M18 3h-5l-9 9v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l9 9z','M8 21h8','M12 17v4'],
+    target: ['M12 2v6','M12 16v6','M2 12h6','M16 12h6','M4.9 4.9l4.2 4.2','M15.9 15.9l4.2 4.2','M19.1 4.9l-4.2 4.2','M8.1 15.9l-4.2 4.2'],
+    doc: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z','M14 2v6h6','M8 13h8','M8 17h5'],
+    wallet: ['M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2','M3 5v14a2 2 0 0 0 2 2h16','M18 13v4','M15 16h-2a2 2 0 0 1 0-4h4a2 2 0 0 0 0 4z'],
+    users: ['M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2','M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z','M22 21v-2a4 4 0 0 0-3-3.87','M16 3.13a4 4 0 0 1 0 7.75'],
+    settings: ['M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74 2 2 0 0 1-2 2v.2a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0 .73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74 2 2 0 0 1-2 2v-.2a2 2 0 0 0-2 2z','M12 6v6l4 2'],
+  };
+  const NAV = [
+    { section: 'Exploitation', items: [
+      { label: 'Tableau de bord', icon: 'layout', act: 'dashboard', active: true },
+      { label: 'Clients', icon: 'store', act: 'clients' },
+      { label: 'Commandes', icon: 'cart', act: 'commandes' },
+      { label: 'Produits', icon: 'package', act: 'produits' },
+      { label: 'Alertes stock', icon: 'alert', act: 'alertes', badge: 4 },
+    ]},
+    { section: 'Direction', items: [
+      { label: 'Grand livre', icon: 'ledger', act: 'grand-livre' },
+      { label: 'Comptabilité', icon: 'calc', act: 'compta' },
+      { label: 'Objectif', icon: 'target', act: 'objectif' },
+    ]},
+    { section: 'Organisation', items: [
+      { label: 'Proformas', icon: 'doc', act: 'proformas' },
+      { label: 'Finances', icon: 'wallet', act: 'finances' },
+      { label: 'Utilisateurs', icon: 'users', act: 'utilisateurs' },
+      { label: 'Paramètres', icon: 'settings', act: 'parametres' },
+    ]},
+  ];
+  function iconSvg(name, size) {
+    const paths = ICONS[name].map(p => `<path d="${p}"/>`).join('');
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  }
+  const navEl = document.getElementById('nav');
+  NAV.forEach(sec => {
+    const secEl = document.createElement('div');
+    secEl.className = 'sb-section';
+    secEl.textContent = sec.section;
+    navEl.appendChild(secEl);
+    sec.items.forEach(it => {
+      const btn = document.createElement('button');
+      btn.className = 'sb-item' + (it.active ? ' active' : '');
+      btn.type = 'button';
+      btn.innerHTML = `<span class="ic">${iconSvg(it.icon, 18)}</span>${it.label}`;
+      if (it.badge) {
+        const b = document.createElement('span');
+        b.className = 'sb-badge';
+        b.textContent = it.badge;
+        btn.appendChild(b);
+      }
+      btn.addEventListener('click', () => document.querySelectorAll('.sb-item').forEach(x => x.classList.remove('active')) && btn.classList.add('active'));
+      navEl.appendChild(btn);
+    });
+  });
+
+  /* ---------------- Sidebar mobile / drawer ---------------- */
+  const sidebar = document.getElementById('sidebar');
+  const scrim = document.getElementById('scrim');
+  document.getElementById('menuBtn').addEventListener('click', () => {
+    const open = sidebar.classList.toggle('open');
+    sidebar.setAttribute('aria-hidden', String(!open));
+    scrim.hidden = open;
+    scrim.style.display = open ? 'block' : 'none';
+  });
+  scrim.addEventListener('click', () => { sidebar.classList.remove('open'); scrim.style.display = 'none'; });
+
+  /* ---------------- Topbar date ---------------- */
+  document.getElementById('topDate').textContent = 'Direction commerciale — ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  /* ---------------- Graphique : courbe SVG lissée + dégradé + infobulle ---------------- */
+  const data = [
+    { d: 'Lun', v: 1820 }, { d: 'Mar', v: 2410 }, { d: 'Mer', v: 1980 }, { d: 'Jeu', v: 2760 },
+    { d: 'Ven', v: 3120 }, { d: 'Sam', v: 4280 }, { d: 'Dim', v: 3640 }, { d: 'Lun', v: 2210 },
+    { d: 'Mar', v: 2890 }, { d: 'Mer', v: 3410 }, { d: 'Jeu', v: 2970 }, { d: 'Ven', v: 3850 },
+    { d: 'Sam', v: 4690 }, { d: 'Dim', v: 4120 },
+  ];
+  const W = 760, H = 240, PT = 20, PB = 30, PL = 48, PR = 16;
+  const max = Math.max(...data.map(j => j.v)) * 1.15;
+  const iw = W - PL - PR, ih = H - PT - PB;
+  const x = i => PL + (i * iw) / (data.length - 1);
+  const y = v => PT + (1 - v / max) * ih;
+  const pts = data.map((d, i) => ({ x: x(i), y: y(d.v), ...d, i }));
+  const line = pts.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(' ');
+  function smoothPath(ptsArr) {
+    if (ptsArr.length < 2) return '';
+    let d = `M ${ptsArr[0].x} ${ptsArr[0].y}`;
+    for (let i = 0; i < ptsArr.length - 1; i++) {
+      const p0 = ptsArr[i - 1] || ptsArr[i], p1 = ptsArr[i], p2 = ptsArr[i + 1], p3 = ptsArr[i + 2] || p2;
+      const c1x = p1.x + (p2.x - p0.x) / 6, c1y = p1.y + (p2.y - p0.y) / 6;
+      const c2x = p2.x - (p3.x - p1.x) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
+      d += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
+    }
+    return d;
+  }
+  const linePath = smoothPath(pts);
+  const areaPath = `${linePath} L ${x(data.length - 1)} ${PT + ih} L ${x(0)} ${PT + ih} Z`;
+  const ticks = [0, max * 0.33, max * 0.66, max];
+
+  const svg = document.getElementById('chart');
+  let area = '';
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#1D5FA7" stop-opacity="0.25"/>
+        <stop offset="1" stop-color="#1D5FA7" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    ${ticks.map(t => `<line x1="${PL}" y1="${y(t)}" x2="${W - PR}" y2="${y(t)}" stroke="#D6DEE8" stroke-width="1" stroke-dasharray="3 4"/>`).join('')}
+    <path d="${areaPath}" fill="url(#areaGrad)"/>
+    <path d="${linePath}" fill="none" stroke="#1D5FA7" stroke-width="2.5" stroke-linecap="round"/>
+    ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="#fff" stroke="#1D5FA7" stroke-width="2.5" class="chart-dot" data-i="${p.i}"/>`).join('')}
+    ${data.map((d, i) => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748B">${d.d}</text>`).join('')}
+  `;
+  const wrap = document.querySelector('.chart-wrap');
+  const tip = document.getElementById('chartTip');
+  wrap.addEventListener('mousemove', e => {
+    const rect = svg.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / rect.width * W;
+    const ratio = Math.min(1, Math.max(0, (mx - PL) / iw));
+    const i = Math.round(ratio * (data.length - 1));
+    const p = pts[i];
+    tip.style.display = 'block';
+    tip.style.left = (p.x / W * 100) + '%';
+    tip.style.top = (p.y / H * 100) + '%';
+    tip.innerHTML = `<b>${p.d}</b>${p.v.toLocaleString('fr-FR')} FCFA`;
+  });
+  wrap.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+</script>
+</body>
+</html>

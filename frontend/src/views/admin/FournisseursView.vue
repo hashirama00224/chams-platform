@@ -1,8 +1,8 @@
 <template>
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <input class="search-bar" placeholder="🔍 Rechercher un fournisseur..." v-model="search" @input="filterFournisseurs">
-      <button class="btn btn-nouveau" @click="openForm()">＋ Nouveau fournisseur</button>
+      <input class="search-bar" placeholder="Rechercher un fournisseur..." v-model="search" @input="filterFournisseurs">
+      <button class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouveau fournisseur</button>
     </div>
     <div class="panel">
       <table>
@@ -15,8 +15,8 @@
             <td>{{ f.email || '—' }}</td>
             <td>{{ f.delaiLivraison ? f.delaiLivraison + ' j' : '—' }}</td>
             <td class="gap-8">
-              <button class="btn btn-edit btn-sm" @click="editFournisseur(f)">✏️ Modifier</button>
-              <button class="btn btn-delete btn-sm" @click="deleteFournisseur(f.id)">🗑 Supprimer</button>
+              <button class="btn btn-edit btn-sm" @click="editFournisseur(f)"><AppIcon name="pencil" :size="15" /> Modifier</button>
+              <button class="btn btn-delete btn-sm" @click="deleteFournisseur(f.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
             </td>
           </tr>
           <tr v-if="!filteredFournisseurs.length">
@@ -29,7 +29,7 @@
     <!-- Modal -->
     <div class="modal-overlay" :class="{ show: showForm }">
       <div class="modal">
-        <div class="modal-head"><h3>{{ editing ? '✏️ Modifier' : '🛍️ Nouveau' }} fournisseur</h3><button class="close-btn" @click="closeForm()">✕</button></div>
+        <div class="modal-head"><h3><AppIcon :name="editing ? 'pencil' : 'factory'" :size="16" /> {{ editing ? 'Modifier' : 'Nouveau' }} fournisseur</h3><button class="close-btn" aria-label="Fermer" @click="closeForm()"><AppIcon name="x" :size="18" /></button></div>
         <div class="modal-body">
           <div class="form-grid form-grid-2">
             <div class="form-group"><label>Nom *</label><input type="text" v-model="form.nom" placeholder="Ex: Grossiste CI"></div>
@@ -43,7 +43,7 @@
         </div>
         <div class="modal-foot">
           <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-nouveau" @click="saveFournisseur()">💾 Enregistrer</button>
+          <button class="btn btn-nouveau" @click="saveFournisseur()"><AppIcon name="save" :size="15" /> Enregistrer</button>
         </div>
       </div>
     </div>
@@ -53,9 +53,13 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
+import { useToast } from '../../composables/useToast';
+import { useConfirm } from '../../composables/useConfirm';
 
 const fournisseurs = ref([]);
 const loading = ref(true);
+const { toast } = useToast();
+const { confirm } = useConfirm();
 const showForm = ref(false);
 const editing = ref(null);
 const search = ref('');
@@ -105,11 +109,12 @@ async function saveFournisseur() {
     }
     closeForm();
     loadFournisseurs();
-  } catch (err) { console.error(err); alert(err.response?.data?.message || 'Erreur'); }
+  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
 
 async function deleteFournisseur(id) {
-  if (!confirm('Supprimer ce fournisseur ?')) return;
-  try { await api.delete(`/fournisseurs/${id}`); loadFournisseurs(); } catch (err) { console.error(err); }
+  const ok = await confirm({ message: 'Supprimer ce fournisseur ?', danger: true });
+  if (!ok) return;
+  try { await api.delete(`/fournisseurs/${id}`); loadFournisseurs(); } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
 </script>

@@ -1,0 +1,197 @@
+/* ============================================================
+   CHAMS ENTREPRISE GROUPS — Design tokens
+   Direction artistique : « Corporate Premium Blue »
+   Toute couleur, ombre, rayon ou espacement doit venir d'ici.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- Marque ---------- */
+  --c-navy: #123B70;
+  --c-navy-800: #0E2F5A;
+  --c-navy-900: #0A2444;
+  --c-blue: #1D5FA7;
+  --c-blue-600: #17518F;
+  --c-blue-700: #12406F;
+  --c-blue-light: #EAF2FC;
+  --c-orange: #F28C18;
+  --c-orange-hover: #DC7710;
+  --c-orange-light: #FFF4E6;
+  /* Couleur d'action principale : alignée sur le bleu du menu.
+     L'orange reste réservé aux accents (indicateur actif, marque). */
+  --c-action: var(--c-navy);
+  --c-action-hover: var(--c-navy-800);
+
+  /* ---------- Surfaces & texte ---------- */
+  --c-bg: #F3F6FA;
+  --c-surface: #FFFFFF;
+  --c-surface-2: #F8FAFD;
+  --c-surface-3: #EEF3F9;
+  --c-border: #D6DEE8;
+  --c-border-strong: #CBD5E1;
+  --c-text: #1F2937;
+  --c-text-muted: #64748B;
+  --c-text-soft: #94A3B8;
+  --c-text-inverse: #FFFFFF;
+  --c-heading: #123B70;
+  /* Texte posé sur un fond marine, quel que soit le thème */
+  --c-on-dark: #FFFFFF;
+
+  /* ---------- Fonctionnel ---------- */
+  --c-success: #16A36A;
+  --c-success-hover: #128A59;
+  --c-success-strong: #0E7A4E;
+  --c-success-light: #E7F6EF;
+  --c-warning: #E9A23B;
+  --c-warning-hover: #D18C28;
+  --c-warning-strong: #8A5A0B;
+  --c-warning-light: #FDF3E3;
+  --c-danger: #DC4545;
+  --c-danger-hover: #C23838;
+  --c-danger-strong: #C23838;
+  --c-danger-light: #FDECEC;
+  --c-info: #1D5FA7;
+  --c-info-hover: #17518F;
+  --c-info-strong: #17518F;
+  --c-info-light: #EAF2FC;
+
+  /* ---------- Rayons ---------- */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 12px;
+  --r-pill: 999px;
+
+  /* ---------- Ombres ---------- */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.18);
+
+  /* ---------- Espacements ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+
+  /* ---------- Typographie ---------- */
+  --font-sans: 'Segoe UI', 'Inter', system-ui, -apple-system, Arial, sans-serif;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-base: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+  --lh-tight: 1.25;
+  --lh-normal: 1.5;
+
+  /* ---------- Contrôles ---------- */
+  --control-h: 42px;
+  --control-h-sm: 34px;
+  --ring-color: rgba(29, 95, 167, 0.18);
+  --ring-danger-color: rgba(220, 69, 69, 0.18);
+  --ring: 0 0 0 3px var(--ring-color);
+  --ring-danger: 0 0 0 3px var(--ring-danger-color);
+
+  /* ---------- Layout ---------- */
+  --sidebar-w: 250px;
+  --sidebar-w-collapsed: 72px;
+  --topbar-h: 64px;
+
+  /* ---------- Couches ---------- */
+  --z-sidebar: 40;
+  --z-topbar: 30;
+  --z-overlay: 90;
+  --z-modal: 100;
+  --z-toast: 120;
+
+  /* ---------- Transitions ---------- */
+  --t-fast: 120ms ease;
+  --t-base: 180ms ease;
+
+  /* ============================================================
+     Alias rétrocompatibles — utilisés par les 38 vues existantes.
+     Ils pointent vers les tokens ci-dessus : aucun HEX dispersé.
+     ============================================================ */
+  --bleu: var(--c-blue);
+  --bleu-fonce: var(--c-heading);
+  --bleu-clair: var(--c-blue-light);
+  --bleu-hover: var(--c-blue-600);
+  --or: var(--c-orange);
+  --or-clair: var(--c-orange-light);
+  --vert: var(--c-success);
+  --vert-clair: var(--c-success-light);
+  --rouge: var(--c-danger);
+  --rouge-clair: var(--c-danger-light);
+  --orange: var(--c-orange);
+  --orange-clair: var(--c-orange-light);
+  --gris-bg: var(--c-bg);
+  --gris-clair: var(--c-surface-3);
+  --gris-bord: var(--c-border);
+  --texte: var(--c-text);
+  --texte-sec: var(--c-text-muted);
+  --blanc: var(--c-surface);
+}
+
+/* ============================================================
+   Mode sombre — conservé et re-tokenisé
+   ============================================================ */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --c-navy: #0B2545;
+  --c-navy-800: #091D38;
+  --c-navy-900: #071628;
+  --c-blue: #4C93E0;
+  --c-blue-600: #3C81CC;
+  --c-blue-700: #2F6DAF;
+  --c-blue-light: #1B2E4B;
+  --c-orange: #F6A040;
+  --c-orange-hover: #FFB45C;
+  --c-orange-light: #3A2A15;
+  --c-action: var(--c-blue);
+  --c-action-hover: var(--c-blue-600);
+
+  --c-bg: #0F172A;
+  --c-surface: #16233A;
+  --c-surface-2: #1B2A44;
+  --c-surface-3: #22304A;
+  --c-border: #2A3B55;
+  --c-border-strong: #38506F;
+  --c-text: #E6EDF7;
+  --c-text-muted: #9FB0C7;
+  --c-text-soft: #7A8DA8;
+  --c-text-inverse: #0B1220;
+  --c-heading: #E6EDF7;
+
+  --c-success: #3CC98A;
+  --c-success-hover: #55D89D;
+  --c-success-strong: #7FE3B4;
+  --c-success-light: #12352A;
+  --c-warning: #F0B45E;
+  --c-warning-hover: #FFC776;
+  --c-warning-strong: #FFD08A;
+  --c-warning-light: #3A2A15;
+  --c-danger: #F07373;
+  --c-danger-hover: #FF8A8A;
+  --c-danger-strong: #FF9B9B;
+  --c-danger-light: #3A1F23;
+  --c-info: #4C93E0;
+  --c-info-hover: #6AA9EC;
+  --c-info-strong: #8FC3F5;
+  --c-info-light: #1B2E4B;
+
+  --ring-color: rgba(88, 166, 255, 0.3);
+  --ring-danger-color: rgba(240, 115, 115, 0.3);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
+}

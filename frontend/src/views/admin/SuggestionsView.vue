@@ -10,17 +10,17 @@
           <table class="w-full text-sm">
             <thead class="bg-gray-50">
               <tr class="text-left text-gray-500">
-                <th class="px-4 py-3">Produit</th>
-                <th class="px-4 py-3">Stock dispo</th>
-                <th class="px-4 py-3">Ventes/jour</th>
-                <th class="px-4 py-3">Jours restants</th>
-                <th class="px-4 py-3">Qté à commander</th>
-                <th class="px-4 py-3">Coût estimé</th>
-                <th class="px-4 py-3">Priorité</th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': reapproSortKey === 'produit' }" @click="reapproToggleSort('produit')">Produit <AppIcon v-if="reapproSortKey === 'produit'" :name="reapproSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': reapproSortKey === 'stock' }" @click="reapproToggleSort('stock')">Stock dispo <AppIcon v-if="reapproSortKey === 'stock'" :name="reapproSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': reapproSortKey === 'ventesParJour' }" @click="reapproToggleSort('ventesParJour')">Ventes/jour <AppIcon v-if="reapproSortKey === 'ventesParJour'" :name="reapproSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': reapproSortKey === 'joursRestants' }" @click="reapproToggleSort('joursRestants')">Jours restants <AppIcon v-if="reapproSortKey === 'joursRestants'" :name="reapproSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': reapproSortKey === 'qteRecommandee' }" @click="reapproToggleSort('qteRecommandee')">Qté à commander <AppIcon v-if="reapproSortKey === 'qteRecommandee'" :name="reapproSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': reapproSortKey === 'coutEstime' }" @click="reapproToggleSort('coutEstime')">Coût estimé <AppIcon v-if="reapproSortKey === 'coutEstime'" :name="reapproSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': reapproSortKey === 'priorite' }" @click="reapproToggleSort('priorite')">Priorité <AppIcon v-if="reapproSortKey === 'priorite'" :name="reapproSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="s in reappro" :key="s.produit.id" class="border-b border-gray-100">
+              <tr v-for="s in sortedReappro" :key="s.produit.id" class="border-b border-gray-100">
                 <td class="px-4 py-3 font-medium">{{ s.produit.nom }}</td>
                 <td class="px-4 py-3">{{ s.stockDisponible }}</td>
                 <td class="px-4 py-3">{{ s.ventesParJour }}</td>
@@ -46,16 +46,16 @@
           <table class="w-full text-sm">
             <thead class="bg-gray-50">
               <tr class="text-left text-gray-500">
-                <th class="px-4 py-3">Client</th>
-                <th class="px-4 py-3">Dernière commande</th>
-                <th class="px-4 py-3">Jours depuis</th>
-                <th class="px-4 py-3">Fréquence habituelle</th>
-                <th class="px-4 py-3">Panier moyen</th>
-                <th class="px-4 py-3">Priorité</th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': cmdSortKey === 'client' }" @click="cmdToggleSort('client')">Client <AppIcon v-if="cmdSortKey === 'client'" :name="cmdSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': cmdSortKey === 'derniereCommande' }" @click="cmdToggleSort('derniereCommande')">Dernière commande <AppIcon v-if="cmdSortKey === 'derniereCommande'" :name="cmdSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': cmdSortKey === 'joursDepuisDerniere' }" @click="cmdToggleSort('joursDepuisDerniere')">Jours depuis <AppIcon v-if="cmdSortKey === 'joursDepuisDerniere'" :name="cmdSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': cmdSortKey === 'frequenceHabituelle' }" @click="cmdToggleSort('frequenceHabituelle')">Fréquence habituelle <AppIcon v-if="cmdSortKey === 'frequenceHabituelle'" :name="cmdSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': cmdSortKey === 'panierMoyen' }" @click="cmdToggleSort('panierMoyen')">Panier moyen <AppIcon v-if="cmdSortKey === 'panierMoyen'" :name="cmdSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': cmdSortKey === 'priorite' }" @click="cmdToggleSort('priorite')">Priorité <AppIcon v-if="cmdSortKey === 'priorite'" :name="cmdSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="s in commandesClients" :key="s.client.id" class="border-b border-gray-100">
+              <tr v-for="s in sortedCommandesClients" :key="s.client.id" class="border-b border-gray-100">
                 <td class="px-4 py-3 font-medium">{{ s.client.nom }}</td>
                 <td class="px-4 py-3">{{ formatDate(s.derniereCommande) }}</td>
                 <td class="px-4 py-3">{{ s.joursDepuisDerniere }} j</td>
@@ -80,15 +80,15 @@
           <table class="w-full text-sm">
             <thead class="bg-gray-50">
               <tr class="text-left text-gray-500">
-                <th class="px-4 py-3">Client</th>
-                <th class="px-4 py-3">CA 30 derniers j</th>
-                <th class="px-4 py-3">CA 30-60 j</th>
-                <th class="px-4 py-3">Baisse</th>
-                <th class="px-4 py-3">Priorité</th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': risqueSortKey === 'client' }" @click="risqueToggleSort('client')">Client <AppIcon v-if="risqueSortKey === 'client'" :name="risqueSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': risqueSortKey === 'caRecent' }" @click="risqueToggleSort('caRecent')">CA 30 derniers j <AppIcon v-if="risqueSortKey === 'caRecent'" :name="risqueSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': risqueSortKey === 'caPrecedent' }" @click="risqueToggleSort('caPrecedent')">CA 30-60 j <AppIcon v-if="risqueSortKey === 'caPrecedent'" :name="risqueSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': risqueSortKey === 'baisse' }" @click="risqueToggleSort('baisse')">Baisse <AppIcon v-if="risqueSortKey === 'baisse'" :name="risqueSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th class="px-4 py-3"><button type="button" class="th-sort" :class="{ 'is-sorted': risqueSortKey === 'priorite' }" @click="risqueToggleSort('priorite')">Priorité <AppIcon v-if="risqueSortKey === 'priorite'" :name="risqueSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="s in clientsARisque" :key="s.client.id" class="border-b border-gray-100">
+              <tr v-for="s in sortedClientsARisque" :key="s.client.id" class="border-b border-gray-100">
                 <td class="px-4 py-3 font-medium">{{ s.client.nom }}</td>
                 <td class="px-4 py-3">{{ formatMoney(s.caRecent) }} FCFA</td>
                 <td class="px-4 py-3">{{ formatMoney(s.caPrecedent) }} FCFA</td>
@@ -125,9 +125,15 @@
           <div v-if="previsionVentes.previsions?.length" style="margin-top:16px;">
             <h4 style="font-size:13px;font-weight:700;color:var(--texte);margin-bottom:8px;">Prévisions pour les 3 prochains mois</h4>
             <table>
-              <thead><tr><th>Mois</th><th>CA prévu</th><th>Confiance</th></tr></thead>
+              <thead>
+                <tr>
+                  <th><button type="button" class="th-sort" :class="{ 'is-sorted': prevSortKey === 'mois' }" @click="prevToggleSort('mois')">Mois <AppIcon v-if="prevSortKey === 'mois'" :name="prevSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                  <th><button type="button" class="th-sort" :class="{ 'is-sorted': prevSortKey === 'valeur' }" @click="prevToggleSort('valeur')">CA prévu <AppIcon v-if="prevSortKey === 'valeur'" :name="prevSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                  <th><button type="button" class="th-sort" :class="{ 'is-sorted': prevSortKey === 'confiance' }" @click="prevToggleSort('confiance')">Confiance <AppIcon v-if="prevSortKey === 'confiance'" :name="prevSortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                </tr>
+              </thead>
               <tbody>
-                <tr v-for="p in previsionVentes.previsions" :key="p.mois">
+                <tr v-for="p in sortedPrevisions" :key="p.mois">
                   <td>{{ formatMonth(p.mois) }}</td>
                   <td><strong>{{ formatMoney(p.valeur) }} FCFA</strong></td>
                   <td>{{ Math.round(p.confiance * 100) }}%</td>
@@ -144,14 +150,52 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
+import { useTableSort } from '../../composables/useTableSort';
 
 const reappro = ref([]);
 const commandesClients = ref([]);
 const clientsARisque = ref([]);
 const previsionVentes = ref(null);
 const loading = ref(true);
+
+const reapproColumns = {
+  produit: (s) => s?.produit?.nom,
+  stock: (s) => s?.stockDisponible,
+  ventesParJour: (s) => s?.ventesParJour,
+  joursRestants: (s) => s?.joursRestants,
+  qteRecommandee: (s) => s?.qteRecommandee,
+  coutEstime: (s) => s?.coutEstime,
+  priorite: (s) => s?.priorite,
+};
+const { sortKey: reapproSortKey, sortDir: reapproSortDir, toggleSort: reapproToggleSort, sorted: sortedReappro } = useTableSort(reappro, reapproColumns);
+
+const commandesClientsColumns = {
+  client: (s) => s?.client?.nom,
+  derniereCommande: (s) => s?.derniereCommande,
+  joursDepuisDerniere: (s) => s?.joursDepuisDerniere,
+  frequenceHabituelle: (s) => s?.frequenceHabituelle,
+  panierMoyen: (s) => s?.panierMoyen,
+  priorite: (s) => s?.priorite,
+};
+const { sortKey: cmdSortKey, sortDir: cmdSortDir, toggleSort: cmdToggleSort, sorted: sortedCommandesClients } = useTableSort(commandesClients, commandesClientsColumns);
+
+const risqueColumns = {
+  client: (s) => s?.client?.nom,
+  caRecent: (s) => s?.caRecent,
+  caPrecedent: (s) => s?.caPrecedent,
+  baisse: (s) => s?.baisse,
+  priorite: (s) => s?.priorite,
+};
+const { sortKey: risqueSortKey, sortDir: risqueSortDir, toggleSort: risqueToggleSort, sorted: sortedClientsARisque } = useTableSort(clientsARisque, risqueColumns);
+
+const previsionsColumns = {
+  mois: (p) => p?.mois,
+  valeur: (p) => p?.valeur,
+  confiance: (p) => p?.confiance,
+};
+const { sortKey: prevSortKey, sortDir: prevSortDir, toggleSort: prevToggleSort, sorted: sortedPrevisions } = useTableSort(computed(() => previsionVentes.value?.previsions || []), previsionsColumns);
 
 onMounted(async () => {
   loading.value = true;

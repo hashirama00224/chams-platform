@@ -12,9 +12,18 @@
 
     <div class="panel">
       <table>
-        <thead><tr><th>Produit</th><th>Stock actuel</th><th>Ventes/jour</th><th>Jours restants</th><th>Date rupture</th><th>Qté à commander</th></tr></thead>
+        <thead>
+          <tr>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'produit' }" @click="toggleSort('produit')">Produit <AppIcon v-if="sortKey === 'produit'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'stock' }" @click="toggleSort('stock')">Stock actuel <AppIcon v-if="sortKey === 'stock'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'ventesParJour' }" @click="toggleSort('ventesParJour')">Ventes/jour <AppIcon v-if="sortKey === 'ventesParJour'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'joursRestants' }" @click="toggleSort('joursRestants')">Jours restants <AppIcon v-if="sortKey === 'joursRestants'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'dateRupture' }" @click="toggleSort('dateRupture')">Date rupture <AppIcon v-if="sortKey === 'dateRupture'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'qteRecommandee' }" @click="toggleSort('qteRecommandee')">Qté à commander <AppIcon v-if="sortKey === 'qteRecommandee'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+          </tr>
+        </thead>
         <tbody>
-          <tr v-for="l in prevision" :key="l.p.id">
+          <tr v-for="l in sortedPrevision" :key="l.p.id">
             <td>
               <AppIcon
                 :name="l.icon"
@@ -29,7 +38,7 @@
             <td style="text-align:center;">{{ l.dateAffiche }}</td>
             <td style="text-align:center;">{{ l.qteRecommandee > 0 ? l.qteRecommandee : '—' }}</td>
           </tr>
-          <tr v-if="!prevision.length">
+          <tr v-if="!sortedPrevision.length">
             <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucun produit enregistré</td>
           </tr>
         </tbody>
@@ -41,6 +50,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
+import { useTableSort } from '../../composables/useTableSort';
 
 const produits = ref([]);
 const ventesParProduit = ref({});
@@ -77,6 +87,17 @@ const prevision = computed(() => {
     return (ordre[a.urgence] || 5) - (ordre[b.urgence] || 5);
   });
 });
+
+const previsionColumns = {
+  produit: (l) => l?.p?.nom,
+  stock: (l) => l?.p?.stock,
+  ventesParJour: (l) => l?.ventesParJour,
+  joursRestants: (l) => l?.joursRestants,
+  dateRupture: (l) => l?.dateRupture,
+  qteRecommandee: (l) => l?.qteRecommandee,
+  urgence: (l) => l?.urgence,
+};
+const { sortKey, sortDir, toggleSort, sorted: sortedPrevision } = useTableSort(prevision, previsionColumns);
 
 const counts = computed(() => {
   let critique = 0, alerte = 0, warning = 0, ok = 0;

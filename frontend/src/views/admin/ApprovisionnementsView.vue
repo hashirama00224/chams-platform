@@ -100,16 +100,27 @@
       <div class="panel-head"><h3><AppIcon name="receipt" :size="16" /> Commandes fournisseur générées</h3></div>
       <div class="panel-body" style="padding:0;">
         <table>
-          <thead><tr><th>Date</th><th>Fournisseur</th><th class="text-right">Lignes</th><th class="text-right">Total</th><th>Statut</th></tr></thead>
+          <thead>
+            <tr>
+              <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'date' }" @click="toggleSort('date')">Date <AppIcon v-if="sortKey === 'date'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+              <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'fournisseur' }" @click="toggleSort('fournisseur')">Fournisseur <AppIcon v-if="sortKey === 'fournisseur'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+              <th class="text-right">Lignes</th>
+              <th class="text-right"><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'total' }" @click="toggleSort('total')">Total <AppIcon v-if="sortKey === 'total'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+              <th>Statut</th>
+            </tr>
+          </thead>
           <tbody>
-            <tr v-for="commande in commandesGenerees" :key="commande.id">
+            <tr v-for="commande in sortedCommandes" :key="commande.id">
               <td>{{ formatDateCourte(commande.date) }}</td>
               <td>{{ commande.fournisseur?.nom || '—' }}</td>
               <td class="text-right">{{ commande.lignes?.length || 0 }}</td>
               <td class="text-right"><strong>{{ formatMontant(commande.total) }} FCFA</strong></td>
               <td><span class="badge badge-or">À réceptionner</span></td>
             </tr>
-            <tr v-if="!commandesGenerees.length">
+            <tr v-if="loading">
+              <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:18px;">Chargement des commandes…</td>
+            </tr>
+            <tr v-else-if="!sortedCommandes.length">
               <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:18px;">
                 Aucune commande fournisseur générée pour l'instant.
               </td>
@@ -125,6 +136,7 @@
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import { formatMontant, formatDateCourte } from '../../utils/documents';
+import { useTableSort } from '../../composables/useTableSort';
 
 const groupes = ref([]);
 const resume = ref({ nbProduits: 0, nbFournisseurs: 0, coutTotal: 0 });
@@ -133,6 +145,13 @@ const loading = ref(true);
 const saving = ref(false);
 const message = ref('');
 const erreur = ref('');
+
+const commandesColumns = {
+  date: (c) => c?.date,
+  fournisseur: (c) => c?.fournisseur?.nom,
+  total: (c) => c?.total,
+};
+const { sortKey, sortDir, toggleSort, sorted: sortedCommandes } = useTableSort(commandesGenerees, commandesColumns);
 
 const nbSelectionnes = computed(
   () => groupes.value.filter((g) => g.selectionne && g.produits.some((p) => p.selectionne && p.qte > 0)).length,

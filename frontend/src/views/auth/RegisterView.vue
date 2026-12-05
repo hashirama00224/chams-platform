@@ -69,10 +69,12 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
+import { useToast } from '../../composables/useToast';
 import '../../styles/login.css';
 
 const auth = useAuthStore();
 const router = useRouter();
+const { toast } = useToast();
 
 const tenantId = ref('a5ad29c1-70e3-4cd8-b543-fe057b5ce9ec');
 const prenom = ref('');
@@ -97,9 +99,10 @@ async function handleRegister() {
       role: 'CLIENT',
     });
     success.value = 'Inscription réussie ! Redirection...';
+    toast({ type: 'success', message: 'Inscription réussie ! Redirection...' });
     setTimeout(() => router.push('/login'), 2000);
-  } catch {
-    // Erreur dans auth.error
+  } catch (err) {
+    toast({ type: 'danger', message: err?.response?.data?.message || auth.error || 'Erreur lors de l’inscription.' });
   }
 }
 </script>

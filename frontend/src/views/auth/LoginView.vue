@@ -75,9 +75,11 @@
 import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
+import { useToast } from '../../composables/useToast';
 
 const auth = useAuthStore();
 const router = useRouter();
+const { toast } = useToast();
 
 const email = ref('');
 const password = ref('');
@@ -92,9 +94,10 @@ async function handleLogin() {
   try {
     await auth.login(email.value, password.value, tenantId.value);
     // Redirection adaptée au rôle (admin, commercial, livreur, client…)
+    toast({ type: 'success', message: 'Connexion réussie.' });
     router.push(auth.homePath);
-  } catch {
-    // Erreur déjà dans auth.error
+  } catch (err) {
+    toast({ type: 'danger', message: auth.error || err?.response?.data?.message || 'Erreur de connexion.' });
   }
 }
 </script>

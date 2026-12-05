@@ -128,8 +128,9 @@ export class AuthService {
       throw new UnauthorizedException('Compte désactivé');
     }
 
-    // Supprimer l'ancien refresh token (rotation)
-    await this.prisma.refreshToken.delete({ where: { id: stored.id } });
+    // Supprimer l'ancien refresh token (rotation, idempotent : un refresh
+    // concurrent peut l'avoir déjà supprimé)
+    await this.prisma.refreshToken.deleteMany({ where: { id: stored.id } });
 
     const payload = {
       sub: user.id,
@@ -141,12 +142,18 @@ export class AuthService {
     const accessToken = this.jwtService.sign(payload, { expiresIn: '15m' });
     const newRefreshToken = this.jwtService.sign(payload, { expiresIn: '7d' });
 
-    await this.prisma.refreshToken.create({
-      data: {
+    // `upsert` rend la rotation idempotente : deux requêtes de refresh
+    // concurrentes peuvent produire le même jeton signé dans la même seconde.
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const newTokenHash = hashToken(newRefreshToken);
+    await this.prisma.refreshToken.upsert({
+      where: { tokenHash: newTokenHash },
+      update: { expiresAt },
+      create: {
         userId: user.id,
-        tokenHash: hashToken(newRefreshToken),
+        tokenHash: newTokenHash,
         token: newRefreshToken,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        expiresAt,
       },
     });
 

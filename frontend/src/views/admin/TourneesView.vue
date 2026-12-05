@@ -168,6 +168,7 @@ import {
   urlLogoAbsolue,
 } from '../../utils/documents';
 import { useConfirm } from '../../composables/useConfirm';
+import { useTableSort } from '../../composables/useTableSort';
 
 const { confirm } = useConfirm();
 

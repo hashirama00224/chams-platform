@@ -24,8 +24,10 @@ describe('Multi-tenant Isolation (e2e)', () => {
 
     prisma = moduleFixture.get(PrismaService);
 
-    // Utiliser les tenants existants
-    tenant1Id = 'a5ad29c1-70e3-4cd8-b543-fe057b5ce9ec';
+    // Résoudre le tenant de démonstration par slug (portable entre environnements)
+    const tenant = await prisma.tenant.findUnique({ where: { slug: 'chams-demo' } });
+    if (!tenant) throw new Error('Tenant de démonstration introuvable (slug: chams-demo)');
+    tenant1Id = tenant.id;
   });
 
   afterAll(async () => {

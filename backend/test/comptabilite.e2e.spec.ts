@@ -2,11 +2,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
 
 describe('Comptabilité (e2e)', () => {
   let app: INestApplication;
+  let prisma: PrismaService;
   let authToken: string;
-  const tenantId = 'a5ad29c1-70e3-4cd8-b543-fe057b5ce9ec';
+  let tenantId: string;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -14,9 +16,14 @@ describe('Comptabilité (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    prisma = app.get(PrismaService);
     app.setGlobalPrefix('api/v1');
     app.useGlobalPipes(new (require('@nestjs/common').ValidationPipe)({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
+
+    const tenant = await prisma.tenant.findUnique({ where: { slug: 'chams-demo' } });
+    if (!tenant) throw new Error('Tenant de démonstration introuvable (slug: chams-demo)');
+    tenantId = tenant.id;
 
     const loginRes = await request(app.getHttpServer())
       .post('/api/v1/auth/login')

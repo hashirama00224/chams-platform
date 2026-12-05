@@ -181,7 +181,7 @@ Le projet CHAMS ENTREPRISE GROUPS est maintenant une plateforme SaaS complète e
 
 - **Backend NestJS** : 8 modules, 60+ endpoints, auth JWT, RBAC, multi-tenant, PostgreSQL
 - **Frontend Vue.js** : 20+ vues (client + admin), PWA, offline, sync
-- **Applications natives** : Desktop (Tauri) et Android (Capacitor) compilées
+- **Application mobile** : Android (Capacitor) compilée (le desktop Tauri a été abandonné)
 - **Tests** : 35 unitaires + 7 e2e, tous passants
 - **Documentation** : 24 documents (PRD, TRD, guides, rapports, procédures)
 - **CI/CD** : GitHub Actions

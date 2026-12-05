@@ -36,7 +36,7 @@ const routes = [
     component: () => import('../layouts/AdminLayout.vue'),
     meta: { requiresAuth: true, requiresStaff: true },
     children: [
-      { path: '', name: 'admin-dashboard', component: () => import('../views/admin/DashboardView.vue'), meta: { roles: ADMIN } },
+      { path: '', name: 'admin-dashboard', alias: 'dashboard', component: () => import('../views/admin/DashboardView.vue'), meta: { roles: ADMIN } },
       { path: 'clients', name: 'admin-clients', component: () => import('../views/admin/ClientsView.vue'), meta: { roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'CAISSIER'] } },
       { path: 'produits', name: 'admin-produits', component: () => import('../views/admin/ProduitsView.vue'), meta: { roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER'] } },
       { path: 'commandes', name: 'admin-commandes', component: () => import('../views/admin/CommandesView.vue'), meta: { roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR'] } },
@@ -68,6 +68,11 @@ const routes = [
       { path: 'utilisateurs', name: 'admin-utilisateurs', component: () => import('../views/admin/UtilisateursView.vue'), meta: { roles: ADMIN } },
       { path: 'parametres', name: 'admin-parametres', component: () => import('../views/admin/ParametresView.vue'), meta: { roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER', 'PREPARATEUR', 'LIVREUR'] } },
     ],
+  },
+  // Route inconnue : retour à l'accueil (le guard redirige vers /login si besoin)
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/',
   },
 ];
 

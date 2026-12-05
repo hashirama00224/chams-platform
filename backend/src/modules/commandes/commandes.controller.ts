@@ -11,7 +11,7 @@ export class CommandesController {
   constructor(private commandesService: CommandesService) {}
 
   @Get()
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR', 'CLIENT')
   async findAll(
     @Req() req: any,
     @Query('page') page?: string,
@@ -19,12 +19,14 @@ export class CommandesController {
     @Query('statut') statut?: string,
     @Query('clientId') clientId?: string,
   ) {
+    // Un client ne peut lister que ses propres commandes, quel que soit le clientId demandé.
+    const effectiveClientId = req.user.role === 'CLIENT' ? req.user.clientId : clientId;
     return this.commandesService.findAll(
       req.user.tenantId,
       page ? parseInt(page) : 1,
       limit ? parseInt(limit) : 50,
       statut,
-      clientId,
+      effectiveClientId,
     );
   }
 

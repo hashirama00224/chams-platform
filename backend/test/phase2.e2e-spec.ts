@@ -19,7 +19,7 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
   let app: INestApplication;
   let prisma: PrismaService;
   let authToken: string;
-  const tenantId = 'a5ad29c1-70e3-4cd8-b543-fe057b5ce9ec';
+  let tenantId: string;
   let achatId: string | null = null;
   let livraisonId: string | null = null;
   let commandeTestId: string | null = null;
@@ -38,6 +38,10 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
     );
     await app.init();
+
+    const tenant = await prisma.tenant.findUnique({ where: { slug: 'chams-demo' } });
+    if (!tenant) throw new Error('Tenant de démonstration introuvable (slug: chams-demo)');
+    tenantId = tenant.id;
 
     const loginRes = await request(app.getHttpServer())
       .post('/api/v1/auth/login')

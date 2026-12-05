@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [master, main, develop, 'lot-*']
   pull_request:
-    branches: [main, develop]
+    branches: [master, main, develop]
 
 jobs:
   frontend:
@@ -59,3 +59,11 @@ jobs:
       - run: cd backend && npx jest --config ./jest.config.js
         env:
           DATABASE_URL: postgresql://chams:chams@localhost:5432/chams
+          JWT_SECRET: ci-test-secret
+          JWT_REFRESH_SECRET: ci-test-refresh-secret
+      - run: cd backend && npx jest --config ./test/jest-e2e.json --runInBand
+        env:
+          DATABASE_URL: postgresql://chams:chams@localhost:5432/chams
+          JWT_SECRET: ci-test-secret
+          JWT_REFRESH_SECRET: ci-test-refresh-secret
+          NODE_ENV: test

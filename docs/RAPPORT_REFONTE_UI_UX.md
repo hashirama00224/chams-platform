@@ -95,13 +95,14 @@ Vérifications : `npm run build` ✅, `npm test` ✅ 35/35, console navigateur �
   - Espace client — Solde : tri historique commandes (num/date/montant/statut), états chargement/vide ;
   - Approvisionnements : tri commandes fournisseur générées (date/fournisseur/total), états chargement/vide ;
   - PrévisionStock : tri (produit/stock/ventes/jours rupture/qté), tri urgence conservé en défaut ;
-  - Suggestions : tri réappro (produit/stock/ventes/jours/qté/coût/priorité), tri clients à relancer, tri clients à risque, tri prévisions ventes (mois/CA/confiance).
+  - Suggestions : tri réappro (produit/stock/ventes/jours/qté/coût/priorité), tri clients à relancer, tri clients à risque, tri prévisions ventes (mois/CA/confiance) ;
+  - ScoreClients : tri (client/score/statut/CA total/Nb commandes/Dernier achat).
 
 Vérifications : `npm run build` ✅ · `npm test` ✅ 35/35 · console navigateur ✅ sans erreur (routes vérifiées : /admin/finances, /grand-livre, /achats, /comptabilite, /ecritures, /tresorerie, /bilan, /fournisseurs, /livraisons, /tournees, /notifications, /client/dashboard).
 
 ### 3.12 — Fin de phase / suite
 
-Terminée : Phases 1.5 → 3 + Phase 4 (tables livrées : Dashboard, Clients, Commandes, Produits, Alertes, Relances, Finances, Grand Livre, Tresorerie, Bilan, Achats, Comptabilite, Écritures, Fournisseurs, Livraisons, Tournées, Notifications, Approvisionnements, PrévisionStock, Suggestions + tableaux clients Commandes/Dashboard/Solde). Migration en cours sur les tables restantes (Objectif, Prévision, Scores, WhatsApp, Exports) via le même pattern (tri / pagination / export / états).
+Terminée : Phases 1.5 → 3 + Phase 4 (tables livrées : Dashboard, Clients, Commandes, Produits, Alertes, Relances, Finances, Grand Livre, Tresorerie, Bilan, Achats, Comptabilite, Écritures, Fournisseurs, Livraisons, Tournées, Notifications, Approvisionnements, PrévisionStock, Suggestions, ScoreClients + tableaux clients Commandes/Dashboard/Solde). Migration en cours sur les tables restantes (Objectif, Prévision, Scores, WhatsApp, Exports) via le même pattern (tri / pagination / export / états).
 
 ### 3.13 Phase 5 - Toasts / formulaires feedback (terminée)
 

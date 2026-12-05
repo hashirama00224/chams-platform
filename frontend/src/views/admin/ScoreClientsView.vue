@@ -24,9 +24,19 @@
 
     <div class="panel">
       <table>
-        <thead><tr><th>#</th><th>Client</th><th>Type</th><th>Score</th><th>Statut</th><th>CA total</th><th>Nb commandes</th><th>Dernier achat</th></tr></thead>
+        <thead>
+          <tr>
+            <th class="text-center">#</th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'client' }" @click="toggleSort('client')">Client <AppIcon v-if="sortKey === 'client'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'score' }" @click="toggleSort('score')">Score <AppIcon v-if="sortKey === 'score'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'statut' }" @click="toggleSort('statut')">Statut <AppIcon v-if="sortKey === 'statut'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'caTotal' }" @click="toggleSort('caTotal')">CA total <AppIcon v-if="sortKey === 'caTotal'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'nbCmds' }" @click="toggleSort('nbCmds')">Nb commandes <AppIcon v-if="sortKey === 'nbCmds'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'lastPurchase' }" @click="toggleSort('lastPurchase')">Dernier achat <AppIcon v-if="sortKey === 'lastPurchase'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+          </tr>
+        </thead>
         <tbody>
-          <tr v-for="(c, i) in scoredClients" :key="c.id">
+          <tr v-for="(c, i) in sortedClients" :key="c.id">
             <td style="text-align:center;font-weight:700;color:var(--texte-sec);">{{ i + 1 }}</td>
             <td><strong>{{ c.nom }}</strong><br><small style="color:var(--texte-sec);">{{ c.quartier || '' }}</small></td>
             <td><span class="badge badge-bleu">{{ c.type }}</span></td>
@@ -47,7 +57,7 @@
             <td>{{ c.nbCmds }}</td>
             <td>{{ c.lastPurchase ? formatDate(c.lastPurchase) + ' (' + c.joursInactif + 'j)' : '—' }}</td>
           </tr>
-          <tr v-if="!scoredClients.length">
+          <tr v-if="!sortedClients.length">
             <td colspan="8" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucun client</td>
           </tr>
         </tbody>
@@ -59,6 +69,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
+import { useTableSort } from '../../composables/useTableSort';
 
 const clients = ref([]);
 const filtre = ref('');
@@ -82,6 +93,16 @@ const scoredClients = computed(() => {
   if (filtre.value) list = list.filter(c => c.statut === filtre.value);
   return list.sort((a, b) => b.score - a.score);
 });
+
+const scoredColumns = {
+  client: (c) => c?.nom,
+  score: (c) => c?.score,
+  statut: (c) => c?.statut,
+  caTotal: (c) => c?.caTotal,
+  nbCmds: (c) => c?.nbCmds,
+  lastPurchase: (c) => c?.lastPurchase,
+};
+const { sortKey, sortDir, toggleSort, sorted: sortedClients } = useTableSort(scoredClients, scoredColumns);
 
 onMounted(loadScores);
 

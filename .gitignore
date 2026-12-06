@@ -9,6 +9,8 @@ build/
 .env
 .env.local
 .env.*.local
+.env.test
+backend/.env.test
 
 # IDE
 .vscode/
@@ -23,7 +25,7 @@ Thumbs.db
 npm-debug.log*
 
 # Prisma
-prisma/migrations/
+# Les migrations sont versionnées (S0.11).
 
 # Test coverage
 coverage/

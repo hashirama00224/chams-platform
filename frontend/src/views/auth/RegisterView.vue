@@ -5,6 +5,12 @@
     </div>
 
     <div class="login-card" :class="{ 'login-card-visible': mounted }">
+      <!-- Onglets segmentés (navigation uniquement) -->
+      <nav class="auth-tabs" aria-label="Connexion ou inscription">
+        <router-link to="/login" class="auth-tab" :class="{ 'is-active': $route.path === '/login' }">Connexion</router-link>
+        <router-link to="/register" class="auth-tab" :class="{ 'is-active': $route.path === '/register' }">Inscription</router-link>
+      </nav>
+
       <div class="login-header" style="text-align:center;">
         <div class="login-logo-ring" style="margin:0 auto 16px; width:100px; height:100px; padding:4px;">
           <div class="login-logo" style="overflow:hidden;">

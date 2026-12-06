@@ -1,89 +1,105 @@
 /* ============================================================
    CHAMS ENTREPRISE GROUPS — Design tokens
-   Direction artistique : « Indigo Lavender Premium »
-   (référence : sidebar indigo, fond lavande, cartes arrondies)
+   Direction artistique : « Dark Glassmorphism »
+   (référence : fond bleu nuit, halos, cartes de verre dépoli)
    Toute couleur, ombre, rayon ou espacement doit venir d'ici.
    ============================================================ */
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  /* ---------- Marque ---------- */
-  /* Indigo = couleur d'action principale (boutons, liens, actifs). */
-  --c-navy: #4F46E5;
-  --c-navy-800: #4338CA;
-  --c-navy-900: #312E81;
-  --c-blue: #6366F1;
-  --c-blue-600: #4F46E5;
-  --c-blue-700: #4338CA;
-  --c-blue-light: #EEF0FF;
-  --c-orange: #F59E0B;
-  --c-orange-hover: #D97706;
-  --c-orange-light: #FFF7E6;
+  /* ---------- Fond de page (dégradé fixe + halos) ---------- */
+  --c-bg: #0A1033;
+  --c-bg-2: #16206B;
+  --c-bg-3: #2A3AA0;
+  --c-halo-blue: rgba(91, 108, 255, 0.45);
+  --c-halo-violet: rgba(139, 92, 246, 0.35);
+
+  /* ---------- Verre dépoli ---------- */
+  --glass: rgba(255, 255, 255, 0.09);
+  --glass-strong: rgba(255, 255, 255, 0.14);
+  --glass-hover: rgba(255, 255, 255, 0.18);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-border-strong: rgba(255, 255, 255, 0.26);
+  --glass-blur: 22px;
+  --glass-gloss: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+  /* ---------- Marque / accent ---------- */
+  /* Accent = bleu vif de la référence (actions, actifs, graphiques). */
+  --c-navy: #3D5AFE;
+  --c-navy-800: #2F49E0;
+  --c-navy-900: #1E2F9E;
+  --c-blue: #5B7CFF;
+  --c-blue-600: #4C6FFF;
+  --c-blue-700: #3D5AFE;
+  --c-blue-light: rgba(91, 124, 255, 0.16);
+  --c-accent: #3D5AFE;
+  --c-accent-2: #8FA6FF;
+  --c-accent-soft: rgba(91, 124, 255, 0.16);
+  --c-accent-halo: rgba(61, 90, 254, 0.45);
   --c-action: var(--c-navy);
   --c-action-hover: var(--c-navy-800);
 
-  /* Accents lavande (chips, halos, fonds doux) */
-  --c-accent-soft: #EEF0FF;
-  --c-accent-2: #8B8CF7;
-  --c-accent-halo: rgba(99, 102, 241, 0.16);
+  /* Or de marque = accent secondaire (badges, avertissements). */
+  --c-orange: #F9A825;
+  --c-orange-hover: #FFB300;
+  --c-orange-light: rgba(249, 168, 37, 0.16);
 
-  /* Sidebar indigo profond (distinct du CTA) */
-  --c-sidebar: #1B2144;
-  --c-sidebar-2: #232A57;
-  --c-sidebar-3: #2C3468;
-  --c-sidebar-text: #C7CBE8;
-  --c-sidebar-muted: #7F86B4;
-  --c-sidebar-active: #4F46E5;
-  --c-sidebar-active-2: #6366F1;
+  /* ---------- Sidebar (panneau de verre flottant) ---------- */
+  --c-sidebar: rgba(13, 20, 64, 0.74);
+  --c-sidebar-2: rgba(9, 14, 48, 0.66);
+  --c-sidebar-3: rgba(255, 255, 255, 0.12);
+  --c-sidebar-text: rgba(235, 240, 255, 0.82);
+  --c-sidebar-muted: rgba(228, 233, 255, 0.50);
+  --c-sidebar-active: #3D5AFE;
+  --c-sidebar-active-2: #5B7CFF;
 
   /* ---------- Surfaces & texte ---------- */
-  --c-bg: #EEF0F9;
-  --c-surface: #FFFFFF;
-  --c-surface-2: #F7F8FD;
-  --c-surface-3: #EEF0FA;
-  --c-border: #E4E7F2;
-  --c-border-strong: #D5D9EA;
-  --c-text: #1E2340;
-  --c-text-muted: #6B7194;
-  --c-text-soft: #9AA0BD;
+  --c-surface: rgba(255, 255, 255, 0.09);
+  --c-surface-2: rgba(255, 255, 255, 0.06);
+  --c-surface-3: rgba(255, 255, 255, 0.12);
+  --c-border: rgba(255, 255, 255, 0.16);
+  --c-border-strong: rgba(255, 255, 255, 0.24);
+  --c-text: #F3F5FF;
+  --c-text-muted: rgba(228, 233, 255, 0.68);
+  --c-text-soft: rgba(228, 233, 255, 0.45);
   --c-text-inverse: #FFFFFF;
-  --c-heading: #232A57;
+  --c-heading: #FFFFFF;
   --c-on-dark: #FFFFFF;
-  --c-overlay: rgba(23, 25, 60, 0.55);
+  --c-overlay: rgba(6, 10, 45, 0.55);
 
   /* ---------- Fonctionnel ---------- */
-  --c-success: #16A34A;
-  --c-success-hover: #15803D;
-  --c-success-strong: #15803D;
-  --c-success-light: #E9F9F0;
-  --c-warning: #F59E0B;
-  --c-warning-hover: #D97706;
-  --c-warning-strong: #92400E;
-  --c-warning-light: #FEF3E2;
-  --c-danger: #EF4444;
-  --c-danger-hover: #DC2626;
-  --c-danger-strong: #B91C1C;
-  --c-danger-light: #FDECEC;
-  --c-info: #6366F1;
-  --c-info-hover: #4F46E5;
-  --c-info-strong: #4338CA;
-  --c-info-light: #EEF0FF;
+  --c-success: #34D399;
+  --c-success-hover: #6EE7B7;
+  --c-success-strong: #6EE7B7;
+  --c-success-light: rgba(52, 211, 153, 0.16);
+  --c-warning: #FBBF24;
+  --c-warning-hover: #FCD34D;
+  --c-warning-strong: #FCD34D;
+  --c-warning-light: rgba(251, 191, 36, 0.16);
+  --c-danger: #FB7185;
+  --c-danger-hover: #FDA4AF;
+  --c-danger-strong: #FDA4AF;
+  --c-danger-light: rgba(251, 113, 133, 0.16);
+  --c-info: #7DA2FF;
+  --c-info-hover: #A9C0FF;
+  --c-info-strong: #A9C0FF;
+  --c-info-light: rgba(125, 162, 255, 0.16);
 
   /* ---------- Rayons (généreux, style carte) ---------- */
-  --r-sm: 8px;
-  --r-md: 10px;
+  --r-sm: 10px;
+  --r-md: 12px;
   --r-lg: 16px;
-  --r-xl: 20px;
-  --r-2xl: 24px;
+  --r-xl: 22px;
+  --r-2xl: 22px;
   --r-pill: 999px;
 
-  /* ---------- Ombres douces bleutées ---------- */
-  --shadow-xs: 0 1px 2px rgba(30, 35, 64, 0.04);
-  --shadow-sm: 0 4px 16px rgba(30, 35, 64, 0.05);
-  --shadow-md: 0 10px 30px rgba(30, 35, 64, 0.08);
-  --shadow-lg: 0 24px 60px rgba(30, 35, 64, 0.16);
-  --shadow-glow: 0 10px 24px rgba(79, 70, 229, 0.28);
+  /* ---------- Ombres douces et profondes ---------- */
+  --shadow-xs: 0 1px 2px rgba(4, 8, 40, 0.25);
+  --shadow-sm: 0 8px 24px rgba(4, 8, 40, 0.28), var(--glass-gloss);
+  --shadow-md: 0 12px 40px rgba(4, 8, 40, 0.35), var(--glass-gloss);
+  --shadow-lg: 0 24px 70px rgba(4, 8, 40, 0.55), var(--glass-gloss);
+  --shadow-glow: 0 10px 26px rgba(61, 90, 254, 0.45);
 
   /* ---------- Espacements ---------- */
   --sp-1: 4px;
@@ -102,23 +118,23 @@
   --fs-md: 13px;
   --fs-base: 14px;
   --fs-lg: 16px;
-  --fs-xl: 20px;
-  --fs-2xl: 26px;
+  --fs-xl: 22px;
+  --fs-2xl: 29px;
   --lh-tight: 1.25;
   --lh-normal: 1.5;
 
   /* ---------- Contrôles ---------- */
-  --control-h: 42px;
+  --control-h: 44px;
   --control-h-sm: 34px;
-  --ring-color: rgba(99, 102, 241, 0.22);
-  --ring-danger-color: rgba(239, 68, 68, 0.2);
-  --ring: 0 0 0 3px var(--ring-color);
-  --ring-danger: 0 0 0 3px var(--ring-danger-color);
+  --ring-color: rgba(61, 90, 254, 0.25);
+  --ring-danger-color: rgba(251, 113, 133, 0.25);
+  --ring: 0 0 0 4px var(--ring-color);
+  --ring-danger: 0 0 0 4px var(--ring-danger-color);
 
   /* ---------- Layout ---------- */
   --sidebar-w: 250px;
   --sidebar-w-collapsed: 76px;
-  --topbar-h: 68px;
+  --topbar-h: 64px;
 
   /* ---------- Couches ---------- */
   --z-sidebar: 40;
@@ -128,101 +144,72 @@
   --z-toast: 120;
 
   /* ---------- Transitions ---------- */
-  --t-fast: 120ms ease;
-  --t-base: 180ms ease;
+  --t-fast: 150ms ease;
+  --t-base: 220ms ease;
 
   /* ============================================================
-     Alias rétrocompatibles — utilisés par les 38 vues existantes.
+     Alias rétrocompatibles — utilisés par les vues existantes.
      Ils pointent vers les tokens ci-dessus : aucun HEX dispersé.
      ============================================================ */
-  --bleu: var(--c-blue);
+  --bleu: #4C6FFF;
   --bleu-fonce: var(--c-heading);
-  --bleu-clair: var(--c-blue-light);
-  --bleu-hover: var(--c-blue-600);
-  --or: var(--c-orange);
-  --or-clair: var(--c-orange-light);
-  --vert: var(--c-success);
-  --vert-clair: var(--c-success-light);
-  --rouge: var(--c-danger);
-  --rouge-clair: var(--c-danger-light);
-  --orange: var(--c-orange);
-  --orange-clair: var(--c-orange-light);
-  --gris-bg: var(--c-bg);
-  --gris-clair: var(--c-surface-3);
-  --gris-bord: var(--c-border);
-  --texte: var(--c-text);
-  --texte-sec: var(--c-text-muted);
-  --blanc: var(--c-surface);
+  --bleu-clair: rgba(91, 124, 255, 0.16);
+  --bleu-hover: #6B86FF;
+  --or: #F9A825;
+  --or-clair: rgba(249, 168, 37, 0.16);
+  --vert: #34D399;
+  --vert-clair: rgba(52, 211, 153, 0.16);
+  --rouge: #FB7185;
+  --rouge-clair: rgba(251, 113, 133, 0.16);
+  --orange: #FBBF24;
+  --orange-clair: rgba(251, 191, 36, 0.16);
+  --gris-bg: rgba(255, 255, 255, 0.06);
+  --gris-clair: rgba(255, 255, 255, 0.10);
+  --gris-bord: rgba(255, 255, 255, 0.18);
+  --texte: #F3F5FF;
+  --texte-sec: rgba(228, 233, 255, 0.68);
+  --blanc: #FFFFFF;
+
+  /* Tokens sémantiques additionnels (nouvelles classes / finitions). */
+  --accent: var(--c-accent);
+  --accent-2: var(--c-accent-2);
+  --txt: var(--c-text);
+  --txt-2: var(--c-text-muted);
+  --txt-3: var(--c-text-soft);
+  --gold: var(--c-orange);
+  --success-bg: var(--c-success-light);
+  --danger-bg: var(--c-danger-light);
+  --warning-bg: var(--c-warning-light);
+  --info-bg: var(--c-info-light);
 }
 
 /* ============================================================
-   Mode sombre — conservé et re-tokenisé
+   Variante « nuit profonde » — le bouton de thème existant
+   reste fonctionnel : il accentue simplement les contrastes.
    ============================================================ */
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --c-navy: #818CF8;
-  --c-navy-800: #6366F1;
-  --c-navy-900: #1A1F3D;
-  --c-blue: #818CF8;
-  --c-blue-600: #A5B4FC;
-  --c-blue-700: #C7D2FE;
-  --c-blue-light: #262B52;
-  --c-orange: #FBBF24;
-  --c-orange-hover: #FCD34D;
-  --c-orange-light: #3A2E15;
-  --c-action: var(--c-blue);
-  --c-action-hover: var(--c-blue-600);
+  --c-bg: #060A24;
+  --c-bg-2: #0D1452;
+  --c-bg-3: #1B2678;
+  --c-halo-blue: rgba(91, 108, 255, 0.38);
+  --c-halo-violet: rgba(139, 92, 246, 0.30);
 
-  --c-accent-soft: #262B52;
-  --c-accent-2: #A5B4FC;
-  --c-accent-halo: rgba(129, 140, 248, 0.24);
+  --glass: rgba(255, 255, 255, 0.08);
+  --glass-strong: rgba(255, 255, 255, 0.13);
+  --glass-hover: rgba(255, 255, 255, 0.17);
 
-  --c-sidebar: #12162E;
-  --c-sidebar-2: #181D3B;
-  --c-sidebar-3: #20264A;
-  --c-sidebar-text: #C7CBE8;
-  --c-sidebar-muted: #7F86B4;
-  --c-sidebar-active: #4F46E5;
-  --c-sidebar-active-2: #6366F1;
+  --c-sidebar: rgba(7, 11, 38, 0.78);
+  --c-sidebar-2: rgba(5, 8, 28, 0.72);
 
-  --c-bg: #0D1024;
-  --c-surface: #151935;
-  --c-surface-2: #1A1F3D;
-  --c-surface-3: #20264A;
-  --c-border: #262C4F;
-  --c-border-strong: #333B66;
-  --c-text: #E8EAF6;
-  --c-text-muted: #A2A8C8;
-  --c-text-soft: #7F86A8;
-  --c-text-inverse: #0D1024;
-  --c-heading: #F0F1FA;
+  --c-surface: rgba(255, 255, 255, 0.08);
+  --c-surface-2: rgba(255, 255, 255, 0.05);
+  --c-surface-3: rgba(255, 255, 255, 0.11);
 
-  --c-success: #34D399;
-  --c-success-hover: #6EE7B7;
-  --c-success-strong: #A7F3D0;
-  --c-success-light: #11362A;
-  --c-warning: #FBBF24;
-  --c-warning-hover: #FCD34D;
-  --c-warning-strong: #FDE68A;
-  --c-warning-light: #3A2E15;
-  --c-danger: #F87171;
-  --c-danger-hover: #FCA5A5;
-  --c-danger-strong: #FECACA;
-  --c-danger-light: #3A1F23;
-  --c-info: #818CF8;
-  --c-info-hover: #A5B4FC;
-  --c-info-strong: #C7D2FE;
-  --c-info-light: #262B52;
+  --c-overlay: rgba(3, 5, 22, 0.68);
 
-  --c-overlay: rgba(3, 5, 18, 0.68);
-
-  --ring-color: rgba(129, 140, 248, 0.32);
-  --ring-danger-color: rgba(248, 113, 113, 0.3);
-
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.42);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
-  --shadow-glow: 0 10px 24px rgba(99, 102, 241, 0.35);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.38), var(--glass-gloss);
+  --shadow-md: 0 12px 40px rgba(0, 0, 0, 0.48), var(--glass-gloss);
+  --shadow-lg: 0 24px 70px rgba(0, 0, 0, 0.62), var(--glass-gloss);
 }

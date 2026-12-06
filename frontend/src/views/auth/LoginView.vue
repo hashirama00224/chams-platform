@@ -7,6 +7,12 @@
 
     <!-- Carte de connexion -->
     <div class="login-card" :class="{ 'login-card-visible': mounted }">
+      <!-- Onglets segmentés (navigation uniquement) -->
+      <nav class="auth-tabs" aria-label="Connexion ou inscription">
+        <router-link to="/login" class="auth-tab" :class="{ 'is-active': $route.path === '/login' }">Connexion</router-link>
+        <router-link to="/register" class="auth-tab" :class="{ 'is-active': $route.path === '/register' }">Inscription</router-link>
+      </nav>
+
       <!-- Header -->
       <div class="login-header" style="text-align:center;">
         <div class="login-logo-ring" style="margin:0 auto 16px;">
@@ -107,7 +113,7 @@ async function handleLogin() {
 
 /* Carte compacte ; le reste vient de styles/login.css */
 .login-card {
-  max-width: 380px;
+  max-width: 440px;
   padding: 0;
 }
 </style>

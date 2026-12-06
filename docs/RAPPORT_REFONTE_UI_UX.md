@@ -177,3 +177,18 @@ Synthèse : 50 fichiers modifiés, 9 fichiers ajoutés (hors documentation), don
 - Connexion / inscription (`styles/login.css`) : fond indigo avec halos lavande, carte 24 px, bouton dégradé indigo, focus et contrastes conservés.
 - Cartes, KPI, panneaux, badges et boutons re-tokenisés ; aucun HEX ajouté dans les vues.
 - Mode sombre, responsive et accessibilité revérifiés ; `npm run build` et `npm test` (35/35) OK.
+
+### 3.17 Phase 9 — Direction visuelle « Dark Glassmorphism »
+
+- Nouvelle direction : fond bleu nuit fixe (`#0A1033 → #16206B → #2A3AA0`) avec deux halos radiaux (bleu en haut à droite, violet en bas à gauche).
+- Surfaces en verre dépoli : `rgba(255,255,255,.09)` / `.14`, bordure blanche `rgba(255,255,255,.16)`, flou 22 px, reflet interne, ombre profonde. Rayons 22 px (panneaux, modales), 16 px (cartes), 12 px (champs, boutons), 10 px (menu).
+- Sidebar et topbar transformées en panneaux de verre flottants et arrondis ; item actif en pilule dégradé accent avec halo.
+- Accent principal `#3D5AFE → #5B7CFF`, or de marque `#F9A825` conservé en accent secondaire, succès `#34D399`, erreur `#FB7185`, avertissement `#FBBF24`, info `#7DA2FF`.
+- Texte principal `#F3F5FF`, secondaire `rgba(228,233,255,.68)`, tertiaire `rgba(228,233,255,.45)`.
+- Remappage complet des alias historiques (`--bleu`, `--bleu-fonce`, `--gris-bg`, `--texte`…) vers les nouveaux tokens : aucun HEX ajouté dans les vues.
+- Formulaires, tableaux, badges, boutons, alertes, modales, toasts, pagination et scrollbars re-stylés ; `color-scheme: dark` et options de `select` lisibles.
+- Zones « papier » (`BonsLivraison`, `Proformas`, `Proposition`, `Tournees`) isolées par la classe `paper-doc` : fond blanc, texte `#263238`, pastels d'origine conservés. Les impressions `window.open` ne sont pas modifiées.
+- Surcharges ciblées pour les styles en ligne clairs (pistes de progression, encarts d'information, champs en lecture seule), avec réaffirmation des couleurs dans les zones papier.
+- Connexion / inscription : fond marin + halos flottants (26 s / 32 s), carte de verre 24 px (max 440 px), onglets segmentés Connexion | Inscription (liens uniquement, sans logique supplémentaire), champs 46 px, bouton 48 px.
+- Accessibilité : focus visible, `prefers-reduced-motion`, repli sans `backdrop-filter`, contrastes vérifiés. `npm run build` et `npm test` (35/35) OK, 0 erreur console sur les 30 routes admin et les routes client.
+- Aucune ligne de JavaScript métier, aucun calcul, aucune API, aucune permission modifiés.

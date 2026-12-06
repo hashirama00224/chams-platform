@@ -111,7 +111,7 @@
     <div v-if="client" class="panel">
       <div class="panel-head"><h3><AppIcon name="receipt" :size="16" /> Aperçu du document</h3></div>
       <div class="panel-body" style="background:var(--gris-bg);">
-        <div ref="zoneDocument" style="padding:28px;font-family:'Segoe UI',Arial,sans-serif;max-width:720px;margin:0 auto;background:white;color:#263238;border-radius:8px;">
+        <div ref="zoneDocument" class="paper-doc" style="padding:28px;font-family:'Segoe UI',Arial,sans-serif;max-width:720px;margin:0 auto;background:white;color:#263238;border-radius:8px;">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;padding-bottom:14px;border-bottom:3px solid #0D47A1;">
             <div style="display:flex;align-items:center;gap:12px;">
               <img :src="logo" alt="Logo" style="width:60px;height:60px;object-fit:contain;">

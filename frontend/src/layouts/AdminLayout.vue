@@ -65,6 +65,15 @@
           <AppIcon :name="sidebarCollapsed ? 'chevron-right' : 'chevron-left'" :size="18" />
         </button>
         <h2>{{ pageTitle }}</h2>
+        <form class="topbar-search" role="search" @submit.prevent="submitSearch">
+          <AppIcon name="search" :size="16" />
+          <input
+            v-model="searchQuery"
+            type="search"
+            placeholder="Rechercher un client, un produit, une commande..."
+            aria-label="Recherche globale"
+          />
+        </form>
         <div class="topbar-right">
           <span class="topbar-date">{{ currentDate }}</span>
 
@@ -310,6 +319,15 @@ const currentDate = new Date().toLocaleDateString('fr-FR', {
   month: 'long',
   day: 'numeric',
 });
+
+// Recherche globale depuis la topbar
+const searchQuery = ref('');
+
+function submitSearch() {
+  const q = searchQuery.value.trim();
+  if (!q) return;
+  router.push({ path: '/admin/recherche', query: { q } });
+}
 
 // Thème sombre/clair
 const isDark = ref(localStorage.getItem('theme') === 'dark');

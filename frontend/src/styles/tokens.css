@@ -1,6 +1,7 @@
 /* ============================================================
    CHAMS ENTREPRISE GROUPS — Design tokens
-   Direction artistique : « Corporate Premium Blue »
+   Direction artistique : « Indigo Lavender Premium »
+   (référence : sidebar indigo, fond lavande, cartes arrondies)
    Toute couleur, ombre, rayon ou espacement doit venir d'ici.
    ============================================================ */
 
@@ -8,66 +9,81 @@
   color-scheme: light;
 
   /* ---------- Marque ---------- */
-  --c-navy: #123B70;
-  --c-navy-800: #0E2F5A;
-  --c-navy-900: #0A2444;
-  --c-blue: #1D5FA7;
-  --c-blue-600: #17518F;
-  --c-blue-700: #12406F;
-  --c-blue-light: #EAF2FC;
-  --c-orange: #F28C18;
-  --c-orange-hover: #DC7710;
-  --c-orange-light: #FFF4E6;
-  /* Couleur d'action principale : alignée sur le bleu du menu.
-     L'orange reste réservé aux accents (indicateur actif, marque). */
+  /* Indigo = couleur d'action principale (boutons, liens, actifs). */
+  --c-navy: #4F46E5;
+  --c-navy-800: #4338CA;
+  --c-navy-900: #312E81;
+  --c-blue: #6366F1;
+  --c-blue-600: #4F46E5;
+  --c-blue-700: #4338CA;
+  --c-blue-light: #EEF0FF;
+  --c-orange: #F59E0B;
+  --c-orange-hover: #D97706;
+  --c-orange-light: #FFF7E6;
   --c-action: var(--c-navy);
   --c-action-hover: var(--c-navy-800);
 
+  /* Accents lavande (chips, halos, fonds doux) */
+  --c-accent-soft: #EEF0FF;
+  --c-accent-2: #8B8CF7;
+  --c-accent-halo: rgba(99, 102, 241, 0.16);
+
+  /* Sidebar indigo profond (distinct du CTA) */
+  --c-sidebar: #1B2144;
+  --c-sidebar-2: #232A57;
+  --c-sidebar-3: #2C3468;
+  --c-sidebar-text: #C7CBE8;
+  --c-sidebar-muted: #7F86B4;
+  --c-sidebar-active: #4F46E5;
+  --c-sidebar-active-2: #6366F1;
+
   /* ---------- Surfaces & texte ---------- */
-  --c-bg: #F3F6FA;
+  --c-bg: #EEF0F9;
   --c-surface: #FFFFFF;
-  --c-surface-2: #F8FAFD;
-  --c-surface-3: #EEF3F9;
-  --c-border: #D6DEE8;
-  --c-border-strong: #CBD5E1;
-  --c-text: #1F2937;
-  --c-text-muted: #64748B;
-  --c-text-soft: #94A3B8;
+  --c-surface-2: #F7F8FD;
+  --c-surface-3: #EEF0FA;
+  --c-border: #E4E7F2;
+  --c-border-strong: #D5D9EA;
+  --c-text: #1E2340;
+  --c-text-muted: #6B7194;
+  --c-text-soft: #9AA0BD;
   --c-text-inverse: #FFFFFF;
-  --c-heading: #123B70;
-  /* Texte posé sur un fond marine, quel que soit le thème */
+  --c-heading: #232A57;
   --c-on-dark: #FFFFFF;
+  --c-overlay: rgba(23, 25, 60, 0.55);
 
   /* ---------- Fonctionnel ---------- */
-  --c-success: #16A36A;
-  --c-success-hover: #128A59;
-  --c-success-strong: #0E7A4E;
-  --c-success-light: #E7F6EF;
-  --c-warning: #E9A23B;
-  --c-warning-hover: #D18C28;
-  --c-warning-strong: #8A5A0B;
-  --c-warning-light: #FDF3E3;
-  --c-danger: #DC4545;
-  --c-danger-hover: #C23838;
-  --c-danger-strong: #C23838;
+  --c-success: #16A34A;
+  --c-success-hover: #15803D;
+  --c-success-strong: #15803D;
+  --c-success-light: #E9F9F0;
+  --c-warning: #F59E0B;
+  --c-warning-hover: #D97706;
+  --c-warning-strong: #92400E;
+  --c-warning-light: #FEF3E2;
+  --c-danger: #EF4444;
+  --c-danger-hover: #DC2626;
+  --c-danger-strong: #B91C1C;
   --c-danger-light: #FDECEC;
-  --c-info: #1D5FA7;
-  --c-info-hover: #17518F;
-  --c-info-strong: #17518F;
-  --c-info-light: #EAF2FC;
+  --c-info: #6366F1;
+  --c-info-hover: #4F46E5;
+  --c-info-strong: #4338CA;
+  --c-info-light: #EEF0FF;
 
-  /* ---------- Rayons ---------- */
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 10px;
-  --r-xl: 12px;
+  /* ---------- Rayons (généreux, style carte) ---------- */
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-2xl: 24px;
   --r-pill: 999px;
 
-  /* ---------- Ombres ---------- */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.18);
+  /* ---------- Ombres douces bleutées ---------- */
+  --shadow-xs: 0 1px 2px rgba(30, 35, 64, 0.04);
+  --shadow-sm: 0 4px 16px rgba(30, 35, 64, 0.05);
+  --shadow-md: 0 10px 30px rgba(30, 35, 64, 0.08);
+  --shadow-lg: 0 24px 60px rgba(30, 35, 64, 0.16);
+  --shadow-glow: 0 10px 24px rgba(79, 70, 229, 0.28);
 
   /* ---------- Espacements ---------- */
   --sp-1: 4px;
@@ -80,7 +96,7 @@
   --sp-8: 40px;
 
   /* ---------- Typographie ---------- */
-  --font-sans: 'Segoe UI', 'Inter', system-ui, -apple-system, Arial, sans-serif;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-md: 13px;
@@ -94,15 +110,15 @@
   /* ---------- Contrôles ---------- */
   --control-h: 42px;
   --control-h-sm: 34px;
-  --ring-color: rgba(29, 95, 167, 0.18);
-  --ring-danger-color: rgba(220, 69, 69, 0.18);
+  --ring-color: rgba(99, 102, 241, 0.22);
+  --ring-danger-color: rgba(239, 68, 68, 0.2);
   --ring: 0 0 0 3px var(--ring-color);
   --ring-danger: 0 0 0 3px var(--ring-danger-color);
 
   /* ---------- Layout ---------- */
   --sidebar-w: 250px;
-  --sidebar-w-collapsed: 72px;
-  --topbar-h: 64px;
+  --sidebar-w-collapsed: 76px;
+  --topbar-h: 68px;
 
   /* ---------- Couches ---------- */
   --z-sidebar: 40;
@@ -145,53 +161,68 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --c-navy: #0B2545;
-  --c-navy-800: #091D38;
-  --c-navy-900: #071628;
-  --c-blue: #4C93E0;
-  --c-blue-600: #3C81CC;
-  --c-blue-700: #2F6DAF;
-  --c-blue-light: #1B2E4B;
-  --c-orange: #F6A040;
-  --c-orange-hover: #FFB45C;
-  --c-orange-light: #3A2A15;
+  --c-navy: #818CF8;
+  --c-navy-800: #6366F1;
+  --c-navy-900: #1A1F3D;
+  --c-blue: #818CF8;
+  --c-blue-600: #A5B4FC;
+  --c-blue-700: #C7D2FE;
+  --c-blue-light: #262B52;
+  --c-orange: #FBBF24;
+  --c-orange-hover: #FCD34D;
+  --c-orange-light: #3A2E15;
   --c-action: var(--c-blue);
   --c-action-hover: var(--c-blue-600);
 
-  --c-bg: #0F172A;
-  --c-surface: #16233A;
-  --c-surface-2: #1B2A44;
-  --c-surface-3: #22304A;
-  --c-border: #2A3B55;
-  --c-border-strong: #38506F;
-  --c-text: #E6EDF7;
-  --c-text-muted: #9FB0C7;
-  --c-text-soft: #7A8DA8;
-  --c-text-inverse: #0B1220;
-  --c-heading: #E6EDF7;
+  --c-accent-soft: #262B52;
+  --c-accent-2: #A5B4FC;
+  --c-accent-halo: rgba(129, 140, 248, 0.24);
 
-  --c-success: #3CC98A;
-  --c-success-hover: #55D89D;
-  --c-success-strong: #7FE3B4;
-  --c-success-light: #12352A;
-  --c-warning: #F0B45E;
-  --c-warning-hover: #FFC776;
-  --c-warning-strong: #FFD08A;
-  --c-warning-light: #3A2A15;
-  --c-danger: #F07373;
-  --c-danger-hover: #FF8A8A;
-  --c-danger-strong: #FF9B9B;
+  --c-sidebar: #12162E;
+  --c-sidebar-2: #181D3B;
+  --c-sidebar-3: #20264A;
+  --c-sidebar-text: #C7CBE8;
+  --c-sidebar-muted: #7F86B4;
+  --c-sidebar-active: #4F46E5;
+  --c-sidebar-active-2: #6366F1;
+
+  --c-bg: #0D1024;
+  --c-surface: #151935;
+  --c-surface-2: #1A1F3D;
+  --c-surface-3: #20264A;
+  --c-border: #262C4F;
+  --c-border-strong: #333B66;
+  --c-text: #E8EAF6;
+  --c-text-muted: #A2A8C8;
+  --c-text-soft: #7F86A8;
+  --c-text-inverse: #0D1024;
+  --c-heading: #F0F1FA;
+
+  --c-success: #34D399;
+  --c-success-hover: #6EE7B7;
+  --c-success-strong: #A7F3D0;
+  --c-success-light: #11362A;
+  --c-warning: #FBBF24;
+  --c-warning-hover: #FCD34D;
+  --c-warning-strong: #FDE68A;
+  --c-warning-light: #3A2E15;
+  --c-danger: #F87171;
+  --c-danger-hover: #FCA5A5;
+  --c-danger-strong: #FECACA;
   --c-danger-light: #3A1F23;
-  --c-info: #4C93E0;
-  --c-info-hover: #6AA9EC;
-  --c-info-strong: #8FC3F5;
-  --c-info-light: #1B2E4B;
+  --c-info: #818CF8;
+  --c-info-hover: #A5B4FC;
+  --c-info-strong: #C7D2FE;
+  --c-info-light: #262B52;
 
-  --ring-color: rgba(88, 166, 255, 0.3);
-  --ring-danger-color: rgba(240, 115, 115, 0.3);
+  --c-overlay: rgba(3, 5, 18, 0.68);
+
+  --ring-color: rgba(129, 140, 248, 0.32);
+  --ring-danger-color: rgba(248, 113, 113, 0.3);
 
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --shadow-glow: 0 10px 24px rgba(99, 102, 241, 0.35);
 }

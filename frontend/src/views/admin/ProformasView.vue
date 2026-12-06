@@ -3,7 +3,7 @@
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
         <input class="search-bar" placeholder="Rechercher une proforma..." v-model="recherche">
-        <select v-model="filtreStatut" class="search-bar" style="min-width:160px;">
+        <select v-model="filtreStatut" aria-label="Filtrer par statut" class="search-bar" style="min-width:160px;">
           <option value="">Tous les statuts</option>
           <option value="EN_ATTENTE">En attente</option>
           <option value="ACCEPTEE">Acceptée</option>

@@ -8,7 +8,7 @@
 
     <!-- Filtres -->
     <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
-      <select v-model="filtreJournal" @change="loadEcritures" style="padding:8px 12px;border:1.5px solid var(--gris-bord);border-radius:7px;font-size:13px;">
+      <select v-model="filtreJournal" @change="loadEcritures" aria-label="Filtrer par journal" style="padding:8px 12px;border:1.5px solid var(--gris-bord);border-radius:7px;font-size:13px;">
         <option value="">Tous les journaux</option>
         <option value="VTE">VTE - Ventes</option>
         <option value="ACH">ACH - Achats</option>

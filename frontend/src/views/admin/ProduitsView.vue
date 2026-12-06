@@ -85,6 +85,42 @@
         </div>
       </div>
     </div>
+
+    <!-- Modale d'ajustement de stock (remplace le prompt natif) -->
+    <div v-if="stockModal.show" class="modal-overlay">
+      <div class="modal" role="dialog" aria-modal="true" style="max-width:420px;">
+        <div class="modal-head">
+          <h3>
+            <AppIcon :name="stockModal.delta > 0 ? 'plus-circle' : 'minus-circle'" :size="18" />
+            {{ stockModal.delta > 0 ? 'Ajouter du stock' : 'Retirer du stock' }}
+          </h3>
+          <button class="close-btn" @click="closeStockModal()" aria-label="Fermer">✕</button>
+        </div>
+        <div class="modal-body">
+          <p style="margin:0 0 12px;font-size:13px;color:var(--c-text-muted);">
+            Produit : <strong>{{ stockModal.produit?.nom }}</strong><br>
+            Stock actuel : <strong>{{ stockModal.produit?.stock }}</strong>
+          </p>
+          <div class="form-group">
+            <label for="stock-ajust-qte">Quantité à {{ stockModal.delta > 0 ? 'ajouter' : 'retirer' }} *</label>
+            <input
+              id="stock-ajust-qte"
+              type="number"
+              min="1"
+              v-model.number="stockModal.qte"
+              @keyup.enter="confirmerAjustementStock"
+              autoFocus
+            />
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" @click="closeStockModal()">Annuler</button>
+          <button class="btn btn-nouveau" @click="confirmerAjustementStock" :disabled="!stockModal.qte || stockModal.qte < 1">
+            <AppIcon name="check" :size="15" /> Valider
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -106,6 +142,36 @@ const showForm = ref(false);
 const editing = ref(null);
 const search = ref('');
 const form = ref({ nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '' });
+const stockModal = ref({ show: false, produit: null, delta: 1, qte: 1 });
+
+function openStockModal(p, delta) {
+  stockModal.value = { show: true, produit: p, delta, qte: 1 };
+}
+
+function closeStockModal() {
+  stockModal.value = { show: false, produit: null, delta: 1, qte: 1 };
+}
+
+async function confirmerAjustementStock() {
+  const { produit, delta, qte } = stockModal.value;
+  if (!produit || !qte || qte < 1) return;
+  try {
+    await api.post(`/produits/${produit.id}/stock`, {
+      quantite: delta > 0 ? qte : -qte,
+      type: delta > 0 ? 'ENTREE' : 'SORTIE',
+      motif: 'Ajustement manuel',
+    });
+    toast({
+      type: 'success',
+      message: `Stock mis à jour pour ${produit.nom} (${delta > 0 ? '+' : '-'}${qte})`,
+    });
+    closeStockModal();
+    loadProduits();
+  } catch (err) {
+    console.error(err);
+    toast({ type: 'danger', message: err.response?.data?.message || 'Erreur lors de la mise à jour' });
+  }
+}
 
 const filteredProduits = computed(() => {
   if (!search.value) return produits.value;
@@ -206,13 +272,7 @@ async function deleteProduit(id) {
 }
 
 async function updateStock(p, delta) {
-  const qte = parseInt(prompt(delta > 0 ? 'Quantité à ajouter ?' : 'Quantité à retirer ?', '1') || '0');
-  if (qte > 0) {
-    try {
-      await api.post(`/produits/${p.id}/stock`, { quantite: delta > 0 ? qte : -qte, type: delta > 0 ? 'ENTREE' : 'SORTIE', motif: 'Ajustement manuel' });
-      loadProduits();
-    } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
-  }
+  openStockModal(p, delta);
 }
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }

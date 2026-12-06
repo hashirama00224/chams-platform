@@ -2,7 +2,7 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <select v-model="moisSelectionne" @change="chargerRapport" class="search-bar" style="min-width:190px;">
+        <select v-model="moisSelectionne" @change="chargerRapport" aria-label="Choisir le mois du rapport" class="search-bar" style="min-width:190px;">
           <option v-for="m in moisDisponibles" :key="m.valeur" :value="m.valeur">{{ m.libelle }}</option>
         </select>
         <button class="btn btn-ghost" @click="chargerRapport" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>

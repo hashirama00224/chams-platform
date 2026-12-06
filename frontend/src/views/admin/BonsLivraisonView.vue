@@ -1,7 +1,7 @@
 <template>
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
-      <select v-model="commandeSelectionnee" @change="chargerBon" class="search-bar" style="min-width:320px;">
+      <select v-model="commandeSelectionnee" @change="chargerBon" aria-label="Sélectionner une commande" class="search-bar" style="min-width:320px;">
         <option value="">— Sélectionner une commande —</option>
         <option v-for="c in commandes" :key="c.id" :value="c.id">
           {{ c.num }} · {{ c.clientNom }} · {{ formatMontant(c.total) }} FCFA ({{ libelleStatut(c.statut) }})

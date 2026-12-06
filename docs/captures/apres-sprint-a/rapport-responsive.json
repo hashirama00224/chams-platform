@@ -1,0 +1,1462 @@
+{
+  "mobile": {
+    "admin": [
+      {
+        "path": "/admin",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item.active",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 703,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/clients",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 711,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/commandes",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 279,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/produits",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 13249,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/finances",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 467,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/utilisateurs",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 514,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/parametres",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 696,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      }
+    ],
+    "client": [
+      {
+        "path": "/dashboard",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -165,
+            "right": -85,
+            "w": 80
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item.active",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 229,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/commandes",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -165,
+            "right": -85,
+            "w": 80
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 74,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/commandes/nouvelle",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -165,
+            "right": -85,
+            "w": 80
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 9932,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/solde",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -165,
+            "right": -85,
+            "w": 80
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 142,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/profil",
+        "innerWidth": 390,
+        "scrollWidth": 390,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -165,
+            "right": -85,
+            "w": 80
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 104,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      }
+    ],
+    "roles": {
+      "admin": "ADMIN",
+      "client": "CLIENT"
+    }
+  },
+  "tablette": {
+    "admin": [
+      {
+        "path": "/admin",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item.active",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 703,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/clients",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 711,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/commandes",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 279,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/produits",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 13249,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/finances",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 467,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/utilisateurs",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 514,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/admin/parametres",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -196,
+            "right": -54,
+            "w": 142
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 696,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      }
+    ],
+    "client": [
+      {
+        "path": "/dashboard",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -165,
+            "right": -85,
+            "w": 80
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item.active",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 229,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/commandes",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -165,
+            "right": -85,
+            "w": 80
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 74,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/commandes/nouvelle",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -165,
+            "right": -85,
+            "w": 80
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 9932,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/solde",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -165,
+            "right": -85,
+            "w": 80
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 142,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      },
+      {
+        "path": "/profil",
+        "innerWidth": 768,
+        "scrollWidth": 768,
+        "overflowX": false,
+        "offenders": [
+          {
+            "el": "div.sidebar-brand",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "h1",
+            "left": -208,
+            "right": -42,
+            "w": 166
+          },
+          {
+            "el": "p",
+            "left": -165,
+            "right": -85,
+            "w": 80
+          },
+          {
+            "el": "div.brand-accent",
+            "left": -155,
+            "right": -95,
+            "w": 60
+          },
+          {
+            "el": "nav",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "div.nav-section",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "button.nav-item",
+            "left": -250,
+            "right": 0,
+            "w": 250
+          },
+          {
+            "el": "span.icon",
+            "left": -234,
+            "right": -214,
+            "w": 20
+          }
+        ],
+        "contentLen": 104,
+        "sidebar": null,
+        "burgerVisible": true,
+        "consoleErrors": []
+      }
+    ],
+    "roles": {
+      "admin": "ADMIN",
+      "client": "CLIENT"
+    }
+  }
+}

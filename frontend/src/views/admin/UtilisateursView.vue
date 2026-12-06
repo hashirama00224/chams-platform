@@ -3,7 +3,7 @@
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
         <input class="search-bar" placeholder="Rechercher un utilisateur..." v-model="recherche">
-        <select v-model="filtreRole" class="search-bar" style="min-width:170px;">
+        <select v-model="filtreRole" aria-label="Filtrer par rôle" class="search-bar" style="min-width:170px;">
           <option value="">Tous les rôles</option>
           <option v-for="r in roles" :key="r.valeur" :value="r.valeur">{{ r.libelle }}</option>
         </select>

@@ -12,7 +12,7 @@
     </div>
 
     <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
-      <select v-model="filtre" @change="loadScores" style="padding:6px 10px;border:1.5px solid var(--gris-bord);border-radius:7px;font-size:12px;">
+      <select v-model="filtre" @change="loadScores" aria-label="Filtrer par statut client" style="padding:6px 10px;border:1.5px solid var(--gris-bord);border-radius:7px;font-size:12px;">
         <option value="">Tous</option>
         <option value="VIP">VIP seulement</option>
         <option value="Actif">Actifs</option>

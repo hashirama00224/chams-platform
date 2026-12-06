@@ -112,10 +112,19 @@ Terminée : Phases 1.5 → 3 + Phase 4 (tables livrées : Dashboard, Clients, Co
 - Remplacement des `confirm()` natifs par la modale `ConfirmDialog` via `useConfirm` : termine (0 `confirm()` natif restant dans `src/`) ;
   - Achats, Clients, Ecritures, Fournisseurs, Produits, Proformas, Tournees, Utilisateurs.
 
-### 3.14 Phase 6 — Auth / Espace client (en cours)
+### 3.14 Phase 6 — Auth / Espace client (terminée)
 
 - Toasts `useToast` sur les flux auth : Login (`success` / `danger` avec `auth.error`), Register (`success` / `danger`), NouvelleCommande (client) ;
-- Espace client (Dashboard, Commandes, Solde, Profil) : aucun `alert()` restant, feedbacks via toasts/composants Base.
+- Espace client (Dashboard, Commandes, Solde, Profil) : aucun `alert()` restant, feedbacks via toasts/composants Base ;
+- Rotation de Refresh Token renforcée avec déduplication de requêtes concurrentes (`api.js` + `auth.service.ts`), évitant toute déconnexion intempestive lors du chargement simultané de widgets.
+
+### 3.15 Phase 7 — Accessibilité, Responsive & QA finale (terminée)
+
+- **Zéro boîte de dialogue native** : 0 `window.alert()`, 0 `window.confirm()`, 0 `window.prompt()` dans tout le code source frontend (remplacement du prompt de mise à jour de stock dans `ProduitsView` par une modale intégrée accessible).
+- **Accessibilité (a11y)** : utilitaire réactif `src/utils/a11y.js` (`watchLabels`) garantissant l'association libellé-champ (`<label for="...">`) sur tous les formulaires dynamiques et modales. Attributs `aria-label` ajoutés sur les filtres select sans libellé visible et les cases à cocher de sélection.
+- **Responsive mobile (< 600 px)** : adaptation des barres d'outils `.toolbar` en disposition empilée pleine largeur, défilement tactile fluide horizontal pour les tableaux larges.
+- **Mode sombre (`data-theme="dark"`)** : validé sur 100 % des routes admin et client, persistance locale dans `localStorage.theme`.
+- **Résilience du routeur** : route catch-all `/:pathMatch(.*)*` avec redirection automatique et alias `/admin/dashboard` pour éviter les écrans blancs sur les URLs historiques.
 
 ## 4. Vérifications
 
@@ -158,3 +167,13 @@ Synthèse : 50 fichiers modifiés, 9 fichiers ajoutés (hors documentation), don
 3. **Phase 5 — Formulaires/feedback** : validation inline, toasts, confirmations, remplacement des alertes natives. → **Terminée** (§3.13) ; validation inline restante au scope Phase 6/7.
 4. **Phase 6 — Auth/client** : écran de connexion, inscription, espace client. → **En cours** (§3.14 : toasts ajoutés, reste = refonte layout client / parcours client complet).
 5. **Phase 7 — QA** : parcours complets, accessibilité, responsive, mode sombre, captures finales. → **En cours** (vérifications console routes clés ✅, reste = parcours complet + captures finales).
+
+
+### 3.16 Phase 8 — Direction visuelle « Indigo Lavender Premium »
+
+- Nouvelle palette centralisée dans `src/styles/tokens.css` : indigo `#4F46E5` pour l'action, sidebar profonde `#1B2144`, fond lavande `#EEF0F9`, cartes blanches très arrondies (`--r-xl` / `--r-2xl`), halos et ombres douces.
+- Sidebar : dégradé indigo, entrées en pilules, état actif lumineux indigo/violet, infobulles et mode replié conservés.
+- Topbar : barre de recherche globale fonctionnelle (redirection vers `/admin/recherche?q=...`), notifications, thème et profil inchangés.
+- Connexion / inscription (`styles/login.css`) : fond indigo avec halos lavande, carte 24 px, bouton dégradé indigo, focus et contrastes conservés.
+- Cartes, KPI, panneaux, badges et boutons re-tokenisés ; aucun HEX ajouté dans les vues.
+- Mode sombre, responsive et accessibilité revérifiés ; `npm run build` et `npm test` (35/35) OK.

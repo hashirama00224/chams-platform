@@ -72,8 +72,10 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import api from '../../services/api';
 
+const route = useRoute();
 const query = ref('');
 const results = reactive({ commandes: [], clients: [], produits: [], achats: [] });
 const loading = ref(false);
@@ -120,4 +122,13 @@ function statutBadge(s) {
   const map = { 'BROUILLON': 'badge-gris', 'EN_ATTENTE_VALIDATION': 'badge-or', 'VALIDEE': 'badge-bleu', 'EN_PREPARATION': 'badge-or', 'PRETE': 'badge-bleu', 'EXPEDIEE': 'badge-bleu', 'LIVREE': 'badge-vert', 'ANNULEE': 'badge-rouge' };
   return map[s] || 'badge-gris';
 }
+
+// Recherche pré-remplie depuis la barre globale de la topbar
+onMounted(() => {
+  const initial = typeof route.query.q === 'string' ? route.query.q : '';
+  if (initial) {
+    query.value = initial;
+    search();
+  }
+});
 </script>

@@ -1,5 +1,6 @@
 /* Styles partagés pour les pages de connexion et d'inscription.
-   Palette volontairement réduite : bleu marine, blanc, gris neutres. */
+   Direction « Indigo Lavender Premium » : fond indigo profond,
+   halos lavande, carte blanche très arrondie, action indigo. */
 
 .login-page {
   position: fixed;
@@ -8,27 +9,50 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  padding: var(--sp-6);
   font-family: var(--font-sans);
-  background: var(--c-navy-900);
+  background:
+    radial-gradient(circle at 12% 8%, var(--c-accent-halo) 0%, transparent 55%),
+    radial-gradient(circle at 88% 92%, var(--c-accent-halo) 0%, transparent 50%),
+    linear-gradient(160deg, var(--c-sidebar) 0%, var(--c-navy-900) 55%, var(--c-sidebar) 100%);
+}
+
+.login-page::before,
+.login-page::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.login-page::before {
+  width: 540px;
+  height: 540px;
+  top: -220px;
+  left: -160px;
+  background: radial-gradient(circle, var(--c-accent-halo) 0%, transparent 68%);
+}
+
+.login-page::after {
+  width: 460px;
+  height: 460px;
+  right: -140px;
+  bottom: -180px;
+  background: radial-gradient(circle, var(--c-accent-halo) 0%, transparent 70%);
 }
 
 .login-bg {
   position: absolute;
   inset: 0;
-  background: var(--c-navy-900);
   z-index: 0;
+  pointer-events: none;
 }
 
 .login-bg-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    150deg,
-    rgba(10, 36, 68, 0.94) 0%,
-    rgba(14, 47, 90, 0.9) 55%,
-    rgba(10, 36, 68, 0.96) 100%
-  );
-  backdrop-filter: blur(2px);
+  background: linear-gradient(150deg, transparent 0%, transparent 60%, var(--c-accent-halo) 100%);
 }
 
 .login-card {
@@ -39,39 +63,49 @@
   margin: 20px;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-xl);
+  border-radius: var(--r-2xl);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
   opacity: 0;
-  transform: translateY(12px);
+  transform: translateY(14px) scale(0.985);
   transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.login-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--c-sidebar-active) 0%, var(--c-accent-2) 60%, var(--c-blue) 100%);
 }
 
 .login-card-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 .login-header {
-  padding: 32px 32px 8px;
+  padding: 34px 32px 8px;
   text-align: center;
 }
 
 .login-logo-ring {
-  width: 88px;
-  height: 88px;
+  width: 84px;
+  height: 84px;
   margin: 0 auto 18px;
   border-radius: 50%;
-  padding: 4px;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  padding: 3px;
+  background: linear-gradient(135deg, var(--c-sidebar-active), var(--c-accent-2));
+  box-shadow: 0 10px 22px var(--c-accent-halo);
 }
 
 .login-logo {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: var(--c-navy);
+  background: var(--c-surface);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -87,10 +121,10 @@
 
 .login-title {
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--c-heading);
-  margin: 0 0 4px;
-  letter-spacing: 1.5px;
+  margin: 0 0 6px;
+  letter-spacing: 1.2px;
 }
 
 .login-subtitle {
@@ -113,7 +147,7 @@
 }
 
 .login-form {
-  padding: 20px 32px 24px;
+  padding: 22px 32px 24px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -139,7 +173,7 @@
 
 .login-input-icon {
   position: absolute;
-  left: 12px;
+  left: 13px;
   display: inline-flex;
   z-index: 1;
   pointer-events: none;
@@ -154,14 +188,19 @@
   border-radius: var(--r-md);
   font-size: var(--fs-base);
   font-family: inherit;
-  background: var(--c-surface);
-  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+  background: var(--c-surface-2);
+  transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
   color: var(--c-text);
   box-sizing: border-box;
 }
 
+.login-input:hover {
+  border-color: var(--c-border-strong);
+}
+
 .login-input:focus {
   outline: none;
+  background: var(--c-surface);
   border-color: var(--c-blue);
   box-shadow: var(--ring);
 }
@@ -195,34 +234,42 @@
 }
 
 .login-button {
-  height: 44px;
-  border: 1px solid var(--c-action);
+  height: 46px;
+  border: 1px solid var(--c-navy);
   border-radius: var(--r-md);
   font-size: var(--fs-base);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--c-text-inverse);
-  background: var(--c-action);
+  background: linear-gradient(135deg, var(--c-navy) 0%, var(--c-blue) 100%);
   cursor: pointer;
-  transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
+  transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast);
   letter-spacing: 0.3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-shadow: var(--shadow-glow);
 }
 
 .login-button:hover {
-  background: var(--c-action-hover);
-  border-color: var(--c-action-hover);
+  background: linear-gradient(135deg, var(--c-navy-800) 0%, var(--c-blue-600) 100%);
+  border-color: var(--c-navy-800);
+  transform: translateY(-1px);
+}
+
+.login-button:active {
+  transform: translateY(0);
 }
 
 .login-button:focus-visible {
   outline: none;
-  box-shadow: var(--ring);
+  box-shadow: var(--ring), var(--shadow-glow);
 }
 
 .login-button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 .login-spinner {
@@ -240,7 +287,7 @@
 
 .login-footer {
   text-align: center;
-  padding: 4px 32px 24px;
+  padding: 4px 32px 26px;
   font-size: var(--fs-md);
   color: var(--c-text-muted);
 }
@@ -258,23 +305,26 @@
 
 .login-version {
   position: absolute;
-  bottom: 14px;
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--c-sidebar-muted);
   letter-spacing: 1px;
   text-transform: uppercase;
   z-index: 1;
 }
 
 @media (max-width: 480px) {
+  .login-page {
+    padding: var(--sp-3);
+  }
   .login-card {
-    margin: 12px;
-    border-radius: var(--r-lg);
+    margin: 0;
+    border-radius: var(--r-xl);
   }
   .login-header {
-    padding: 24px 20px 4px;
+    padding: 26px 20px 4px;
   }
   .login-form {
     padding: 16px 20px 20px;

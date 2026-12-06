@@ -37,7 +37,7 @@
     <div v-for="groupe in groupes" :key="groupe.cle" class="panel">
       <div class="panel-head">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <input type="checkbox" :checked="groupe.selectionne" @change="basculerGroupe(groupe)">
+          <input type="checkbox" :checked="groupe.selectionne" :aria-label="'Sélectionner le fournisseur ' + groupe.nom" @change="basculerGroupe(groupe)">
           <h3 style="margin:0;"><AppIcon name="factory" :size="16" /> {{ groupe.nom }}</h3>
           <span class="badge" :class="groupe.fournisseurId ? 'badge-vert' : 'badge-gris'">
             {{ groupe.fournisseurId ? 'Fournisseur enregistré' : 'Nom libre' }}
@@ -66,7 +66,7 @@
           </thead>
           <tbody>
             <tr v-for="produit in groupe.produits" :key="produit.produitId">
-              <td><input type="checkbox" v-model="produit.selectionne"></td>
+              <td><input type="checkbox" v-model="produit.selectionne" :aria-label="'Sélectionner ' + produit.nom"></td>
               <td>
                 <strong>{{ produit.nom }}</strong>
                 <div style="font-size:11px;color:var(--texte-sec);">{{ produit.categorie }}</div>
@@ -84,6 +84,7 @@
                   type="number"
                   min="1"
                   v-model.number="produit.qte"
+                  :aria-label="'Quantité à commander pour ' + produit.nom"
                   style="width:88px;text-align:right;padding:6px;"
                   :disabled="!produit.selectionne"
                 >

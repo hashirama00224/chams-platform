@@ -27,8 +27,8 @@
 
 #sidebar {
   flex-shrink: 0;
-  background: linear-gradient(180deg, var(--c-navy) 0%, var(--c-navy-800) 100%);
-  box-shadow: 2px 0 12px rgba(10, 36, 68, 0.12);
+  background: linear-gradient(180deg, var(--c-sidebar) 0%, var(--c-sidebar-2) 100%);
+  box-shadow: 2px 0 24px rgba(20, 22, 55, 0.16);
   scrollbar-width: none;
 }
 
@@ -127,7 +127,7 @@
 
 /* ---------- Navigation (boutons accessibles) ---------- */
 button.nav-item {
-  width: 100%;
+  width: calc(100% - 20px);
   border: 0;
   background: transparent;
   font-family: inherit;
@@ -138,7 +138,7 @@ button.nav-item {
   margin-top: 8px;
   height: 3px;
   width: 60px;
-  background: linear-gradient(90deg, var(--c-orange), var(--c-orange-hover));
+  background: linear-gradient(90deg, var(--c-accent-2), var(--c-sidebar-active));
   border-radius: 2px;
 }
 
@@ -147,6 +147,50 @@ button.nav-item {
   color: var(--c-text-muted);
   white-space: nowrap;
 }
+
+/* ---------- Recherche globale de la topbar ---------- */
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  max-width: 420px;
+  height: 40px;
+  padding: 0 14px;
+  margin-left: var(--sp-2);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  color: var(--c-text-soft);
+  transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.topbar-search:focus-within {
+  background: var(--c-surface);
+  border-color: var(--c-blue);
+  box-shadow: var(--ring);
+}
+
+.topbar-search input {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--fs-md);
+  color: var(--c-text);
+}
+
+.topbar-search input:hover,
+.topbar-search input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.topbar-search input::-webkit-search-cancel-button { cursor: pointer; }
 
 /* ---------- Finitions composants ---------- */
 .panel-head .btn-sm { flex-shrink: 0; }
@@ -213,7 +257,7 @@ button.nav-item {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(10, 24, 44, 0.5);
+    background: var(--c-overlay);
     z-index: calc(var(--z-overlay) - 1);
   }
 
@@ -232,6 +276,7 @@ button.nav-item {
 
   #topbar h2 { font-size: var(--fs-base); }
   .topbar-date { display: none; }
+  .topbar-search { max-width: none; margin-left: 0; }
   #content { padding: var(--sp-4); }
 
   .kpi { padding: 14px 16px; }
@@ -252,6 +297,35 @@ button.nav-item {
 /* Petit mobile */
 @media (max-width: 600px) {
   .kpi-grid { grid-template-columns: 1fr; gap: var(--sp-2); }
+
+  /* La topbar garde l'essentiel : titre, thème, profil */
+  .topbar-search { display: none; }
+
+  /* Toolbar responsive : empilement propre et pleine largeur */
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: var(--sp-2);
+  }
+  .toolbar .search-bar {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .toolbar .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Tableaux scrollables horizontalement avec défilement fluide */
+  .panel,
+  .panel-body {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table {
+    min-width: 540px;
+  }
 }
 
 @media (max-width: 480px) {
@@ -322,6 +396,10 @@ button.nav-item {
 
   #sidebar.sidebar-collapsed .nav-label { display: none; }
 
+  #sidebar.sidebar-collapsed .nav-section { display: none; }
+
+  #sidebar.sidebar-collapsed .sidebar-footer { display: none; }
+
   #sidebar.sidebar-collapsed .nav-item { justify-content: center; padding: 10px 0; }
 
   /* Infobulle au survol des entrées (état replié) */
@@ -331,7 +409,7 @@ button.nav-item {
     left: calc(100% + 12px);
     top: 50%;
     transform: translateY(-50%) translateX(-4px);
-    background: var(--c-navy);
+    background: var(--c-sidebar-active);
     color: #fff;
     font-size: 11px;
     font-weight: 600;

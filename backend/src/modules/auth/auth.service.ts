@@ -149,9 +149,8 @@ export class AuthService {
   async register(
     data: {
       email: string;
-      password: string;
+      motDePasse: string;
       nom: string;
-      prenom: string;
       tel?: string;
       typeClient?: string;
       adresse?: string;
@@ -167,11 +166,11 @@ export class AuthService {
       throw new ConflictException('Un utilisateur avec cet email existe déjà');
     }
 
-    const passwordHash = await bcrypt.hash(data.password, 12);
+    const passwordHash = await bcrypt.hash(data.motDePasse, 12);
 
     // Créer le client associé + utilisateur inactif dans une transaction
     const result = await this.prisma.$transaction(async (tx) => {
-      const nomComplet = `${data.prenom} ${data.nom}`.trim();
+      const nomComplet = data.nom.trim();
       const client = await tx.client.create({
         data: {
           tenantId,
@@ -189,8 +188,8 @@ export class AuthService {
           tenantId,
           email: data.email,
           passwordHash,
-          nom: data.nom,
-          prenom: data.prenom,
+          nom: nomComplet,
+          prenom: '',
           role: 'CLIENT',
           clientId: client.id,
           actif: false, // Inactif jusqu'à validation admin (S0.3)
@@ -204,7 +203,6 @@ export class AuthService {
       id: result.user.id,
       email: result.user.email,
       nom: result.user.nom,
-      prenom: result.user.prenom,
       role: result.user.role,
       clientId: result.client.id,
       actif: false,

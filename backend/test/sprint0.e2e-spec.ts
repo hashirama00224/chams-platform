@@ -44,9 +44,8 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
         .post('/api/v1/auth/register')
         .send({
           email: `test-role-${Date.now()}@chams.ci`,
-          password: 'Password123!',
-          nom: 'Test',
-          prenom: 'Role',
+          motDePasse: 'Password123!',
+          nom: 'Test Role',
           role: 'ADMIN', // doit être rejeté
         });
 
@@ -58,10 +57,34 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
         .post('/api/v1/auth/register')
         .send({
           email: `test-unknown-${Date.now()}@chams.ci`,
-          password: 'Password123!',
-          nom: 'Test',
-          prenom: 'Unknown',
+          motDePasse: 'Password123!',
+          nom: 'Test Unknown',
           champInconnu: 'valeur',
+        });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejette le champ prenom (hors DTO : le nom complet va dans nom)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({
+          email: `test-prenom-${Date.now()}@chams.ci`,
+          motDePasse: 'Password123!',
+          nom: 'Test Prenom',
+          prenom: 'Rejete',
+        });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejette le champ password hérité (seul motDePasse est accepté)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({
+          email: `test-password-${Date.now()}@chams.ci`,
+          password: 'Password123!',
+          nom: 'Test Password',
         });
 
       expect(res.status).toBe(400);
@@ -73,9 +96,8 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
         .post('/api/v1/auth/register')
         .send({
           email,
-          password: 'Password123!',
-          nom: 'Test',
-          prenom: 'Inactive',
+          motDePasse: 'Password123!',
+          nom: 'Test Inactive',
         });
 
       expect(res.status).toBe(201);
@@ -94,9 +116,8 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
         .post('/api/v1/auth/register')
         .send({
           email,
-          password: 'Password123!',
-          nom: 'Test',
-          prenom: 'LoginInactive',
+          motDePasse: 'Password123!',
+          nom: 'Test LoginInactive',
         });
 
       const loginRes = await request(app.getHttpServer())
@@ -298,7 +319,7 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
       const email = `test-valider-${Date.now()}@chams.ci`;
       const res = await request(app.getHttpServer())
         .post('/api/v1/auth/register')
-        .send({ email, password: 'Password123!', nom: 'Test', prenom: 'Valider' });
+        .send({ email, motDePasse: 'Password123!', nom: 'Test Valider' });
       userIdInactif = res.body.id;
 
       // Créer un client existant pour tester le refus de double lien
@@ -359,7 +380,7 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
       const email = `test-double-${Date.now()}@chams.ci`;
       const createRes = await request(app.getHttpServer())
         .post('/api/v1/auth/register')
-        .send({ email, password: 'Password123!', nom: 'Test', prenom: 'Double' });
+        .send({ email, motDePasse: 'Password123!', nom: 'Test Double' });
       const userId = createRes.body.id;
 
       // Essayer de valider avec un clientId différent
@@ -376,7 +397,7 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
       const email = `test-new-client-${Date.now()}@chams.ci`;
       const createRes = await request(app.getHttpServer())
         .post('/api/v1/auth/register')
-        .send({ email, password: 'Password123!', nom: 'Test', prenom: 'NewClient' });
+        .send({ email, motDePasse: 'Password123!', nom: 'Test NewClient' });
       const userId = createRes.body.id;
 
       // L'utilisateur n'a pas de clientId (cas où l'inscription n'en a pas créé)

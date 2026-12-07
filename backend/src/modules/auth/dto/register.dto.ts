@@ -1,5 +1,9 @@
 import { IsString, IsNotEmpty, IsEmail, MinLength, MaxLength, IsOptional } from 'class-validator';
 
+/**
+ * DTO d'inscription strict (S0.1).
+ * Champs autorisés uniquement : email, motDePasse, nom, tel, typeClient, adresse.
+ */
 export class RegisterDto {
   @IsEmail()
   @IsNotEmpty()
@@ -9,17 +13,12 @@ export class RegisterDto {
   @MinLength(8)
   @IsNotEmpty()
   @MaxLength(128)
-  password: string;
+  motDePasse: string;
 
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
   nom: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(80)
-  prenom: string;
 
   @IsString()
   @IsOptional()

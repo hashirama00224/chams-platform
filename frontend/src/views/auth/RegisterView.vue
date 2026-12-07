@@ -97,10 +97,8 @@ async function handleRegister() {
   try {
     await auth.register({
       email: email.value,
-      password: password.value,
-      nom: nom.value,
-      prenom: prenom.value,
-      role: 'CLIENT',
+      motDePasse: password.value,
+      nom: [prenom.value, nom.value].filter(Boolean).join(' ').trim(),
     });
     success.value = 'Inscription réussie ! Redirection...';
     toast({ type: 'success', message: 'Inscription réussie ! Redirection...' });

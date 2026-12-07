@@ -31,7 +31,7 @@
         </thead>
         <tbody>
           <tr v-for="u in inscriptionsEnAttente" :key="u.id">
-            <td><strong>{{ u.prenom }} {{ u.nom }}</strong></td>
+            <td><strong>{{ nomComplet(u) }}</strong></td>
             <td>{{ u.email }}</td>
             <td>{{ formatDateCourte(u.createdAt) }}</td>
             <td>
@@ -238,6 +238,10 @@ async function chargerClients() {
   }
 }
 
+function nomComplet(u) {
+  return [u.prenom, u.nom].filter(Boolean).join(' ').trim();
+}
+
 async function chargerInscriptions() {
   try {
     const { data } = await api.get('/utilisateurs/inscriptions-en-attente');
@@ -248,14 +252,15 @@ async function chargerInscriptions() {
 }
 
 async function validerInscription(u) {
+  const label = nomComplet(u);
   const ok = await confirm({
-    message: `Valider l'inscription de ${u.prenom} ${u.nom} ? Un point de vente sera créé automatiquement.`,
+    message: `Valider l'inscription de ${label} ? Un point de vente sera créé automatiquement.`,
   });
   if (!ok) return;
   saving.value = true;
   try {
     await api.post(`/utilisateurs/${u.id}/valider-client`, {});
-    message.value = `Inscription validée pour ${u.prenom} ${u.nom}.`;
+    message.value = `Inscription validée pour ${label}.`;
     await Promise.all([chargerUtilisateurs(), chargerInscriptions()]);
     setTimeout(() => { message.value = ''; }, 4000);
   } catch (err) {

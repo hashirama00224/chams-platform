@@ -294,7 +294,7 @@ async function envoyerWhatsApp() {
   if (!client.value?.tel) return;
   const tel = String(client.value.tel).replace(/\D/g, '');
   const numero = tel.startsWith('225') ? tel : `225${tel.replace(/^0/, '')}`;
-  window.open(`https://wa.me/${numero}?text=${encodeURIComponent(texteWhatsApp.value)}`, '_blank');
+  window.open(`https://wa.me/${numero}?text=${encodeURIComponent(texteWhatsApp.value)}`, '_blank', 'noopener,noreferrer');
   try {
     await api.post('/whatsapp/journal', {
       clientId: client.value.id,

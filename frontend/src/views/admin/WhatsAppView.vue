@@ -239,7 +239,15 @@ async function copier() {
 
 async function ouvrirWhatsApp() {
   if (!lien.value) return;
-  window.open(lien.value, '_blank');
+  // N'ouvre que des URL http(s) : bloque javascript:, data:, etc.
+  let url;
+  try {
+    url = new URL(lien.value, window.location.origin);
+  } catch {
+    return;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+  window.open(url.href, '_blank', 'noopener,noreferrer');
   await journaliser();
 }
 

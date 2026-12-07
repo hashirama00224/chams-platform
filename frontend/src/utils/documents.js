@@ -10,8 +10,11 @@ export function imprimerDocument(htmlInterne, titre = 'Document') {
     useToast().toast({ type: 'warning', message: 'Veuillez autoriser les fenêtres pop-up pour imprimer le document.' });
     return;
   }
+  try { win.opener = null; } catch { /* ignore */ }
 
-  const titreSecurise = String(titre).replace(/[<>&"]/g, '');
+  // Le titre et le contenu sont fournis par l'application ; on échappe le titre.
+  const titreSecurise = echapperHtml(titre);
+  const contenu = String(htmlInterne ?? '');
 
   win.document.write(`<!DOCTYPE html>
 <html lang="fr">
@@ -31,11 +34,19 @@ export function imprimerDocument(htmlInterne, titre = 'Document') {
   </style>
 </head>
 <body>
-${htmlInterne}
-<script>window.onload = function () { setTimeout(function () { window.print(); }, 250); };<\/script>
+${contenu}
 </body>
 </html>`);
   win.document.close();
+  // Impression déclenchée depuis le code applicatif (pas de script inline, compatible CSP).
+  setTimeout(() => {
+    try {
+      win.focus();
+      win.print();
+    } catch {
+      /* fenêtre fermée */
+    }
+  }, 250);
 }
 
 export function formatMontant(valeur) {
@@ -68,8 +79,9 @@ export function echapperHtml(valeur) {
 
 export function urlLogoAbsolue(logoUrl) {
   if (logoUrl) {
-    if (/^https?:\/\//.test(logoUrl) || logoUrl.startsWith('data:')) return logoUrl;
-    return `${window.location.origin}${logoUrl.startsWith('/') ? '' : '/'}${logoUrl}`;
+    if (/^https?:\/\//i.test(logoUrl)) return logoUrl;
+    if (/^data:image\//i.test(logoUrl)) return logoUrl;
+    if (/^\/[^/]/.test(logoUrl)) return `${window.location.origin}${logoUrl}`;
   }
   return `${window.location.origin}/chams-logo1.jpg`;
 }

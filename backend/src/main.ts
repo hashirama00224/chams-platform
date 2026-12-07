@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import * as cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { securityHeaders } from './common/security';
 
 async function bootstrap() {
   // Validation des variables d'environnement obligatoires
@@ -23,8 +24,8 @@ async function bootstrap() {
   // Cookie parser (pour les refresh tokens HttpOnly)
   app.use(cookieParser());
 
-  // Sécurité
-  app.use(require('helmet')());
+  // Sécurité (CSP script-src 'self' incluse)
+  app.use(securityHeaders());
 
   // Validation globale
   app.useGlobalPipes(

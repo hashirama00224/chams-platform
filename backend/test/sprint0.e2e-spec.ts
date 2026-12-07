@@ -3,6 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { securityHeaders } from '../src/common/security';
 
 /**
  * Tests d'abus du Sprint 0.
@@ -21,6 +22,7 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api/v1');
+    app.use(securityHeaders());
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
     );
@@ -692,6 +694,106 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
       expect(log).toBeTruthy();
       expect(log!.entite).toBe('commandes');
       expect(log!.userId).toBe(adminId);
+    });
+  });
+
+  describe('S0.10 — XSS, CSP et documents', () => {
+    let adminToken: string;
+    let clientId: string;
+    let produitId: string;
+    let commandeId: string;
+    const payloadClient = `<script>alert('client')</script>`;
+    const payloadAdresse = `"><img src=x onerror=alert('adresse')>`;
+    const payloadProduit = `<svg onload=alert('produit')>`;
+    const payloadNotes = `<script>alert('notes')</script>`;
+
+    beforeAll(async () => {
+      const login = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: 'admin@chams.ci', password: 'Admin123!' });
+      expect(login.status).toBe(200);
+      adminToken = login.body.accessToken;
+
+      const client = await prisma.client.create({
+        data: {
+          tenantId: tenantAId,
+          nom: payloadClient,
+          type: 'Particulier',
+          adresse: payloadAdresse,
+          notes: payloadNotes,
+        },
+      });
+      clientId = client.id;
+
+      const produit = await prisma.produit.create({
+        data: {
+          tenantId: tenantAId,
+          nom: payloadProduit,
+          categorie: payloadAdresse,
+          prixAchatHT: 100,
+          prixAchat: 100,
+          prixAchatFacture: 100,
+          prixVenteHT: 120,
+          prixVente: 120,
+          marge: 20,
+          stock: 10,
+        },
+      });
+      produitId = produit.id;
+
+      const commande = await prisma.commande.create({
+        data: {
+          tenantId: tenantAId,
+          num: `XSS-${Date.now()}`,
+          clientId: client.id,
+          clientNom: payloadClient,
+          date: new Date(),
+          subtotal: 0,
+          remise: 0,
+          total: 0,
+          notes: payloadNotes,
+        },
+      });
+      commandeId = commande.id;
+    });
+
+    afterAll(async () => {
+      if (commandeId) await prisma.commande.deleteMany({ where: { id: commandeId } });
+      if (produitId) await prisma.produit.deleteMany({ where: { id: produitId } });
+      if (clientId) await prisma.client.deleteMany({ where: { id: clientId } });
+    });
+
+    it('applique une CSP avec script-src \'self\'', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/clients')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(res.status).toBe(200);
+      const csp = res.headers['content-security-policy'] || '';
+      expect(csp).toContain("script-src 'self'");
+      expect(csp).not.toContain("script-src 'unsafe-inline'");
+    });
+
+    it('conserve les payloads XSS comme données texte, jamais comme HTML', async () => {
+      const clients = await request(app.getHttpServer())
+        .get('/api/v1/clients?limit=300')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(clients.status).toBe(200);
+      expect(clients.headers['content-type']).toMatch(/application\/json/);
+      expect(clients.text).toContain(payloadClient);
+      expect(clients.text).toContain(payloadAdresse);
+
+      const produits = await request(app.getHttpServer())
+        .get('/api/v1/produits?limit=300')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(produits.status).toBe(200);
+      expect(produits.headers['content-type']).toMatch(/application\/json/);
+      expect(produits.text).toContain(payloadProduit);
+
+      const commande = await request(app.getHttpServer())
+        .get(`/api/v1/commandes/${commandeId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(commande.status).toBe(200);
+      expect(commande.text).toContain(payloadNotes);
     });
   });
 

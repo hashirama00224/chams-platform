@@ -1,10 +1,10 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 
-describe('Comptabilité (e2e)', () => {
+describe('ComptabilitÃ© (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let authToken: string;
@@ -22,12 +22,12 @@ describe('Comptabilité (e2e)', () => {
     await app.init();
 
     const tenant = await prisma.tenant.findUnique({ where: { slug: 'chams-demo' } });
-    if (!tenant) throw new Error('Tenant de démonstration introuvable (slug: chams-demo)');
+    if (!tenant) throw new Error('Tenant de dÃ©monstration introuvable (slug: chams-demo)');
     tenantId = tenant.id;
 
     const loginRes = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@chams.ci', password: 'Admin123!', tenantId });
+      .send({ email: 'admin@chams.ci', password: 'Admin123!' });
     authToken = loginRes.body.accessToken;
   });
 
@@ -43,7 +43,7 @@ describe('Comptabilité (e2e)', () => {
         date: '2026-11-30',
         journal: 'OD',
         compte: '411',
-        libelle: 'Test écriture débit',
+        libelle: 'Test Ã©criture dÃ©bit',
         debit: 1000,
         credit: 0,
         reference: 'TEST-001',
@@ -55,13 +55,13 @@ describe('Comptabilité (e2e)', () => {
 
   it('should create a balanced composite entry (debit = credit)', async () => {
     const ref = 'TEST-COMP-' + Date.now();
-    // Ligne débit
+    // Ligne dÃ©bit
     await request(app.getHttpServer())
       .post('/api/v1/comptabilite/ecritures')
       .set('Authorization', `Bearer ${authToken}`)
       .send({ date: '2026-11-30', journal: 'VTE', compte: '411', libelle: 'Vente test', debit: 5000, credit: 0, reference: ref });
 
-    // Ligne crédit
+    // Ligne crÃ©dit
     const res = await request(app.getHttpServer())
       .post('/api/v1/comptabilite/ecritures')
       .set('Authorization', `Bearer ${authToken}`)
@@ -95,7 +95,7 @@ describe('Comptabilité (e2e)', () => {
     expect(Array.isArray(res.body)).toBe(true);
   });
 
-  it('should return compte de résultat', async () => {
+  it('should return compte de rÃ©sultat', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/v1/comptabilite/compte-resultat')
       .set('Authorization', `Bearer ${authToken}`);

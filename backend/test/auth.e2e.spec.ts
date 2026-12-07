@@ -1,4 +1,4 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -25,7 +25,7 @@ describe('Auth (e2e)', () => {
   it('/api/v1/auth/login (POST) - should return 401 for invalid credentials', () => {
     return request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'invalid@test.com', password: 'wrong', tenantId })
+      .send({ email: 'invalid@test.com', password: 'wrong' })
       .expect(401);
   });
 

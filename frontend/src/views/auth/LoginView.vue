@@ -89,7 +89,6 @@ const { toast } = useToast();
 
 const email = ref('');
 const password = ref('');
-const tenantId = ref('a5ad29c1-70e3-4cd8-b543-fe057b5ce9ec');
 const mounted = ref(false);
 
 onMounted(() => {
@@ -98,7 +97,7 @@ onMounted(() => {
 
 async function handleLogin() {
   try {
-    await auth.login(email.value, password.value, tenantId.value);
+    await auth.login(email.value, password.value);
     // Redirection adaptée au rôle (admin, commercial, livreur, client…)
     toast({ type: 'success', message: 'Connexion réussie.' });
     router.push(auth.homePath);

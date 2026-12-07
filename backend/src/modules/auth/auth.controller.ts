@@ -1,4 +1,14 @@
-import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, Req, Res } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  UseGuards,
+  Req,
+  Res,
+  Headers,
+} from '@nestjs/common';
 import { Response } from 'express';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -11,8 +21,12 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() body: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.authService.login(body.email, body.password, body.tenantId);
+  async login(
+    @Body() body: LoginDto,
+    @Headers('host') host: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.login(body.email, body.password, host);
 
     // Set refresh token as HttpOnly cookie (for web/PWA)
     res.cookie('refresh_token', result.refreshToken, {
@@ -30,8 +44,8 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  async register(@Body() body: RegisterDto) {
-    return this.authService.register(body);
+  async register(@Body() body: RegisterDto, @Headers('host') host: string) {
+    return this.authService.register(body, host);
   }
 
   @Post('refresh')

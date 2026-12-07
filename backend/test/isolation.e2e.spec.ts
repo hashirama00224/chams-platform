@@ -1,4 +1,4 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -24,9 +24,9 @@ describe('Multi-tenant Isolation (e2e)', () => {
 
     prisma = moduleFixture.get(PrismaService);
 
-    // Résoudre le tenant de démonstration par slug (portable entre environnements)
+    // RÃ©soudre le tenant de dÃ©monstration par slug (portable entre environnements)
     const tenant = await prisma.tenant.findUnique({ where: { slug: 'chams-demo' } });
-    if (!tenant) throw new Error('Tenant de démonstration introuvable (slug: chams-demo)');
+    if (!tenant) throw new Error('Tenant de dÃ©monstration introuvable (slug: chams-demo)');
     tenant1Id = tenant.id;
   });
 
@@ -39,7 +39,7 @@ describe('Multi-tenant Isolation (e2e)', () => {
     await new Promise(resolve => setTimeout(resolve, 1100));
     const loginRes = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@chams.ci', password: 'Admin123!', tenantId: tenant1Id });
+      .send({ email: 'admin@chams.ci', password: 'Admin123!' });
 
     expect(loginRes.status).toBe(200);
     token1 = loginRes.body.accessToken;
@@ -57,10 +57,11 @@ describe('Multi-tenant Isolation (e2e)', () => {
     });
   });
 
-  it('should return 401 for invalid tenant', async () => {
+  it('should return 401 for invalid tenant (unknown subdomain)', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@chams.ci', password: 'Admin123!', tenantId: 'non-existent-tenant' });
+      .set('Host', 'tenant-inconnu.localhost')
+      .send({ email: 'admin@chams.ci', password: 'Admin123!' });
 
     expect(res.status).toBe(401);
   });
@@ -69,7 +70,7 @@ describe('Multi-tenant Isolation (e2e)', () => {
     await new Promise(resolve => setTimeout(resolve, 1100));
     const loginRes = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@chams.ci', password: 'Admin123!', tenantId: tenant1Id });
+      .send({ email: 'admin@chams.ci', password: 'Admin123!' });
 
     const token = loginRes.body.accessToken;
 

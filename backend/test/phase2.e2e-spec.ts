@@ -1,4 +1,4 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -6,16 +6,16 @@ import { PrismaService } from '../src/prisma/prisma.service';
 
 /**
  * Tests e2e Phase 2 :
- * - WhatsApp clients (modèles, génération de message, journalisation)
- * - Commandes fournisseur automatiques (suggestions + génération)
- * - Feuille de tournée
+ * - WhatsApp clients (modÃ¨les, gÃ©nÃ©ration de message, journalisation)
+ * - Commandes fournisseur automatiques (suggestions + gÃ©nÃ©ration)
+ * - Feuille de tournÃ©e
  * - Proposition commerciale
  * - Exports CSV
  *
- * Les données créées (achat, livraison, logs d'audit) sont supprimées en fin
- * de suite pour rendre les tests rejouables à l'infini.
+ * Les donnÃ©es crÃ©Ã©es (achat, livraison, logs d'audit) sont supprimÃ©es en fin
+ * de suite pour rendre les tests rejouables Ã  l'infini.
  */
-describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', () => {
+describe('Phase 2 â€” WhatsApp, approvisionnements, tournÃ©es, exports (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let authToken: string;
@@ -40,12 +40,12 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
     await app.init();
 
     const tenant = await prisma.tenant.findUnique({ where: { slug: 'chams-demo' } });
-    if (!tenant) throw new Error('Tenant de démonstration introuvable (slug: chams-demo)');
+    if (!tenant) throw new Error('Tenant de dÃ©monstration introuvable (slug: chams-demo)');
     tenantId = tenant.id;
 
     const loginRes = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@chams.ci', password: 'Admin123!', tenantId });
+      .send({ email: 'admin@chams.ci', password: 'Admin123!' });
     authToken = loginRes.body.accessToken;
   });
 
@@ -76,7 +76,7 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
   const auth = () => ({ Authorization: `Bearer ${authToken}` });
 
   describe('WhatsApp clients', () => {
-    it('expose les modèles de messages', async () => {
+    it('expose les modÃ¨les de messages', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/whatsapp/modeles')
         .set(auth());
@@ -88,7 +88,7 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
       expect(res.body[0]).toHaveProperty('template');
     });
 
-    it('liste les clients avec leur solde et dernière commande', async () => {
+    it('liste les clients avec leur solde et derniÃ¨re commande', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/whatsapp/clients')
         .set(auth());
@@ -100,7 +100,7 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
       expect(res.body[0]).toHaveProperty('nbCommandes');
     });
 
-    it('génère un message contextualisé et un lien wa.me', async () => {
+    it('gÃ©nÃ¨re un message contextualisÃ© et un lien wa.me', async () => {
       const clientsRes = await request(app.getHttpServer())
         .get('/api/v1/whatsapp/clients')
         .set(auth());
@@ -119,7 +119,7 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
       expect(res.body.lien).toContain('text=');
     });
 
-    it('journalise un message envoyé', async () => {
+    it('journalise un message envoyÃ©', async () => {
       const clientsRes = await request(app.getHttpServer())
         .get('/api/v1/whatsapp/clients')
         .set(auth());
@@ -164,7 +164,7 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
       }
     });
 
-    it('génère une commande fournisseur à réceptionner', async () => {
+    it('gÃ©nÃ¨re une commande fournisseur Ã  rÃ©ceptionner', async () => {
       const produitsRes = await request(app.getHttpServer())
         .get('/api/v1/produits?limit=1')
         .set(auth());
@@ -205,8 +205,8 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
     });
   });
 
-  describe('Feuille de tournée', () => {
-    it('crée une tournée et génère la feuille du livreur', async () => {
+  describe('Feuille de tournÃ©e', () => {
+    it('crÃ©e une tournÃ©e et gÃ©nÃ¨re la feuille du livreur', async () => {
       const commandesRes = await request(app.getHttpServer())
         .get('/api/v1/commandes?limit=1')
         .set(auth());
@@ -223,7 +223,7 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
           total: Number(commande.total),
           commission: 500,
           carburant: 1000,
-          notes: 'Tournée de test e2e Phase 2',
+          notes: 'TournÃ©e de test e2e Phase 2',
         });
 
       expect(creation.status).toBe(201);
@@ -241,7 +241,7 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
       expect(res.body.resume.montantAEncaisser).toBeGreaterThanOrEqual(0);
     });
 
-    it('retourne 404 pour une tournée inconnue', async () => {
+    it('retourne 404 pour une tournÃ©e inconnue', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/rapports/feuille-tournee/00000000-0000-0000-0000-000000000000')
         .set(auth());
@@ -271,7 +271,7 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
   });
 
   describe('Exports CSV', () => {
-    it('liste les entités exportables', async () => {
+    it('liste les entitÃ©s exportables', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/exports')
         .set(auth());
@@ -295,7 +295,7 @@ describe('Phase 2 — WhatsApp, approvisionnements, tournées, exports (e2e)', (
       expect(res.text.split('\r\n')[0]).toContain('Nom');
     });
 
-    it('rejette une entité inconnue', async () => {
+    it('rejette une entitÃ© inconnue', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/exports/inconnu')
         .set(auth());

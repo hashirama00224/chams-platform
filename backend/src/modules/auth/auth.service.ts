@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma/prisma.service';
 import * as bcrypt from 'bcryptjs';
@@ -14,6 +18,62 @@ export class AuthService {
     private prisma: PrismaService,
     private jwtService: JwtService,
   ) {}
+
+  /**
+   * Résout le tenant côté serveur : sous-domaine si présent, sinon
+   * DEFAULT_TENANT_SLUG / DEFAULT_TENANT_ID. Le corps de la requête n'est
+   * jamais utilisé comme source de tenant.
+   */
+  async resolveTenantId(host?: string): Promise<string> {
+    const slugSousDomaine = this.extraireSlugSousDomaine(host);
+
+    if (slugSousDomaine) {
+      const tenant = await this.prisma.tenant.findUnique({ where: { slug: slugSousDomaine } });
+      if (!tenant || !tenant.actif) {
+        throw new UnauthorizedException('Tenant introuvable');
+      }
+      return tenant.id;
+    }
+
+    const slugConfig = process.env.DEFAULT_TENANT_SLUG;
+    if (slugConfig) {
+      const tenant = await this.prisma.tenant.findUnique({ where: { slug: slugConfig } });
+      if (!tenant || !tenant.actif) {
+        throw new UnauthorizedException('Tenant introuvable');
+      }
+      return tenant.id;
+    }
+
+    const idConfig = process.env.DEFAULT_TENANT_ID;
+    if (idConfig) {
+      const tenant = await this.prisma.tenant.findUnique({ where: { id: idConfig } });
+      if (!tenant || !tenant.actif) {
+        throw new UnauthorizedException('Tenant introuvable');
+      }
+      return tenant.id;
+    }
+
+    throw new UnauthorizedException(
+      'Aucun tenant résolu : configurez DEFAULT_TENANT_SLUG ou un sous-domaine',
+    );
+  }
+
+  private extraireSlugSousDomaine(host?: string): string | null {
+    if (!host) return null;
+    const hostname = host.split(':')[0].trim().toLowerCase();
+    if (!hostname || hostname === 'localhost') return null;
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return null;
+
+    const labels = hostname.split('.');
+    const estLocalhost = hostname.endsWith('.localhost');
+    // Un vrai sous-domaine a au moins 3 labels (ex: tenant.chams.ci).
+    // En développement, tenant.localhost est accepté.
+    if (!estLocalhost && labels.length < 3) return null;
+
+    const slug = labels[0];
+    if (!slug || ['www', 'api', 'app'].includes(slug)) return null;
+    return slug;
+  }
 
   async validateUser(email: string, password: string, tenantId: string) {
     const user = await this.prisma.user.findUnique({
@@ -38,7 +98,8 @@ export class AuthService {
     return user;
   }
 
-  async login(email: string, password: string, tenantId: string) {
+  async login(email: string, password: string, host?: string) {
+    const tenantId = await this.resolveTenantId(host);
     const user = await this.validateUser(email, password, tenantId);
 
     const payload = {
@@ -51,13 +112,17 @@ export class AuthService {
     const accessToken = this.jwtService.sign(payload, { expiresIn: '15m' });
     const refreshToken = this.jwtService.sign(payload, { expiresIn: '7d' });
 
-    // Stocker le refresh token
-    await this.prisma.refreshToken.create({
-      data: {
+    // Stocker le refresh token (upsert pour gérer les connexions concurrentes)
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const tokenHash = hashToken(refreshToken);
+    await this.prisma.refreshToken.upsert({
+      where: { tokenHash },
+      update: { expiresAt },
+      create: {
         userId: user.id,
-        tokenHash: hashToken(refreshToken),
+        tokenHash,
         token: refreshToken,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        expiresAt,
       },
     });
 
@@ -76,15 +141,18 @@ export class AuthService {
     };
   }
 
-  async register(data: {
-    tenantId: string;
-    email: string;
-    password: string;
-    nom: string;
-    prenom: string;
-  }) {
+  async register(
+    data: {
+      email: string;
+      password: string;
+      nom: string;
+      prenom: string;
+    },
+    host?: string,
+  ) {
+    const tenantId = await this.resolveTenantId(host);
     const existing = await this.prisma.user.findUnique({
-      where: { tenantId_email: { tenantId: data.tenantId, email: data.email } },
+      where: { tenantId_email: { tenantId, email: data.email } },
     });
 
     if (existing) {
@@ -95,7 +163,7 @@ export class AuthService {
 
     const user = await this.prisma.user.create({
       data: {
-        tenantId: data.tenantId,
+        tenantId,
         email: data.email,
         passwordHash,
         nom: data.nom,

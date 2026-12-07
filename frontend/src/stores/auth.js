@@ -29,11 +29,12 @@ export const useAuthStore = defineStore('auth', {
   },
 
   actions: {
-    async login(email, password, tenantId) {
+    async login(email, password) {
       this.loading = true;
       this.error = null;
       try {
-        const { data } = await api.post('/auth/login', { email, password, tenantId });
+        // Le tenant est résolu côté serveur (sous-domaine ou configuration).
+        const { data } = await api.post('/auth/login', { email, password });
         this.accessToken = data.accessToken;
         this.refreshToken = data.refreshToken;
         this.user = data.user;

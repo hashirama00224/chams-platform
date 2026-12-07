@@ -1,4 +1,4 @@
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -6,16 +6,16 @@ import { PrismaService } from '../src/prisma/prisma.service';
 
 /**
  * Tests e2e Phase 1 :
- * - Paramètres entreprise
+ * - ParamÃ¨tres entreprise
  * - Gestion des utilisateurs (lecture + absence de fuite du hash)
- * - Proformas : création, liste, conversion en commande
+ * - Proformas : crÃ©ation, liste, conversion en commande
  * - Bon de livraison
  * - Rapport mensuel
  *
- * Les données créées (proforma, commande, réservation de stock) sont
- * supprimées en fin de suite pour rendre les tests rejouables à l'infini.
+ * Les donnÃ©es crÃ©Ã©es (proforma, commande, rÃ©servation de stock) sont
+ * supprimÃ©es en fin de suite pour rendre les tests rejouables Ã  l'infini.
  */
-describe('Phase 1 — Documents & administration (e2e)', () => {
+describe('Phase 1 â€” Documents & administration (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let authToken: string;
@@ -40,7 +40,7 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
     await app.init();
 
     const tenant = await prisma.tenant.findUnique({ where: { slug: 'chams-demo' } });
-    if (!tenant) throw new Error('Tenant de démonstration introuvable (slug: chams-demo)');
+    if (!tenant) throw new Error('Tenant de dÃ©monstration introuvable (slug: chams-demo)');
     tenantId = tenant.id;
 
     const parametres = await prisma.parametresEntreprise.findUnique({ where: { tenantId } });
@@ -50,12 +50,12 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
 
     const loginRes = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'admin@chams.ci', password: 'Admin123!', tenantId });
+      .send({ email: 'admin@chams.ci', password: 'Admin123!' });
     authToken = loginRes.body.accessToken;
   });
 
   afterAll(async () => {
-    // Nettoyage : libère la réservation de stock, supprime commande + proforma
+    // Nettoyage : libÃ¨re la rÃ©servation de stock, supprime commande + proforma
     try {
       if (commandeId) {
         const commande = await prisma.commande.findUnique({
@@ -104,8 +104,8 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
 
   const auth = () => ({ Authorization: `Bearer ${authToken}` });
 
-  describe('Paramètres entreprise', () => {
-    it('retourne les paramètres du tenant', async () => {
+  describe('ParamÃ¨tres entreprise', () => {
+    it('retourne les paramÃ¨tres du tenant', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/parametres')
         .set(auth());
@@ -115,7 +115,7 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
       expect(res.body).toHaveProperty('prefixeProforma');
     });
 
-    it('met à jour les paramètres', async () => {
+    it('met Ã  jour les paramÃ¨tres', async () => {
       const res = await request(app.getHttpServer())
         .patch('/api/v1/parametres')
         .set(auth())
@@ -141,7 +141,7 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
       }
     });
 
-    it('refuse la création sans mot de passe valide', async () => {
+    it('refuse la crÃ©ation sans mot de passe valide', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/utilisateurs')
         .set(auth())
@@ -158,7 +158,7 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
   });
 
   describe('Proformas & bon de livraison', () => {
-    it('crée une proforma avec calcul serveur du total', async () => {
+    it('crÃ©e une proforma avec calcul serveur du total', async () => {
       const clientsRes = await request(app.getHttpServer())
         .get('/api/v1/clients?limit=1')
         .set(auth());
@@ -169,7 +169,7 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
       const produitsRes = await request(app.getHttpServer())
         .get('/api/v1/produits?limit=500')
         .set(auth());
-      // Produit avec le plus de stock disponible pour éviter toute rupture
+      // Produit avec le plus de stock disponible pour Ã©viter toute rupture
       const produit = produitsRes.body.data
         .filter((p: any) => Number(p.stock) - Number(p.stockReserve || 0) >= 5)
         .sort(
@@ -208,7 +208,7 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
       proformaId = res.body.id;
     });
 
-    it('liste la proforma créée', async () => {
+    it('liste la proforma crÃ©Ã©e', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/proformas?limit=100')
         .set(auth());
@@ -236,7 +236,7 @@ describe('Phase 1 — Documents & administration (e2e)', () => {
       expect(res.status).toBe(400);
     });
 
-    it('génère le bon de livraison de la commande', async () => {
+    it('gÃ©nÃ¨re le bon de livraison de la commande', async () => {
       const res = await request(app.getHttpServer())
         .get(`/api/v1/rapports/bon-livraison/${commandeId}`)
         .set(auth());

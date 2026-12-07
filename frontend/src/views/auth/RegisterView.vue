@@ -82,7 +82,6 @@ const auth = useAuthStore();
 const router = useRouter();
 const { toast } = useToast();
 
-const tenantId = ref('a5ad29c1-70e3-4cd8-b543-fe057b5ce9ec');
 const prenom = ref('');
 const nom = ref('');
 const email = ref('');
@@ -97,7 +96,6 @@ onMounted(() => {
 async function handleRegister() {
   try {
     await auth.register({
-      tenantId: tenantId.value,
       email: email.value,
       password: password.value,
       nom: nom.value,

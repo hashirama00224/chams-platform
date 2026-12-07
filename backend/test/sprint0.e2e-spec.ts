@@ -303,6 +303,150 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
     });
   });
 
+  describe('S0.7 — paiements transactionnels', () => {
+    let adminToken: string;
+    let clientIdPaiement: string;
+    const commandesCreees: string[] = [];
+
+    async function creerCommande(total: number) {
+      const client = await prisma.client.findFirst({ where: { tenantId: tenantAId, actif: true } });
+      if (!client) throw new Error('Client de test manquant');
+      clientIdPaiement = client.id;
+      const commande = await prisma.commande.create({
+        data: {
+          tenantId: tenantAId,
+          num: `TEST-PAY-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          clientId: client.id,
+          clientNom: client.nom,
+          date: new Date(),
+          subtotal: total,
+          remise: 0,
+          total,
+          statut: 'EN_ATTENTE_VALIDATION',
+          paiementStatut: 'NON_PAYE',
+          montantPaye: 0,
+        },
+      });
+      commandesCreees.push(commande.id);
+      return commande;
+    }
+
+    beforeAll(async () => {
+      const login = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: 'admin@chams.ci', password: 'Admin123!' });
+      expect(login.status).toBe(200);
+      adminToken = login.body.accessToken;
+    });
+
+    afterAll(async () => {
+      for (const id of commandesCreees) {
+        await prisma.paiement.deleteMany({ where: { commandeId: id } });
+        await prisma.historiqueCommande.deleteMany({ where: { commandeId: id } });
+        await prisma.commande.deleteMany({ where: { id } });
+      }
+    });
+
+    it('enregistre un paiement partiel, met à jour montantPaye et le statut', async () => {
+      const commande = await creerCommande(10000);
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/paiements')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ commandeId: commande.id, montant: 4000, mode: 'ESPECES' });
+
+      expect([200, 201]).toContain(res.status);
+      expect(Number(res.body.montant)).toBe(4000);
+
+      const maj = await prisma.commande.findUnique({ where: { id: commande.id } });
+      expect(Number(maj!.montantPaye)).toBe(4000);
+      expect(maj!.paiementStatut).toBe('PARTIELLEMENT_PAYE');
+
+      const paiements = await prisma.paiement.findMany({ where: { commandeId: commande.id } });
+      expect(paiements).toHaveLength(1);
+      expect(Number(paiements[0].montant)).toBe(4000);
+    });
+
+    it('passe la commande en PAYE_COMPTANT quand le solde est réglé', async () => {
+      const commande = await creerCommande(3000);
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/paiements')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ commandeId: commande.id, montant: 3000, mode: 'WAVE' });
+
+      expect([200, 201]).toContain(res.status);
+      const maj = await prisma.commande.findUnique({ where: { id: commande.id } });
+      expect(Number(maj!.montantPaye)).toBe(3000);
+      expect(maj!.paiementStatut).toBe('PAYE_COMPTANT');
+    });
+
+    it('refuse un surpaiement (montant > reste)', async () => {
+      const commande = await creerCommande(5000);
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/paiements')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ commandeId: commande.id, montant: 5001, mode: 'ESPECES' });
+
+      expect(res.status).toBe(400);
+      const maj = await prisma.commande.findUnique({ where: { id: commande.id } });
+      expect(Number(maj!.montantPaye)).toBe(0);
+      const paiements = await prisma.paiement.findMany({ where: { commandeId: commande.id } });
+      expect(paiements).toHaveLength(0);
+    });
+
+    it('refuse un montant nul ou négatif', async () => {
+      const commande = await creerCommande(5000);
+
+      const zero = await request(app.getHttpServer())
+        .post('/api/v1/paiements')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ commandeId: commande.id, montant: 0, mode: 'ESPECES' });
+      expect(zero.status).toBe(400);
+
+      const negatif = await request(app.getHttpServer())
+        .post('/api/v1/paiements')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ commandeId: commande.id, montant: -100, mode: 'ESPECES' });
+      expect(negatif.status).toBe(400);
+    });
+
+    it('refuse une commande inconnue', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/paiements')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ commandeId: '00000000-0000-0000-0000-000000000000', montant: 1000, mode: 'ESPECES' });
+
+      expect(res.status).toBe(404);
+    });
+
+    it('reste cohérent en cas de paiements simultanés (aucun surpaiement)', async () => {
+      const commande = await creerCommande(10000);
+
+      const [a, b] = await Promise.all([
+        request(app.getHttpServer())
+          .post('/api/v1/paiements')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ commandeId: commande.id, montant: 10000, mode: 'ESPECES' }),
+        request(app.getHttpServer())
+          .post('/api/v1/paiements')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ commandeId: commande.id, montant: 10000, mode: 'ESPECES' }),
+      ]);
+
+      const statuts = [a.status, b.status].sort();
+      expect(statuts.filter((s) => s === 201 || s === 200)).toHaveLength(1);
+      expect(statuts.filter((s) => s === 400)).toHaveLength(1);
+
+      const maj = await prisma.commande.findUnique({ where: { id: commande.id } });
+      expect(Number(maj!.montantPaye)).toBe(10000);
+      const paiements = await prisma.paiement.findMany({ where: { commandeId: commande.id } });
+      expect(paiements).toHaveLength(1);
+      expect(Number(paiements[0].montant)).toBe(10000);
+    });
+  });
+
   describe('S0.3 — validation client par admin', () => {
     let adminToken: string;
     let userIdInactif: string;

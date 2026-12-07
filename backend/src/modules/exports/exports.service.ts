@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 type Cellule = string | number | null | undefined;
@@ -6,12 +6,27 @@ type Cellule = string | number | null | undefined;
 const ENTITES = ['clients', 'produits', 'commandes', 'achats', 'stock', 'ecritures'] as const;
 export type EntiteExport = (typeof ENTITES)[number];
 
+const ROLES_PAR_ENTITE: Record<EntiteExport, string[]> = {
+  clients: ['ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE'],
+  produits: ['ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'GESTIONNAIRE_STOCK'],
+  commandes: ['ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE'],
+  achats: ['ADMIN', 'DIRECTEUR', 'COMPTABLE', 'GESTIONNAIRE_STOCK'],
+  stock: ['ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK'],
+  ecritures: ['ADMIN', 'DIRECTEUR', 'COMPTABLE'],
+};
+
 @Injectable()
 export class ExportsService {
   constructor(private prisma: PrismaService) {}
 
-  entitesDisponibles() {
-    return [
+  private roleAutorise(entite: EntiteExport, role?: string): boolean {
+    if (!role) return false;
+    if (role === 'SUPER_ADMIN') return true;
+    return ROLES_PAR_ENTITE[entite].includes(role);
+  }
+
+  entitesDisponibles(role?: string) {
+    const toutes = [
       { id: 'clients', nom: 'Clients', description: 'Contacts, CA et dernier achat' },
       { id: 'produits', nom: 'Produits', description: 'Catalogue, prix et seuils' },
       { id: 'commandes', nom: 'Commandes', description: 'Commandes et état de paiement' },
@@ -19,6 +34,8 @@ export class ExportsService {
       { id: 'stock', nom: 'Stock', description: 'Stock disponible et valorisation' },
       { id: 'ecritures', nom: 'Écritures comptables', description: 'Journal comptable' },
     ];
+    if (!role) return [];
+    return toutes.filter((e) => this.roleAutorise(e.id as EntiteExport, role));
   }
 
   async generer(
@@ -26,6 +43,7 @@ export class ExportsService {
     entite: string,
     debut?: string,
     fin?: string,
+    utilisateur?: { id?: string; role?: string; ip?: string },
   ): Promise<{ filename: string; contenu: string; nbLignes: number }> {
     if (!ENTITES.includes(entite as EntiteExport)) {
       throw new BadRequestException(
@@ -33,20 +51,50 @@ export class ExportsService {
       );
     }
 
-    switch (entite as EntiteExport) {
-      case 'clients':
-        return this.clients(tenantId);
-      case 'produits':
-        return this.produits(tenantId);
-      case 'commandes':
-        return this.commandes(tenantId, debut, fin);
-      case 'achats':
-        return this.achats(tenantId, debut, fin);
-      case 'stock':
-        return this.stock(tenantId);
-      case 'ecritures':
-        return this.ecritures(tenantId, debut, fin);
+    const entiteValide = entite as EntiteExport;
+    if (!this.roleAutorise(entiteValide, utilisateur?.role)) {
+      throw new ForbiddenException(`Export non autorisé pour le rôle ${utilisateur?.role || 'inconnu'}`);
     }
+
+    let resultat!: { filename: string; contenu: string; nbLignes: number };
+    switch (entiteValide) {
+      case 'clients':
+        resultat = await this.clients(tenantId);
+        break;
+      case 'produits':
+        resultat = await this.produits(tenantId);
+        break;
+      case 'commandes':
+        resultat = await this.commandes(tenantId, debut, fin);
+        break;
+      case 'achats':
+        resultat = await this.achats(tenantId, debut, fin);
+        break;
+      case 'stock':
+        resultat = await this.stock(tenantId);
+        break;
+      case 'ecritures':
+        resultat = await this.ecritures(tenantId, debut, fin);
+        break;
+    }
+
+    // Journaliser chaque export dans l'audit
+    await this.prisma.auditLog.create({
+      data: {
+        tenantId,
+        userId: utilisateur?.id || null,
+        action: 'EXPORT',
+        entite: entiteValide,
+        details: {
+          nbLignes: resultat.nbLignes,
+          debut: debut || null,
+          fin: fin || null,
+        },
+        ipAddress: utilisateur?.ip || null,
+      },
+    });
+
+    return resultat;
   }
 
   private async clients(tenantId: string) {
@@ -255,7 +303,11 @@ export class ExportsService {
   }
 
   private echapper(valeur: Cellule) {
-    const texte = valeur === null || valeur === undefined ? '' : String(valeur);
+    let texte = valeur === null || valeur === undefined ? '' : String(valeur);
+    // Neutralise les formules tableur (CSV injection) : = + - @ TAB CR
+    if (typeof valeur === 'string' && /^[=+\-@\t\r]/.test(texte)) {
+      texte = `'${texte}`;
+    }
     return /[";\r\n]/.test(texte) ? `"${texte.replace(/"/g, '""')}"` : texte;
   }
 

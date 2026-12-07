@@ -36,7 +36,9 @@ export async function telechargerExport(entite, { debut, fin } = {}) {
  */
 export function exporterLignesCSV(nomFichier, lignes = [], entetes = []) {
   const escape = (v) => {
-    const s = v === null || v === undefined ? '' : String(v);
+    let s = v === null || v === undefined ? '' : String(v);
+    // Neutralise les formules tableur (CSV injection) : = + - @ TAB CR
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
 

@@ -589,6 +589,112 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
     });
   });
 
+  describe('S0.9 — exports CSV sûrs et journalisés', () => {
+    let adminToken: string;
+    let stockToken: string;
+    let adminId: string;
+    let clientInjectionId: string;
+    let userStockId: string;
+
+    beforeAll(async () => {
+      const admin = await prisma.user.findFirst({ where: { tenantId: tenantAId, role: 'ADMIN' } });
+      if (!admin) throw new Error('Admin de test manquant');
+      adminId = admin.id;
+      const login = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: 'admin@chams.ci', password: 'Admin123!' });
+      adminToken = login.body.accessToken;
+
+      const bcrypt = require('bcryptjs');
+      const passwordHash = await bcrypt.hash('Stock123!', 12);
+      const stockUser = await prisma.user.create({
+        data: {
+          tenantId: tenantAId,
+          email: `stock-${Date.now()}@chams.ci`,
+          passwordHash,
+          nom: 'Stock User',
+          prenom: 'Test',
+          role: 'GESTIONNAIRE_STOCK',
+          actif: true,
+        },
+      });
+      userStockId = stockUser.id;
+      const loginStock = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: stockUser.email, password: 'Stock123!' });
+      expect(loginStock.status).toBe(200);
+      stockToken = loginStock.body.accessToken;
+
+      const client = await prisma.client.create({
+        data: {
+          tenantId: tenantAId,
+          nom: '=HYPERLINK("http://evil","x")',
+          type: 'Particulier',
+          adresse: '@SUM(1+1)',
+          tel: '+2250700000000',
+          quartier: '-1+2',
+          commune: '\tCOMMUNE',
+          notes: '=1+1',
+        },
+      });
+      clientInjectionId = client.id;
+    });
+
+    afterAll(async () => {
+      if (clientInjectionId) await prisma.client.deleteMany({ where: { id: clientInjectionId } });
+      if (userStockId) await prisma.user.deleteMany({ where: { id: userStockId } });
+    });
+
+    it('neutralise les formules CSV (= + - @ tab CR) dans les cellules', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/exports/clients')
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(res.status).toBe(200);
+      const texte = res.text;
+      // Chaque cellule dangereuse doit être préfixée par une apostrophe
+      expect(texte).toContain('\'=HYPERLINK');
+      expect(texte).toContain('\'@SUM');
+      expect(texte).toContain('\'+2250700000000');
+      expect(texte).toContain('\'-1+2');
+      expect(texte).toContain('\'\tCOMMUNE');
+      // La cellule neutre ne doit pas être préfixée
+      expect(texte).not.toContain("'Particulier");
+    });
+
+    it('restreint les rôles selon l’entité exportée', async () => {
+      const refuse = await request(app.getHttpServer())
+        .get('/api/v1/exports/clients')
+        .set('Authorization', `Bearer ${stockToken}`);
+      expect(refuse.status).toBe(403);
+
+      const autorise = await request(app.getHttpServer())
+        .get('/api/v1/exports/stock')
+        .set('Authorization', `Bearer ${stockToken}`);
+      expect(autorise.status).toBe(200);
+    });
+
+    it('journalise chaque export dans l’audit', async () => {
+      const avant = await prisma.auditLog.count({ where: { tenantId: tenantAId, action: 'EXPORT' } });
+
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/exports/commandes')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(res.status).toBe(200);
+
+      const apres = await prisma.auditLog.count({ where: { tenantId: tenantAId, action: 'EXPORT' } });
+      expect(apres).toBe(avant + 1);
+
+      const log = await prisma.auditLog.findFirst({
+        where: { tenantId: tenantAId, action: 'EXPORT' },
+        orderBy: { createdAt: 'desc' },
+      });
+      expect(log).toBeTruthy();
+      expect(log!.entite).toBe('commandes');
+      expect(log!.userId).toBe(adminId);
+    });
+  });
+
   describe('S0.3 — validation client par admin', () => {
     let adminToken: string;
     let userIdInactif: string;

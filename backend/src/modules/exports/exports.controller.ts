@@ -12,8 +12,8 @@ export class ExportsController {
 
   @Get()
   @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'COMMERCIAL')
-  getEntites() {
-    return this.service.entitesDisponibles();
+  getEntites(@Req() req: any) {
+    return this.service.entitesDisponibles(req.user.role);
   }
 
   @Get(':entite')
@@ -30,6 +30,7 @@ export class ExportsController {
       entite,
       debut,
       fin,
+      { id: req.user.id, role: req.user.role, ip: req.ip },
     );
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

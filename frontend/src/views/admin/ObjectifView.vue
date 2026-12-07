@@ -112,54 +112,89 @@ const objCa = ref('');
 const objCmds = ref('');
 const objClients = ref('');
 const objectifs = ref({});
-const commandes = ref([]);
+const realise = ref({ ca: 0, cmds: 0, clients: 0 });
 const { toast } = useToast();
 
-const caRealise = computed(() => {
-  return commandes.value.filter(c => c.statut === 'LIVREE' && c.date && c.date.startsWith(moisSel.value)).reduce((s, c) => s + (c.total || 0), 0);
-});
-const nbCmds = computed(() => commandes.value.filter(c => c.statut === 'LIVREE' && c.date && c.date.startsWith(moisSel.value)).length);
-const nouveauxClients = computed(() => 0); // Simplified
+const caRealise = computed(() => realise.value.ca || 0);
+const nbCmds = computed(() => realise.value.cmds || 0);
+const nouveauxClients = computed(() => realise.value.clients || 0);
 const pctCa = computed(() => objCa.value ? Math.min(100, Math.round(caRealise.value / objCa.value * 100)) : 0);
 const pctCmds = computed(() => objCmds.value ? Math.min(100, Math.round(nbCmds.value / objCmds.value * 100)) : 0);
 const pctClients = computed(() => objClients.value ? Math.min(100, Math.round(nouveauxClients.value / objClients.value * 100)) : 0);
 
 onMounted(async () => {
-  try {
-    const { data } = await api.get('/commandes?limit=500');
-    commandes.value = data.data || [];
-    // Charger les objectifs depuis localStorage
-    const stored = localStorage.getItem('chams_objectifs');
-    if (stored) objectifs.value = JSON.parse(stored);
-    chargerObjectif();
-  } catch (err) { console.error(err); }
+  await Promise.all([chargerHistorique(), chargerObjectif()]);
 });
 
-function chargerObjectif() {
-  const obj = objectifs.value[moisSel.value] || {};
-  objCa.value = obj.ca || '';
-  objCmds.value = obj.cmds || '';
-  objClients.value = obj.clients || '';
+function appliquerReponse(data) {
+  realise.value = data.realise || { ca: 0, cmds: 0, clients: 0 };
+  if (data.objectif) {
+    objCa.value = data.objectif.ca;
+    objCmds.value = data.objectif.cmds;
+    objClients.value = data.objectif.clients;
+    objectifs.value[data.mois] = {
+      ...data.objectif,
+      realiseCa: data.realise?.ca || 0,
+      realiseCmds: data.realise?.cmds || 0,
+    };
+  } else {
+    objCa.value = '';
+    objCmds.value = '';
+    objClients.value = '';
+    delete objectifs.value[data.mois];
+  }
+}
+
+async function chargerObjectif() {
+  try {
+    const { data } = await api.get(`/objectifs/${moisSel.value}`);
+    appliquerReponse(data);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function chargerHistorique() {
+  try {
+    const reponses = await Promise.all(moisOptions.map((m) => api.get(`/objectifs/${m}`)));
+    const map = {};
+    reponses.forEach(({ data }) => {
+      if (data.objectif) {
+        map[data.mois] = {
+          ...data.objectif,
+          realiseCa: data.realise?.ca || 0,
+          realiseCmds: data.realise?.cmds || 0,
+        };
+      }
+    });
+    objectifs.value = map;
+  } catch (err) {
+    console.error(err);
+  }
 }
 
 function previewObjectif() {}
 
-function sauvegarder() {
+async function sauvegarder() {
   const ca = parseFloat(objCa.value) || 0;
   const cmds = parseInt(objCmds.value) || 0;
   const clients = parseInt(objClients.value) || 0;
   if (!ca && !cmds && !clients) { toast({ type: 'warning', message: 'Définissez au moins un objectif.' }); return; }
-  objectifs.value[moisSel.value] = { ca, cmds, clients };
-  localStorage.setItem('chams_objectifs', JSON.stringify(objectifs.value));
-  toast({ type: 'success', message: 'Objectif enregistré pour ' + formatMonth(moisSel.value) + '.' });
+  try {
+    const { data } = await api.put(`/objectifs/${moisSel.value}`, { ca, cmds, clients });
+    appliquerReponse(data);
+    toast({ type: 'success', message: 'Objectif enregistré pour ' + formatMonth(moisSel.value) + '.' });
+  } catch (err) {
+    toast({ type: 'danger', message: err.response?.data?.message || 'Erreur lors de l’enregistrement.' });
+  }
 }
 
 function getCaRealise(mois) {
-  return commandes.value.filter(c => c.statut === 'LIVREE' && c.date && c.date.startsWith(mois)).reduce((s, c) => s + (c.total || 0), 0);
+  return objectifs.value[mois]?.realiseCa || 0;
 }
 
 function getNbCmds(mois) {
-  return commandes.value.filter(c => c.statut === 'LIVREE' && c.date && c.date.startsWith(mois)).length;
+  return objectifs.value[mois]?.realiseCmds || 0;
 }
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }

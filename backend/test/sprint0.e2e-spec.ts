@@ -447,6 +447,148 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
     });
   });
 
+  describe('S0.8 — objectifs calculés côté serveur', () => {
+    const MOIS = '2026-03';
+    let tokenA: string;
+    let tokenB: string;
+    let tokenClient: string;
+    const commandesCreees: string[] = [];
+    const clientsCrees: string[] = [];
+
+    beforeAll(async () => {
+      const loginA = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: 'admin@chams.ci', password: 'Admin123!' });
+      expect(loginA.status).toBe(200);
+      tokenA = loginA.body.accessToken;
+      const loginB = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .set('Host', 'chams-tenant-b.localhost')
+        .send({ email: 'admin-b@chams.ci', password: 'AdminB123!' });
+      expect(loginB.status).toBe(200);
+      tokenB = loginB.body.accessToken;
+      const loginC = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: 'client@test.ci', password: 'Client123!' });
+      expect(loginC.status).toBe(200);
+      tokenClient = loginC.body.accessToken;
+
+      const clientA = await prisma.client.findFirst({ where: { tenantId: tenantAId } });
+      const clientB = await prisma.client.findFirst({ where: { tenantId: tenantBId } });
+      if (!clientA || !clientB) throw new Error('Clients de seed manquants');
+
+      // Réalisé du mois : 2 commandes livrées tenant A (1000 + 2000), 1 tenant B (9999)
+      const c1 = await prisma.commande.create({
+        data: {
+          tenantId: tenantAId, num: `OBJ-A1-${Date.now()}`, clientId: clientA.id, clientNom: clientA.nom,
+          date: new Date('2026-03-10T10:00:00Z'), subtotal: 1000, remise: 0, total: 1000, statut: 'LIVREE',
+        },
+      });
+      const c2 = await prisma.commande.create({
+        data: {
+          tenantId: tenantAId, num: `OBJ-A2-${Date.now()}`, clientId: clientA.id, clientNom: clientA.nom,
+          date: new Date('2026-03-20T10:00:00Z'), subtotal: 2000, remise: 0, total: 2000, statut: 'LIVREE',
+        },
+      });
+      // Commande non livrée : ne doit pas compter
+      const c3 = await prisma.commande.create({
+        data: {
+          tenantId: tenantAId, num: `OBJ-A3-${Date.now()}`, clientId: clientA.id, clientNom: clientA.nom,
+          date: new Date('2026-03-22T10:00:00Z'), subtotal: 7000, remise: 0, total: 7000, statut: 'EN_ATTENTE_VALIDATION',
+        },
+      });
+      const cB = await prisma.commande.create({
+        data: {
+          tenantId: tenantBId, num: `OBJ-B1-${Date.now()}`, clientId: clientB.id, clientNom: clientB.nom,
+          date: new Date('2026-03-11T10:00:00Z'), subtotal: 9999, remise: 0, total: 9999, statut: 'LIVREE',
+        },
+      });
+      commandesCreees.push(c1.id, c2.id, c3.id, cB.id);
+
+      // 2 nouveaux clients tenant A en mars, 1 en avril
+      for (const d of ['2026-03-05T09:00:00Z', '2026-03-18T09:00:00Z', '2026-04-02T09:00:00Z']) {
+        const cl = await prisma.client.create({
+          data: { tenantId: tenantAId, nom: `ObjClient ${d}`, type: 'Particulier', createdAt: new Date(d) },
+        });
+        clientsCrees.push(cl.id);
+      }
+    });
+
+    afterAll(async () => {
+      await prisma.objectif.deleteMany({ where: { tenantId: { in: [tenantAId, tenantBId] }, mois: MOIS } });
+      await prisma.commande.deleteMany({ where: { id: { in: commandesCreees } } });
+      await prisma.client.deleteMany({ where: { id: { in: clientsCrees } } });
+    });
+
+    it('calcule le réalisé du mois côté serveur et filtre par tenant', async () => {
+      const resA = await request(app.getHttpServer())
+        .get(`/api/v1/objectifs/${MOIS}`)
+        .set('Authorization', `Bearer ${tokenA}`);
+      expect(resA.status).toBe(200);
+      expect(resA.body.mois).toBe(MOIS);
+      expect(resA.body.realise.ca).toBe(3000);
+      expect(resA.body.realise.cmds).toBe(2);
+      expect(resA.body.realise.clients).toBe(2);
+
+      const resB = await request(app.getHttpServer())
+        .get(`/api/v1/objectifs/${MOIS}`)
+        .set('Authorization', `Bearer ${tokenB}`);
+      expect(resB.status).toBe(200);
+      expect(resB.body.realise.ca).toBe(9999);
+      expect(resB.body.realise.cmds).toBe(1);
+    });
+
+    it('crée puis met à jour un objectif (PUT) sans accepter de réalisé fourni', async () => {
+      const put = await request(app.getHttpServer())
+        .put(`/api/v1/objectifs/${MOIS}`)
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ ca: 5000, cmds: 10, clients: 3 });
+      expect(put.status).toBe(200);
+      expect(Number(put.body.objectif.ca)).toBe(5000);
+
+      const injecte = await request(app.getHttpServer())
+        .put(`/api/v1/objectifs/${MOIS}`)
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ ca: 5000, realise: { ca: 999999 } });
+      expect(injecte.status).toBe(400);
+
+      const maj = await request(app.getHttpServer())
+        .put(`/api/v1/objectifs/${MOIS}`)
+        .set('Authorization', `Bearer ${tokenA}`)
+        .send({ ca: 6000, cmds: 12, clients: 4 });
+      expect(maj.status).toBe(200);
+
+      const get = await request(app.getHttpServer())
+        .get(`/api/v1/objectifs/${MOIS}`)
+        .set('Authorization', `Bearer ${tokenA}`);
+      expect(Number(get.body.objectif.ca)).toBe(6000);
+      expect(get.body.objectif.cmds).toBe(12);
+      // Le réalisé reste celui calculé par le serveur
+      expect(get.body.realise.ca).toBe(3000);
+    });
+
+    it('isole les objectifs par tenant', async () => {
+      const resB = await request(app.getHttpServer())
+        .get(`/api/v1/objectifs/${MOIS}`)
+        .set('Authorization', `Bearer ${tokenB}`);
+      expect(resB.body.objectif).toBeNull();
+    });
+
+    it('refuse un mois invalide', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/objectifs/2026-13')
+        .set('Authorization', `Bearer ${tokenA}`);
+      expect(res.status).toBe(400);
+    });
+
+    it('refuse un rôle CLIENT', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/objectifs/${MOIS}`)
+        .set('Authorization', `Bearer ${tokenClient}`);
+      expect(res.status).toBe(403);
+    });
+  });
+
   describe('S0.3 — validation client par admin', () => {
     let adminToken: string;
     let userIdInactif: string;

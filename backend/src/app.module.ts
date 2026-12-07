@@ -24,6 +24,7 @@ import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 import { ApprovisionnementsModule } from './modules/approvisionnements/approvisionnements.module';
 import { ExportsModule } from './modules/exports/exports.module';
 import { PaiementsModule } from './modules/paiements/paiements.module';
+import { ObjectifsModule } from './modules/objectifs/objectifs.module';
 import { PrismaService } from './prisma/prisma.service';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
 
@@ -56,6 +57,7 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
     ApprovisionnementsModule,
     ExportsModule,
     PaiementsModule,
+    ObjectifsModule,
   ],
   providers: [
     PrismaService,

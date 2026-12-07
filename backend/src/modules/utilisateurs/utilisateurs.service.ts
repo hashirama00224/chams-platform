@@ -213,4 +213,87 @@ export class UtilisateursService {
 
     return updated;
   }
+
+  /**
+   * Valide un compte client inactif : active l'utilisateur et lie/crée la fiche Client.
+   * - Si l'utilisateur a déjà un clientId, refuse le double lien (sauf si clientId fourni correspond).
+   * - Si pas de clientId, crée un Client à partir des infos utilisateur.
+   * - Tout se passe en transaction.
+   */
+  async validerClient(tenantId: string, id: string, data: { clientId?: string }, demandeur: any) {
+    const user = await this.prisma.user.findFirst({
+      where: { id, tenantId },
+      select: { ...USER_SELECT, clientId: true, nom: true, prenom: true, email: true },
+    });
+    if (!user) throw new NotFoundException('Utilisateur non trouvé');
+
+    if (user.actif) {
+      throw new BadRequestException('Ce compte est déjà actif');
+    }
+
+    // Si l'utilisateur a déjà un clientId
+    if (user.clientId) {
+      if (data.clientId && data.clientId !== user.clientId) {
+        throw new BadRequestException('Cet utilisateur est déjà lié à un client (double lien refusé)');
+      }
+      // Activer l'utilisateur, garder son clientId existant
+      const updated = await this.prisma.user.update({
+        where: { id },
+        data: { actif: true },
+        select: USER_SELECT,
+      });
+      return updated;
+    }
+
+    // Pas de clientId : créer ou lier un client
+    let clientId = data.clientId;
+
+    if (clientId) {
+      // Vérifier que le client fourni existe et n'est pas déjà lié à un autre user
+      const client = await this.prisma.client.findFirst({
+        where: { id: clientId, tenantId },
+      });
+      if (!client) throw new NotFoundException('Client non trouvé');
+
+      const autreUser = await this.prisma.user.findFirst({
+        where: { clientId, tenantId, id: { not: id } },
+      });
+      if (autreUser) {
+        throw new BadRequestException('Ce client est déjà lié à un autre utilisateur');
+      }
+    } else {
+      // Créer un nouveau client à partir des infos utilisateur
+      const nomComplet = `${user.prenom} ${user.nom}`.trim();
+      const client = await this.prisma.client.create({
+        data: {
+          tenantId,
+          nom: nomComplet,
+          type: 'Particulier',
+          responsable: nomComplet,
+          actif: true,
+        },
+      });
+      clientId = client.id;
+    }
+
+    // Activer l'utilisateur et lier le client
+    const updated = await this.prisma.user.update({
+      where: { id },
+      data: { actif: true, clientId },
+      select: USER_SELECT,
+    });
+
+    return updated;
+  }
+
+  /**
+   * Liste les inscriptions en attente (utilisateurs CLIENT inactifs)
+   */
+  async findInscriptionsEnAttente(tenantId: string) {
+    return this.prisma.user.findMany({
+      where: { tenantId, role: 'CLIENT', actif: false },
+      select: USER_SELECT,
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 }

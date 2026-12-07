@@ -15,6 +15,12 @@ export class UtilisateursController {
     return this.service.findAll(req.user.tenantId, search);
   }
 
+  @Get('inscriptions-en-attente')
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  async getInscriptionsEnAttente(@Req() req: any) {
+    return this.service.findInscriptionsEnAttente(req.user.tenantId);
+  }
+
   @Get(':id')
   @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR')
   async findOne(@Req() req: any, @Param('id') id: string) {
@@ -47,5 +53,15 @@ export class UtilisateursController {
   @Roles('SUPER_ADMIN', 'ADMIN')
   async remove(@Req() req: any, @Param('id') id: string) {
     return this.service.remove(req.user.tenantId, id, req.user);
+  }
+
+  @Post(':id/valider-client')
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  async validerClient(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() body: { clientId?: string },
+  ) {
+    return this.service.validerClient(req.user.tenantId, id, body || {}, req.user);
   }
 }

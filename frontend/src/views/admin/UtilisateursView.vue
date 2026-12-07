@@ -20,6 +20,30 @@
       <div class="stat-item"><div class="val">{{ clientsLies }}</div><div class="lbl">Comptes clients</div></div>
     </div>
 
+    <!-- Inscriptions en attente de validation -->
+    <div v-if="peutGerer && inscriptionsEnAttente.length" class="panel" style="margin-bottom:16px;">
+      <div class="panel-head">
+        <h3><AppIcon name="clock" :size="16" /> Inscriptions en attente ({{ inscriptionsEnAttente.length }})</h3>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Demandeur</th><th>Email</th><th>Date d'inscription</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="u in inscriptionsEnAttente" :key="u.id">
+            <td><strong>{{ u.prenom }} {{ u.nom }}</strong></td>
+            <td>{{ u.email }}</td>
+            <td>{{ formatDateCourte(u.createdAt) }}</td>
+            <td>
+              <button class="btn btn-vert btn-sm" @click="validerInscription(u)" :disabled="saving">
+                <AppIcon name="check" :size="14" /> Valider
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <div class="panel">
       <table>
         <thead>
@@ -151,6 +175,7 @@ const roles = [
 ];
 
 const utilisateurs = ref([]);
+const inscriptionsEnAttente = ref([]);
 const clients = ref([]);
 const moi = ref(JSON.parse(localStorage.getItem('user') || 'null'));
 const { confirm } = useConfirm();
@@ -188,7 +213,7 @@ const utilisateursFiltres = computed(() => {
 });
 
 onMounted(async () => {
-  await Promise.all([chargerUtilisateurs(), chargerClients()]);
+  await Promise.all([chargerUtilisateurs(), chargerClients(), chargerInscriptions()]);
 });
 
 function videForm() {
@@ -210,6 +235,33 @@ async function chargerClients() {
     clients.value = data.data || [];
   } catch {
     clients.value = [];
+  }
+}
+
+async function chargerInscriptions() {
+  try {
+    const { data } = await api.get('/utilisateurs/inscriptions-en-attente');
+    inscriptionsEnAttente.value = data || [];
+  } catch {
+    inscriptionsEnAttente.value = [];
+  }
+}
+
+async function validerInscription(u) {
+  const ok = await confirm({
+    message: `Valider l'inscription de ${u.prenom} ${u.nom} ? Un point de vente sera créé automatiquement.`,
+  });
+  if (!ok) return;
+  saving.value = true;
+  try {
+    await api.post(`/utilisateurs/${u.id}/valider-client`, {});
+    message.value = `Inscription validée pour ${u.prenom} ${u.nom}.`;
+    await Promise.all([chargerUtilisateurs(), chargerInscriptions()]);
+    setTimeout(() => { message.value = ''; }, 4000);
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Erreur lors de la validation.';
+  } finally {
+    saving.value = false;
   }
 }
 

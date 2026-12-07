@@ -11,6 +11,7 @@
     "test": "jest",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:e2e:prepare": "ts-node scripts/prepare-test-db.ts",
+    "test:migrations": "ts-node scripts/verify-empty-db.ts",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
@@ -57,6 +58,7 @@
     "prisma": "^5.0.0",
     "supertest": "^6.0.0",
     "ts-jest": "^29.0.0",
+    "ts-node": "^10.9.2",
     "typescript": "^5.0.0"
   }
 }

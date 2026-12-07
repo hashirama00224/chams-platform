@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { OwnershipGuard } from '../../common/guards/ownership.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CreateCommandeDto } from './dto/create-commande.dto';
 
 @Controller('commandes')
 @UseGuards(JwtAuthGuard, RolesGuard, OwnershipGuard)
@@ -43,8 +44,9 @@ export class CommandesController {
 
   @Post()
   @Roles('SUPER_ADMIN', 'ADMIN', 'COMMERCIAL', 'CLIENT')
-  async create(@Req() req: any, @Body() data: any) {
-    return this.commandesService.create(req.user.tenantId, data, req.user.id);
+  async create(@Req() req: any, @Body() dto: CreateCommandeDto) {
+    // Le client provient exclusivement du JWT : tout clientId du corps est rejeté par le DTO.
+    return this.commandesService.create(req.user.tenantId, dto, req.user.clientId, req.user.id);
   }
 
   @Patch(':id/statut')

@@ -36,11 +36,30 @@ export class CommandesService {
     return convertDecimalToNumber(commande);
   }
 
-  async create(tenantId: string, data: any, utilisateurId?: string) {
-    const { lignes, ...commandeData } = data;
+  /**
+   * Crée une commande client. Le client est déterminé par le JWT (jamais par le corps) ;
+   * prix, remise, total et statut sont calculés côté serveur.
+   */
+  async create(tenantId: string, dto: { lignes: { produitId: string; qte: number }[]; notes?: string }, clientId: string, utilisateurId?: string) {
+    if (!clientId) {
+      throw new BadRequestException('Aucun client associé au compte');
+    }
 
-    // Vérifier le stock et réserver
-    for (const ligne of lignes) {
+    const client = await this.prisma.client.findFirst({ where: { id: clientId, tenantId } });
+    if (!client) throw new NotFoundException('Client non trouvé');
+
+    const estGrossiste = client.type === 'GROSSISTE';
+    const lignesCalculees: {
+      produitId: string;
+      produitNom: string;
+      qte: number;
+      prixUnit: number;
+      prixAchat: number;
+      typePrix: string;
+    }[] = [];
+
+    // Vérifier le stock et calculer les prix côté serveur
+    for (const ligne of dto.lignes) {
       const produit = await this.prisma.produit.findFirst({
         where: { id: ligne.produitId, tenantId },
       });
@@ -52,7 +71,21 @@ export class CommandesService {
           `Stock insuffisant pour ${produit.nom} (disponible: ${stockDispo}, demandé: ${ligne.qte})`,
         );
       }
+
+      const prixUnit = estGrossiste && produit.prixGros ? Number(produit.prixGros) : Number(produit.prixVente);
+      lignesCalculees.push({
+        produitId: produit.id,
+        produitNom: produit.nom,
+        qte: ligne.qte,
+        prixUnit,
+        prixAchat: Number(produit.prixAchat),
+        typePrix: estGrossiste && produit.prixGros ? 'GROS' : 'DETAIL',
+      });
     }
+
+    const subtotal = lignesCalculees.reduce((s, l) => s + l.qte * l.prixUnit, 0);
+    const remise = Math.min(Number(client.remise || 0), subtotal);
+    const total = Math.max(0, subtotal - remise);
 
     // Créer la commande et réserver le stock dans une transaction
     const prefixe = await getPrefixe(this.prisma, tenantId, 'prefixeCommande', 'CMD');
@@ -60,25 +93,25 @@ export class CommandesService {
     return this.prisma.$transaction(async (tx) => {
       const commande = await tx.commande.create({
         data: {
-          ...commandeData,
           tenantId,
-          num: `${prefixe}-${String(await tx.commande.count({ where: { tenantId } }) + 1).padStart(3, '0')}`,
-          lignes: {
-            create: lignes.map((l: any) => ({
-              produitId: l.produitId,
-              produitNom: l.produitNom,
-              qte: l.qte,
-              prixUnit: l.prixUnit,
-              prixAchat: l.prixAchat,
-              typePrix: l.typePrix,
-            })),
-          },
+          num: `${prefixe}-${String((await tx.commande.count({ where: { tenantId } })) + 1).padStart(3, '0')}`,
+          clientId: client.id,
+          clientNom: client.nom,
+          date: new Date(),
+          subtotal,
+          remise,
+          total,
+          statut: 'EN_ATTENTE_VALIDATION',
+          paiementStatut: total > 0 ? 'NON_PAYE' : 'PAYE_COMPTANT',
+          montantPaye: 0,
+          notes: dto.notes,
+          lignes: { create: lignesCalculees },
         },
         include: { lignes: true },
       });
 
       // Réserver le stock
-      for (const ligne of lignes) {
+      for (const ligne of lignesCalculees) {
         await tx.produit.update({
           where: { id: ligne.produitId },
           data: { stockReserve: { increment: ligne.qte } },
@@ -97,22 +130,20 @@ export class CommandesService {
       }
 
       // Mettre à jour le client
-      if (commandeData.clientId) {
-        await tx.client.update({
-          where: { id: commandeData.clientId },
-          data: {
-            lastPurchase: commandeData.date ? new Date(commandeData.date) : new Date(),
-            caTotal: { increment: commandeData.total },
-          },
-        });
-      }
+      await tx.client.update({
+        where: { id: client.id },
+        data: {
+          lastPurchase: new Date(),
+          caTotal: { increment: total },
+        },
+      });
 
       // Historique
       await tx.historiqueCommande.create({
         data: {
           commandeId: commande.id,
           action: 'CREATION',
-          details: `Commande créée avec ${lignes.length} produit(s)`,
+          details: `Commande créée avec ${lignesCalculees.length} produit(s)`,
           utilisateurId,
         },
       });

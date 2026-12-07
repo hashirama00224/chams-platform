@@ -64,11 +64,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { useAuthStore } from '../../stores/auth';
 import api from '../../services/api';
 import { useToast } from '../../composables/useToast';
 
-const auth = useAuthStore();
 const router = useRouter();
 const { toast } = useToast();
 const produits = ref([]);
@@ -108,18 +106,9 @@ async function submitOrder() {
   if (!cart.value.length) return;
   submitting.value = true;
   try {
-    const clientId = auth.user?.clientId;
-    const total = cartTotal.value;
+    // Le serveur calcule le client (JWT), les prix, la remise, le total et le statut.
     await api.post('/commandes', {
-      tenantId: auth.user?.tenantId,
-      clientId,
-      clientNom: auth.user?.nom,
-      date: new Date().toISOString().split('T')[0],
-      lignes: cart.value.map(i => ({ produitId: i.produitId, produitNom: i.nom, qte: i.qte, prixUnit: i.prixUnit, prixAchat: i.prixAchat })),
-      subtotal: total, remise: 0, total,
-      statut: 'EN_ATTENTE_VALIDATION',
-      paiementStatut: 'NON_PAYE',
-      montantPaye: 0,
+      lignes: cart.value.map(i => ({ produitId: i.produitId, qte: i.qte })),
       notes: notes.value,
     });
     cart.value = [];

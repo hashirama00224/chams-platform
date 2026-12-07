@@ -107,6 +107,181 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
     });
   });
 
+  describe('S0.4 — commande client sécurisée', () => {
+    let clientToken: string;
+    let clientId: string;
+    let autreClientId: string;
+    let produitId: string;
+    let produitPrix: number;
+    let produitPrixGros: number;
+    const commandesCreees: string[] = [];
+    let grossisteUserId: string;
+    let grossisteClientId: string;
+
+    beforeAll(async () => {
+      const login = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: 'client@test.ci', password: 'Client123!' });
+      expect(login.status).toBe(200);
+      clientToken = login.body.accessToken;
+      clientId = login.body.user.clientId;
+
+      const clients = await prisma.client.findMany({ where: { tenantId: tenantAId } });
+      autreClientId = clients.find((c) => c.id !== clientId)?.id || clientId;
+
+      const produit = await prisma.produit.findFirst({
+        where: { tenantId: tenantAId, stock: { gt: 20 } },
+        orderBy: { nom: 'asc' },
+      });
+      if (!produit) throw new Error('Produit de test manquant');
+      produitId = produit.id;
+      produitPrix = Number(produit.prixVente);
+      produitPrixGros = produit.prixGros ? Number(produit.prixGros) : produitPrix;
+
+      // Client grossiste + utilisateur
+      const grossiste = await prisma.client.create({
+        data: {
+          tenantId: tenantAId,
+          nom: `Grossiste Test ${Date.now()}`,
+          type: 'GROSSISTE',
+          actif: true,
+        },
+      });
+      grossisteClientId = grossiste.id;
+      const bcrypt = require('bcryptjs');
+      const passwordHash = await bcrypt.hash('Grossiste123!', 12);
+      const gu = await prisma.user.create({
+        data: {
+          tenantId: tenantAId,
+          email: `grossiste-${Date.now()}@test.ci`,
+          passwordHash,
+          nom: 'Grossiste',
+          prenom: 'Test',
+          role: 'CLIENT',
+          clientId: grossiste.id,
+          actif: true,
+        },
+      });
+      grossisteUserId = gu.id;
+    });
+
+    afterAll(async () => {
+      // Nettoyage : supprimer les commandes créées et libérer les réservations
+      for (const id of commandesCreees) {
+        const commande = await prisma.commande.findUnique({ where: { id }, include: { lignes: true } });
+        if (commande) {
+          for (const ligne of commande.lignes) {
+            await prisma.produit.update({
+              where: { id: ligne.produitId },
+              data: { stockReserve: { decrement: ligne.qte } },
+            });
+          }
+          await prisma.commande.delete({ where: { id } });
+        }
+      }
+      if (grossisteUserId) await prisma.user.delete({ where: { id: grossisteUserId } });
+      if (grossisteClientId) await prisma.client.delete({ where: { id: grossisteClientId } });
+    });
+
+    it('calcule prix, sous-total, remise, total, statut et montantPaye côté serveur', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/commandes')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({ lignes: [{ produitId, qte: 2 }], notes: 'Commande test S0.4' });
+
+      expect([200, 201]).toContain(res.status);
+      commandesCreees.push(res.body.id);
+      const client = await prisma.client.findUnique({ where: { id: clientId } });
+      const remise = Number(client?.remise || 0);
+      expect(Number(res.body.subtotal)).toBe(produitPrix * 2);
+      expect(Number(res.body.remise)).toBe(remise);
+      expect(Number(res.body.total)).toBe(Math.max(0, produitPrix * 2 - remise));
+      expect(res.body.statut).toBe('EN_ATTENTE_VALIDATION');
+      expect(Number(res.body.montantPaye)).toBe(0);
+      expect(res.body.clientId).toBe(clientId);
+      expect(res.body.lignes[0].prixUnit).toBe(produitPrix);
+    });
+
+    it('applique le prix grossiste au client de type GROSSISTE', async () => {
+      const login = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: (await prisma.user.findUnique({ where: { id: grossisteUserId } }))!.email, password: 'Grossiste123!' });
+      expect(login.status).toBe(200);
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/commandes')
+        .set('Authorization', `Bearer ${login.body.accessToken}`)
+        .send({ lignes: [{ produitId, qte: 1 }] });
+
+      expect([200, 201]).toContain(res.status);
+      commandesCreees.push(res.body.id);
+      expect(Number(res.body.lignes[0].prixUnit)).toBe(produitPrixGros);
+    });
+
+    it('rejette un clientId fourni dans le corps', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/commandes')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({ lignes: [{ produitId, qte: 1 }], clientId: autreClientId });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejette un total fourni dans le corps', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/commandes')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({ lignes: [{ produitId, qte: 1 }], total: 1 });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejette un statut fourni dans le corps', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/commandes')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({ lignes: [{ produitId, qte: 1 }], statut: 'LIVREE' });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejette un montantPaye fourni dans le corps', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/commandes')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({ lignes: [{ produitId, qte: 1 }], montantPaye: 999999 });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejette un prixUnit fourni dans une ligne', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/commandes')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({ lignes: [{ produitId, qte: 1, prixUnit: 1 }] });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejette qte = 0', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/commandes')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({ lignes: [{ produitId, qte: 0 }] });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejette qte négative', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/commandes')
+        .set('Authorization', `Bearer ${clientToken}`)
+        .send({ lignes: [{ produitId, qte: -5 }] });
+
+      expect(res.status).toBe(400);
+    });
+  });
+
   describe('S0.3 — validation client par admin', () => {
     let adminToken: string;
     let userIdInactif: string;

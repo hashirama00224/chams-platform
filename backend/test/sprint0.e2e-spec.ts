@@ -2,8 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
 import { securityHeaders } from '../src/common/security';
+import { PrismaClient } from '@prisma/client';
 
 /**
  * Tests d'abus du Sprint 0.
@@ -11,11 +11,15 @@ import { securityHeaders } from '../src/common/security';
  */
 describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: PrismaClient;
   let tenantAId: string;
   let tenantBId: string;
 
   beforeAll(async () => {
+    prisma = new PrismaClient({
+      datasources: { db: { url: process.env.DATABASE_URL_ADMIN || process.env.DATABASE_URL } },
+    });
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -27,7 +31,6 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
     );
     await app.init();
-    prisma = app.get(PrismaService);
 
     const tenantA = await prisma.tenant.findUnique({ where: { slug: 'chams-demo' } });
     const tenantB = await prisma.tenant.findUnique({ where: { slug: 'chams-tenant-b' } });
@@ -38,6 +41,7 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+    await prisma.$disconnect();
   });
 
   describe('S0.1 — inscription stricte', () => {
@@ -970,6 +974,122 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
         expect(JSON.stringify(res.body.message)).toContain(champInterdit);
       },
     );
+  });
+
+  describe('S0.6 — isolation PostgreSQL (RLS forcée)', () => {
+    let adminToken: string;
+    let appPrisma: PrismaClient;
+    const tablesAvecTenant = [
+      'parametres_entreprise',
+      'users',
+      'clients',
+      'produits',
+      'mouvements_stock',
+      'commandes',
+      'paiements',
+      'fournisseurs',
+      'achats',
+      'livraisons',
+      'proformas',
+      'ecritures_comptables',
+      'comptes_bancaires',
+      'mouvements_tresorerie',
+      'notifications',
+      'audit_logs',
+      'sync_operations',
+      'objectifs',
+    ];
+
+    beforeAll(async () => {
+      const login = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: 'admin@chams.ci', password: 'Admin123!' });
+      expect(login.status).toBe(200);
+      adminToken = login.body.accessToken;
+      appPrisma = new PrismaClient({
+        datasources: { db: { url: process.env.DATABASE_URL } },
+      });
+    });
+
+    afterAll(async () => {
+      if (appPrisma) await appPrisma.$disconnect();
+    });
+
+    it('utilise un rôle applicatif non superuser, non BYPASSRLS et non propriétaire', async () => {
+      const [role] = await appPrisma.$queryRawUnsafe<any[]>(
+        `SELECT current_user AS username, rolsuper, rolbypassrls, rolcreatedb, rolcreaterole
+           FROM pg_roles WHERE rolname = current_user`,
+      );
+      expect(role.rolsuper).toBe(false);
+      expect(role.rolbypassrls).toBe(false);
+
+      const [proprietaire] = await appPrisma.$queryRawUnsafe<any[]>(
+        `SELECT pg_get_userbyid(c.relowner) AS proprietaire
+           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relname = 'clients'`,
+      );
+      expect(proprietaire.proprietaire).not.toBe(role.username);
+    });
+
+    it('force RLS sur toutes les tables à tenantId', async () => {
+      const lignes = await appPrisma.$queryRawUnsafe<any[]>(
+        `SELECT relname, relrowsecurity, relforcerowsecurity
+           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND relname = ANY($1::text[])`,
+        tablesAvecTenant,
+      );
+      expect(lignes).toHaveLength(tablesAvecTenant.length);
+      for (const ligne of lignes) {
+        expect({ table: ligne.relname, enable: ligne.relrowsecurity }).toEqual({
+          table: ligne.relname,
+          enable: true,
+        });
+        expect({ table: ligne.relname, force: ligne.relforcerowsecurity }).toEqual({
+          table: ligne.relname,
+          force: true,
+        });
+      }
+    });
+
+    it('isole les lignes en SQL direct selon app.tenant_id (SET LOCAL)', async () => {
+      const compter = (tenantId: string, cible: string) =>
+        appPrisma.$transaction(async (tx) => {
+          await tx.$executeRawUnsafe(`SELECT set_config('app.tenant_id', $1, true)`, tenantId);
+          const [ligne] = await tx.$queryRawUnsafe<any[]>(
+            `SELECT COUNT(*)::int AS n FROM clients WHERE "tenantId" = $1`,
+            cible,
+          );
+          return ligne.n as number;
+        });
+
+      const clientsA = await prisma.client.count({ where: { tenantId: tenantAId } });
+      const clientsB = await prisma.client.count({ where: { tenantId: tenantBId } });
+      expect(clientsA).toBeGreaterThan(0);
+      expect(clientsB).toBeGreaterThan(0);
+
+      expect(await compter(tenantAId, tenantAId)).toBe(clientsA);
+      expect(await compter(tenantAId, tenantBId)).toBe(0);
+      expect(await compter(tenantBId, tenantBId)).toBe(clientsB);
+      expect(await compter(tenantBId, tenantAId)).toBe(0);
+    });
+
+    it('refuse une insertion cross-tenant malgré app.tenant_id', async () => {
+      await expect(
+        appPrisma.$transaction(async (tx) => {
+          await tx.$executeRawUnsafe(`SELECT set_config('app.tenant_id', $1, true)`, tenantAId);
+          await tx.client.create({
+            data: { tenantId: tenantBId, nom: 'Intrusion RLS', type: 'Particulier' },
+          });
+        }),
+      ).rejects.toThrow();
+    });
+
+    it('refuse un tenantId de requête différent du JWT (TenantGuard global)', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/clients?tenantId=${tenantBId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(res.status).toBe(403);
+    });
   });
 
   describe('S0.2 — résolution du tenant côté serveur', () => {

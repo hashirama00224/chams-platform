@@ -2,7 +2,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { PrismaClient } from '@prisma/client';
 
 /**
  * Tests e2e Phase 1 :
@@ -17,7 +17,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
  */
 describe('Phase 1 â€” Documents & administration (e2e)', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: PrismaClient;
   let authToken: string;
   let tenantId: string;
   let proformaId: string;
@@ -32,7 +32,9 @@ describe('Phase 1 â€” Documents & administration (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    prisma = app.get(PrismaService);
+    prisma = new PrismaClient({
+      datasources: { db: { url: process.env.DATABASE_URL_ADMIN || process.env.DATABASE_URL } },
+    });
     app.setGlobalPrefix('api/v1');
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
@@ -98,6 +100,7 @@ describe('Phase 1 â€” Documents & administration (e2e)', () => {
         });
       }
     } finally {
+      await prisma.$disconnect();
       await app.close();
     }
   });

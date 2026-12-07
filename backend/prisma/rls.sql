@@ -1,81 +1,171 @@
--- Row-Level Security (RLS) pour CHAMS ENTREPRISE GROUPS
--- Isolation multi-tenant au niveau PostgreSQL
--- Note: Prisma utilise camelCase pour les colonnes, d'où les guillemets
-
--- Activer RLS sur toutes les tables métier
-ALTER TABLE clients ENABLE ROW LEVEL SECURITY;
-ALTER TABLE produits ENABLE ROW LEVEL SECURITY;
-ALTER TABLE commandes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE achats ENABLE ROW LEVEL SECURITY;
-ALTER TABLE livraisons ENABLE ROW LEVEL SECURITY;
-ALTER TABLE proformas ENABLE ROW LEVEL SECURITY;
-ALTER TABLE fournisseurs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE comptes_bancaires ENABLE ROW LEVEL SECURITY;
-ALTER TABLE mouvements_tresorerie ENABLE ROW LEVEL SECURITY;
-ALTER TABLE ecritures_comptables ENABLE ROW LEVEL SECURITY;
-ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
-ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE sync_operations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE objectifs ENABLE ROW LEVEL SECURITY;
-ALTER TABLE mouvements_stock ENABLE ROW LEVEL SECURITY;
-
--- Créer les politiques d'isolation par tenant
--- Utilisation de current_setting avec cast en text (les colonnes sont text, pas uuid)
-CREATE POLICY tenant_isolation_clients ON clients
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_produits ON produits
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_commandes ON commandes
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_achats ON achats
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_livraisons ON livraisons
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_proformas ON proformas
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_fournisseurs ON fournisseurs
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_comptes ON comptes_bancaires
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_mouvements_treso ON mouvements_tresorerie
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_ecritures ON ecritures_comptables
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_notifications ON notifications
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_audit ON audit_logs
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_sync ON sync_operations
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_objectifs ON objectifs
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
-CREATE POLICY tenant_isolation_mouvements_stock ON mouvements_stock
-  USING ("tenantId" = current_setting('app.tenant_id', true)::text);
-
--- NOTE: FORCE RLS désactivé pour permettre le fonctionnement de l'application.
--- RLS est activé (ENABLE) mais pas forcé (NO FORCE) pour le propriétaire de la table.
--- Cela permet à l'application (qui se connecte en tant que propriétaire) de fonctionner
--- tout en gardant les politiques RLS comme couche de défense supplémentaire.
--- En production, implémenter un middleware qui définit le contexte tenant par requête
--- pour activer FORCE RLS de manière sécurisée.
+-- Row-Level Security (RLS) — CHAMS ENTREPRISE GROUPS
+-- Isolation multi-tenant au niveau PostgreSQL (S0.6)
 --
--- Pour activer FORCE RLS en production (après implémentation du middleware) :
--- ALTER TABLE clients FORCE ROW LEVEL SECURITY;
--- (répéter pour toutes les tables)
+-- Ce fichier est la référence DBA. L'application automatise exactement les
+-- mêmes opérations via `npm run db:rls` (scripts/setup-rls.ts), qui crée aussi
+-- le rôle applicatif et accorde les privilèges.
+--
+-- Prérequis :
+--   * exécuter avec un rôle propriétaire des tables ou superuser ;
+--   * l'application se connecte avec un rôle DISTINCT, non superuser,
+--     non BYPASSRLS et non propriétaire (ex. chams_app) ;
+--   * chaque transaction applicative exécute :
+--       SELECT set_config('app.tenant_id', $tenantId, true);
+--     (`SET LOCAL`, porté par la transaction de la requête).
+--
+-- Tables possédant une colonne "tenantId" (18) :
+--   parametres_entreprise, users, clients, produits, mouvements_stock,
+--   commandes, paiements, fournisseurs, achats, livraisons, proformas,
+--   ecritures_comptables, comptes_bancaires, mouvements_tresorerie,
+--   notifications, audit_logs, sync_operations, objectifs.
 
--- Vérification
-SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public';
+-- 1. Rôle applicatif (adapter le mot de passe via une variable d'environnement)
+-- CREATE ROLE chams_app LOGIN PASSWORD '***'
+--   NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS NOINHERIT;
+-- GRANT CONNECT ON DATABASE chams TO chams_app;
+-- GRANT USAGE ON SCHEMA public TO chams_app;
+-- GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO chams_app;
+-- GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO chams_app;
+-- ALTER DEFAULT PRIVILEGES IN SCHEMA public
+--   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO chams_app;
+-- ALTER DEFAULT PRIVILEGES IN SCHEMA public
+--   GRANT USAGE, SELECT ON SEQUENCES TO chams_app;
+
+-- 2. Activation + FORCE + politiques (USING et WITH CHECK)
+ALTER TABLE parametres_entreprise ENABLE ROW LEVEL SECURITY;
+ALTER TABLE parametres_entreprise FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON parametres_entreprise;
+CREATE POLICY tenant_isolation ON parametres_entreprise
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE users FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON users;
+CREATE POLICY tenant_isolation ON users
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE clients ENABLE ROW LEVEL SECURITY;
+ALTER TABLE clients FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON clients;
+CREATE POLICY tenant_isolation ON clients
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE produits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE produits FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON produits;
+CREATE POLICY tenant_isolation ON produits
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE mouvements_stock ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mouvements_stock FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON mouvements_stock;
+CREATE POLICY tenant_isolation ON mouvements_stock
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE commandes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE commandes FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON commandes;
+CREATE POLICY tenant_isolation ON commandes
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE paiements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE paiements FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON paiements;
+CREATE POLICY tenant_isolation ON paiements
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE fournisseurs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE fournisseurs FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON fournisseurs;
+CREATE POLICY tenant_isolation ON fournisseurs
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE achats ENABLE ROW LEVEL SECURITY;
+ALTER TABLE achats FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON achats;
+CREATE POLICY tenant_isolation ON achats
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE livraisons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE livraisons FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON livraisons;
+CREATE POLICY tenant_isolation ON livraisons
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE proformas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE proformas FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON proformas;
+CREATE POLICY tenant_isolation ON proformas
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE ecritures_comptables ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ecritures_comptables FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON ecritures_comptables;
+CREATE POLICY tenant_isolation ON ecritures_comptables
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE comptes_bancaires ENABLE ROW LEVEL SECURITY;
+ALTER TABLE comptes_bancaires FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON comptes_bancaires;
+CREATE POLICY tenant_isolation ON comptes_bancaires
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE mouvements_tresorerie ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mouvements_tresorerie FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON mouvements_tresorerie;
+CREATE POLICY tenant_isolation ON mouvements_tresorerie
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON notifications;
+CREATE POLICY tenant_isolation ON notifications
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE audit_logs FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON audit_logs;
+CREATE POLICY tenant_isolation ON audit_logs
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE sync_operations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sync_operations FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON sync_operations;
+CREATE POLICY tenant_isolation ON sync_operations
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+ALTER TABLE objectifs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE objectifs FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON objectifs;
+CREATE POLICY tenant_isolation ON objectifs
+  USING ("tenantId" = current_setting('app.tenant_id', true)::text)
+  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::text);
+
+-- 3. Contrôle
+SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+ WHERE n.nspname = 'public'
+   AND c.relname IN (
+     'parametres_entreprise','users','clients','produits','mouvements_stock',
+     'commandes','paiements','fournisseurs','achats','livraisons','proformas',
+     'ecritures_comptables','comptes_bancaires','mouvements_tresorerie',
+     'notifications','audit_logs','sync_operations','objectifs'
+   )
+ ORDER BY c.relname;

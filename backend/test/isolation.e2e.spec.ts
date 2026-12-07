@@ -2,11 +2,11 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { PrismaClient } from '@prisma/client';
 
 describe('Multi-tenant Isolation (e2e)', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: PrismaClient;
   let tenant1Id: string;
   let tenant2Id: string;
   let token1: string;
@@ -22,7 +22,9 @@ describe('Multi-tenant Isolation (e2e)', () => {
     app.useGlobalPipes(new (require('@nestjs/common').ValidationPipe)({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
 
-    prisma = moduleFixture.get(PrismaService);
+    prisma = new PrismaClient({
+      datasources: { db: { url: process.env.DATABASE_URL_ADMIN || process.env.DATABASE_URL } },
+    });
 
     // RÃ©soudre le tenant de dÃ©monstration par slug (portable entre environnements)
     const tenant = await prisma.tenant.findUnique({ where: { slug: 'chams-demo' } });
@@ -32,6 +34,7 @@ describe('Multi-tenant Isolation (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+    await prisma.$disconnect();
   });
 
   it('should not return data from another tenant', async () => {

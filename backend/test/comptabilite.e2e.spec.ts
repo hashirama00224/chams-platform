@@ -2,11 +2,11 @@
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
-import { PrismaService } from '../src/prisma/prisma.service';
+import { PrismaClient } from '@prisma/client';
 
 describe('ComptabilitÃ© (e2e)', () => {
   let app: INestApplication;
-  let prisma: PrismaService;
+  let prisma: PrismaClient;
   let authToken: string;
   let tenantId: string;
 
@@ -16,7 +16,9 @@ describe('ComptabilitÃ© (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    prisma = app.get(PrismaService);
+    prisma = new PrismaClient({
+      datasources: { db: { url: process.env.DATABASE_URL_ADMIN || process.env.DATABASE_URL } },
+    });
     app.setGlobalPrefix('api/v1');
     app.useGlobalPipes(new (require('@nestjs/common').ValidationPipe)({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
@@ -33,6 +35,7 @@ describe('ComptabilitÃ© (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+    await prisma.$disconnect();
   });
 
   it('should create an accounting entry', async () => {

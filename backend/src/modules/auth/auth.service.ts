@@ -105,45 +105,50 @@ export class AuthService {
 
   async login(email: string, password: string, host?: string) {
     const tenantId = await this.resolveTenantId(host);
-    const user = await this.validateUser(email, password, tenantId);
 
-    const payload = {
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-      tenantId: user.tenantId,
-    };
+    // `users` et `refresh_tokens` sont interrogées dans la transaction tenant
+    // (RLS forcée, S0.6).
+    return this.prisma.withTenant(tenantId, async () => {
+      const user = await this.validateUser(email, password, tenantId);
 
-    const accessToken = this.jwtService.sign(payload, { expiresIn: '15m' });
-    const refreshToken = this.jwtService.sign(payload, { expiresIn: '7d' });
-
-    // Stocker le refresh token (upsert pour gérer les connexions concurrentes)
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const tokenHash = hashToken(refreshToken);
-    await this.prisma.refreshToken.upsert({
-      where: { tokenHash },
-      update: { expiresAt },
-      create: {
-        userId: user.id,
-        tokenHash,
-        token: refreshToken,
-        expiresAt,
-      },
-    });
-
-    return {
-      accessToken,
-      refreshToken,
-      user: {
-        id: user.id,
+      const payload = {
+        sub: user.id,
         email: user.email,
-        nom: user.nom,
-        prenom: user.prenom,
         role: user.role,
         tenantId: user.tenantId,
-        clientId: user.clientId,
-      },
-    };
+      };
+
+      const accessToken = this.jwtService.sign(payload, { expiresIn: '15m' });
+      const refreshToken = this.jwtService.sign(payload, { expiresIn: '7d' });
+
+      // Stocker le refresh token (upsert pour gérer les connexions concurrentes)
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const tokenHash = hashToken(refreshToken);
+      await this.prisma.refreshToken.upsert({
+        where: { tokenHash },
+        update: { expiresAt },
+        create: {
+          userId: user.id,
+          tokenHash,
+          token: refreshToken,
+          expiresAt,
+        },
+      });
+
+      return {
+        accessToken,
+        refreshToken,
+        user: {
+          id: user.id,
+          email: user.email,
+          nom: user.nom,
+          prenom: user.prenom,
+          role: user.role,
+          tenantId: user.tenantId,
+          clientId: user.clientId,
+        },
+      };
+    });
   }
 
   async register(
@@ -158,102 +163,117 @@ export class AuthService {
     host?: string,
   ) {
     const tenantId = await this.resolveTenantId(host);
-    const existing = await this.prisma.user.findUnique({
-      where: { tenantId_email: { tenantId, email: data.email } },
-    });
 
-    if (existing) {
-      throw new ConflictException('Un utilisateur avec cet email existe déjà');
-    }
-
-    const passwordHash = await bcrypt.hash(data.motDePasse, 12);
-
-    // Créer le client associé + utilisateur inactif dans une transaction
-    const result = await this.prisma.$transaction(async (tx) => {
-      const nomComplet = data.nom.trim();
-      const client = await tx.client.create({
-        data: {
-          tenantId,
-          nom: nomComplet,
-          type: data.typeClient || 'Particulier',
-          tel: data.tel || null,
-          responsable: nomComplet,
-          adresse: data.adresse || null,
-          actif: true,
-        },
+    return this.prisma.withTenant(tenantId, async () => {
+      const existing = await this.prisma.user.findUnique({
+        where: { tenantId_email: { tenantId, email: data.email } },
       });
 
-      const user = await tx.user.create({
-        data: {
-          tenantId,
-          email: data.email,
-          passwordHash,
-          nom: nomComplet,
-          prenom: '',
-          role: 'CLIENT',
-          clientId: client.id,
-          actif: false, // Inactif jusqu'à validation admin (S0.3)
-        },
+      if (existing) {
+        throw new ConflictException('Un utilisateur avec cet email existe déjà');
+      }
+
+      const passwordHash = await bcrypt.hash(data.motDePasse, 12);
+
+      // Créer le client associé + utilisateur inactif dans une transaction
+      const result = await this.prisma.$transaction(async (tx) => {
+        const nomComplet = data.nom.trim();
+        const client = await tx.client.create({
+          data: {
+            tenantId,
+            nom: nomComplet,
+            type: data.typeClient || 'Particulier',
+            tel: data.tel || null,
+            responsable: nomComplet,
+            adresse: data.adresse || null,
+            actif: true,
+          },
+        });
+
+        const user = await tx.user.create({
+          data: {
+            tenantId,
+            email: data.email,
+            passwordHash,
+            nom: nomComplet,
+            prenom: '',
+            role: 'CLIENT',
+            clientId: client.id,
+            actif: false, // Inactif jusqu'à validation admin (S0.3)
+          },
+        });
+
+        return { user, client };
       });
 
-      return { user, client };
+      return {
+        id: result.user.id,
+        email: result.user.email,
+        nom: result.user.nom,
+        role: result.user.role,
+        clientId: result.client.id,
+        actif: false,
+      };
     });
-
-    return {
-      id: result.user.id,
-      email: result.user.email,
-      nom: result.user.nom,
-      role: result.user.role,
-      clientId: result.client.id,
-      actif: false,
-    };
   }
 
   async refreshToken(token: string) {
-    const stored = await this.prisma.refreshToken.findUnique({
-      where: { tokenHash: hashToken(token) },
-      include: { user: true },
-    });
-
-    if (!stored || stored.expiresAt < new Date()) {
+    let payloadToken: { tenantId?: string };
+    try {
+      payloadToken = this.jwtService.verify<{ tenantId?: string }>(token);
+    } catch {
+      throw new UnauthorizedException('Refresh token invalide ou expiré');
+    }
+    if (!payloadToken?.tenantId) {
       throw new UnauthorizedException('Refresh token invalide ou expiré');
     }
 
-    const user = stored.user;
-    if (!user.actif) {
-      throw new UnauthorizedException('Compte désactivé');
-    }
+    return this.prisma.withTenant(payloadToken.tenantId, async () => {
+      const stored = await this.prisma.refreshToken.findUnique({
+        where: { tokenHash: hashToken(token) },
+        include: { user: true },
+      });
 
-    // Supprimer l'ancien refresh token (rotation, idempotent : un refresh
-    // concurrent peut l'avoir déjà supprimé)
-    await this.prisma.refreshToken.deleteMany({ where: { id: stored.id } });
+      if (!stored || stored.expiresAt < new Date()) {
+        throw new UnauthorizedException('Refresh token invalide ou expiré');
+      }
 
-    const payload = {
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-      tenantId: user.tenantId,
-    };
+      const user = stored.user;
+      if (!user.actif || user.tenantId !== payloadToken.tenantId) {
+        throw new UnauthorizedException('Compte désactivé');
+      }
 
-    const accessToken = this.jwtService.sign(payload, { expiresIn: '15m' });
-    const newRefreshToken = this.jwtService.sign(payload, { expiresIn: '7d' });
+      // Supprimer l'ancien refresh token (rotation, idempotent : un refresh
+      // concurrent peut l'avoir déjà supprimé)
+      await this.prisma.refreshToken.deleteMany({ where: { id: stored.id } });
 
-    // `upsert` rend la rotation idempotente : deux requêtes de refresh
-    // concurrentes peuvent produire le même jeton signé dans la même seconde.
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    const newTokenHash = hashToken(newRefreshToken);
-    await this.prisma.refreshToken.upsert({
-      where: { tokenHash: newTokenHash },
-      update: { expiresAt },
-      create: {
-        userId: user.id,
-        tokenHash: newTokenHash,
-        token: newRefreshToken,
-        expiresAt,
-      },
+      const payload = {
+        sub: user.id,
+        email: user.email,
+        role: user.role,
+        tenantId: user.tenantId,
+      };
+
+      const accessToken = this.jwtService.sign(payload, { expiresIn: '15m' });
+      const newRefreshToken = this.jwtService.sign(payload, { expiresIn: '7d' });
+
+      // `upsert` rend la rotation idempotente : deux requêtes de refresh
+      // concurrentes peuvent produire le même jeton signé dans la même seconde.
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const newTokenHash = hashToken(newRefreshToken);
+      await this.prisma.refreshToken.upsert({
+        where: { tokenHash: newTokenHash },
+        update: { expiresAt },
+        create: {
+          userId: user.id,
+          tokenHash: newTokenHash,
+          token: newRefreshToken,
+          expiresAt,
+        },
+      });
+
+      return { accessToken, refreshToken: newRefreshToken };
     });
-
-    return { accessToken, refreshToken: newRefreshToken };
   }
 
   async logout(token: string) {

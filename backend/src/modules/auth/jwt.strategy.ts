@@ -14,20 +14,26 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: { sub: string; email: string; role: string; tenantId: string }) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.sub },
+    if (!payload?.tenantId) return null;
+
+    // `users` est protégée par RLS : on ouvre la transaction tenant avant
+    // de charger l'utilisateur (S0.6).
+    return this.prisma.withTenant(payload.tenantId, async () => {
+      const user = await this.prisma.user.findUnique({
+        where: { id: payload.sub },
+      });
+
+      if (!user || !user.actif || user.tenantId !== payload.tenantId) {
+        return null;
+      }
+
+      return {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        tenantId: user.tenantId,
+        clientId: user.clientId,
+      };
     });
-
-    if (!user || !user.actif) {
-      return null;
-    }
-
-    return {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      tenantId: user.tenantId,
-      clientId: user.clientId,
-    };
   }
 }

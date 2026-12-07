@@ -21,7 +21,7 @@ export class ExportsController {
   async exporter(
     @Req() req: any,
     @Param('entite') entite: string,
-    @Res() res: Response,
+    @Res({ passthrough: true }) res: Response,
     @Query('debut') debut?: string,
     @Query('fin') fin?: string,
   ) {
@@ -35,6 +35,8 @@ export class ExportsController {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Cache-Control', 'no-store');
-    res.send(contenu);
+    // Passthrough : la réponse est envoyée après le commit de la transaction
+    // de requête (donc après l'écriture du journal d'audit).
+    return contenu;
   }
 }

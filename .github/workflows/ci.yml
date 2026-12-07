@@ -53,6 +53,12 @@ jobs:
       - run: cd backend && npx ts-node prisma/seed.test.ts
         env:
           DATABASE_URL: postgresql://chams:chams@localhost:5432/chams_test
+      - name: Appliquer la RLS forcée et le rôle applicatif
+        run: cd backend && npx ts-node scripts/setup-rls.ts
+        env:
+          DATABASE_URL_ADMIN: postgresql://chams:chams@localhost:5432/chams_test
+          APP_DB_ROLE: chams_app
+          APP_DB_PASSWORD: chams_app
       - run: cd backend && npx nest build
         env:
           DATABASE_URL: postgresql://chams:chams@localhost:5432/chams_test
@@ -63,8 +69,9 @@ jobs:
           JWT_REFRESH_SECRET: ci-test-refresh-secret
       - run: cd backend && npx jest --config ./test/jest-e2e.json --runInBand
         env:
-          DATABASE_URL: postgresql://chams:chams@localhost:5432/chams_test
-          DATABASE_URL_TEST: postgresql://chams:chams@localhost:5432/chams_test
+          DATABASE_URL: postgresql://chams_app:chams_app@localhost:5432/chams_test
+          DATABASE_URL_ADMIN: postgresql://chams:chams@localhost:5432/chams_test
+          DATABASE_URL_TEST: postgresql://chams_app:chams_app@localhost:5432/chams_test
           JWT_SECRET: ci-test-secret
           JWT_REFRESH_SECRET: ci-test-refresh-secret
           NODE_ENV: test

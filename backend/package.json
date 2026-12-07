@@ -12,6 +12,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:e2e:prepare": "ts-node scripts/prepare-test-db.ts",
     "test:migrations": "ts-node scripts/verify-empty-db.ts",
+    "db:rls": "ts-node scripts/setup-rls.ts",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

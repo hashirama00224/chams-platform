@@ -45,4 +45,14 @@ if (!nomBase.endsWith('_test')) {
   );
 }
 
+// Les fixtures utilisent un rôle propriétaire/superuser distinct du rôle
+// applicatif (S0.6). Il doit aussi pointer vers une base de test.
+const adminUrl = process.env.DATABASE_URL_ADMIN;
+if (adminUrl) {
+  const nomAdmin = decodeURIComponent(new URL(adminUrl).pathname.replace(/^\//, ''));
+  if (!nomAdmin.endsWith('_test')) {
+    throw new Error(`Suite e2e refusée : DATABASE_URL_ADMIN cible « ${nomAdmin} ».`);
+  }
+}
+
 process.env.NODE_ENV = 'test';

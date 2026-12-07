@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
@@ -27,6 +27,8 @@ import { PaiementsModule } from './modules/paiements/paiements.module';
 import { ObjectifsModule } from './modules/objectifs/objectifs.module';
 import { PrismaService } from './prisma/prisma.service';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
+import { TenantGuard } from './common/guards/tenant.guard';
+import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
 
 @Module({
   imports: [
@@ -61,6 +63,15 @@ import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
   ],
   providers: [
     PrismaService,
+    // Ordre garanti : authentification JWT puis vérification du tenant.
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: TenantGuard,
+    },
     {
       provide: APP_INTERCEPTOR,
       useClass: TenantInterceptor,

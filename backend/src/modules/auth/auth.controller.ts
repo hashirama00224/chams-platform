@@ -15,12 +15,14 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshTokenDto } from './dto/token.dto';
+import { Public } from '../../common/decorators/public.decorator';
 
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}
 
   @Post('login')
+  @Public()
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() body: LoginDto,
@@ -44,12 +46,14 @@ export class AuthController {
   }
 
   @Post('register')
+  @Public()
   @HttpCode(HttpStatus.CREATED)
   async register(@Body() body: RegisterDto, @Headers('host') host: string) {
     return this.authService.register(body, host);
   }
 
   @Post('refresh')
+  @Public()
   @HttpCode(HttpStatus.OK)
   async refresh(@Req() req: any, @Body() body: RefreshTokenDto, @Res({ passthrough: true }) res: Response) {
     // Lire le refresh token depuis le cookie (web) ou le body (Android)

@@ -223,7 +223,6 @@ describe('Phase 2 â€” WhatsApp, approvisionnements, tournÃ©es, exports (e
           total: Number(commande.total),
           commission: 500,
           carburant: 1000,
-          notes: 'TournÃ©e de test e2e Phase 2',
         });
 
       expect(creation.status).toBe(201);

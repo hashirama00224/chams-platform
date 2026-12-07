@@ -3,6 +3,7 @@ import { ParametresService } from './parametres.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { UpdateParametresDto } from './dto/parametres.dto';
 
 @Controller('parametres')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -17,7 +18,7 @@ export class ParametresController {
 
   @Patch()
   @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR')
-  async update(@Req() req: any, @Body() data: any) {
+  async update(@Req() req: any, @Body() data: UpdateParametresDto) {
     return this.service.update(req.user.tenantId, data);
   }
 }

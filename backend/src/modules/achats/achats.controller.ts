@@ -3,6 +3,7 @@ import { AchatsService } from './achats.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CreateAchatDto } from './dto/achat.dto';
 
 @Controller('achats')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -23,7 +24,7 @@ export class AchatsController {
 
   @Post()
   @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK')
-  async create(@Req() req: any, @Body() data: any) {
+  async create(@Req() req: any, @Body() data: CreateAchatDto) {
     return this.service.create(req.user.tenantId, data, req.user.id);
   }
 

@@ -3,6 +3,7 @@ import { ProduitsService } from './produits.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CreateProduitDto, UpdateProduitDto, UpdateStockDto } from './dto/produit.dto';
 
 @Controller('produits')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -41,13 +42,13 @@ export class ProduitsController {
 
   @Post()
   @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK')
-  async create(@Req() req: any, @Body() data: any) {
+  async create(@Req() req: any, @Body() data: CreateProduitDto) {
     return this.produitsService.create(req.user.tenantId, data);
   }
 
   @Patch(':id')
   @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK')
-  async update(@Req() req: any, @Param('id') id: string, @Body() data: any) {
+  async update(@Req() req: any, @Param('id') id: string, @Body() data: UpdateProduitDto) {
     return this.produitsService.update(req.user.tenantId, id, data);
   }
 
@@ -59,7 +60,7 @@ export class ProduitsController {
 
   @Post(':id/stock')
   @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK', 'CAISSIER')
-  async updateStock(@Req() req: any, @Param('id') id: string, @Body() body: { quantite: number; type: string; motif?: string }) {
+  async updateStock(@Req() req: any, @Param('id') id: string, @Body() body: UpdateStockDto) {
     return this.produitsService.updateStock(
       req.user.tenantId,
       id,

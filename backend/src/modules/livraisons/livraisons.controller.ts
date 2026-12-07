@@ -3,6 +3,7 @@ import { LivraisonsService } from './livraisons.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CreateLivraisonDto } from './dto/livraison.dto';
 
 @Controller('livraisons')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -22,7 +23,7 @@ export class LivraisonsController {
 
   @Post()
   @Roles('SUPER_ADMIN', 'ADMIN', 'PREPARATEUR')
-  async create(@Req() req: any, @Body() data: any) {
+  async create(@Req() req: any, @Body() data: CreateLivraisonDto) {
     return this.service.create(req.user.tenantId, data, req.user.id);
   }
 

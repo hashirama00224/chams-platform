@@ -2,6 +2,7 @@ import { Controller, Get, Post, Query, Body, UseGuards, Req } from '@nestjs/comm
 import { SyncService } from './sync.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { PushSyncDto } from './dto/sync.dto';
 
 @Controller('sync')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -14,7 +15,7 @@ export class SyncController {
   }
 
   @Post('push')
-  async push(@Req() req: any, @Body() body: { operations: any[] }) {
+  async push(@Req() req: any, @Body() body: PushSyncDto) {
     return this.service.push(req.user.tenantId, body.operations, req.user.id);
   }
 }

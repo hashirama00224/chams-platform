@@ -907,6 +907,71 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
     });
   });
 
+  describe('S0.5 — ValidationPipe global et DTO stricts', () => {
+    let adminToken: string;
+    const id = '00000000-0000-0000-0000-000000000000';
+    const champInterdit = '__s0_5_inconnu';
+
+    beforeAll(async () => {
+      const login = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: 'admin@chams.ci', password: 'Admin123!' });
+      expect(login.status).toBe(200);
+      adminToken = login.body.accessToken;
+    });
+
+    const routes: Array<[string, string, boolean]> = [
+      // [méthode, chemin, authentification requise]
+      ['post', '/api/v1/auth/register', false],
+      ['post', '/api/v1/auth/login', false],
+      ['post', '/api/v1/auth/refresh', false],
+      ['post', '/api/v1/auth/logout', true],
+      ['post', '/api/v1/clients', true],
+      [`patch`, `/api/v1/clients/${id}`, true],
+      ['post', '/api/v1/produits', true],
+      [`patch`, `/api/v1/produits/${id}`, true],
+      ['post', `/api/v1/produits/${id}/stock`, true],
+      ['post', '/api/v1/fournisseurs', true],
+      [`patch`, `/api/v1/fournisseurs/${id}`, true],
+      ['post', '/api/v1/achats', true],
+      ['post', '/api/v1/comptabilite/ecritures', true],
+      ['post', '/api/v1/livraisons', true],
+      ['post', '/api/v1/notifications', true],
+      ['patch', '/api/v1/parametres', true],
+      ['post', '/api/v1/tresorerie/comptes', true],
+      ['post', '/api/v1/tresorerie/mouvements', true],
+      ['post', '/api/v1/tresorerie/transfert', true],
+      ['post', '/api/v1/utilisateurs', true],
+      [`patch`, `/api/v1/utilisateurs/${id}`, true],
+      [`patch`, `/api/v1/utilisateurs/${id}/mot-de-passe`, true],
+      ['post', `/api/v1/utilisateurs/${id}/valider-client`, true],
+      ['post', '/api/v1/proformas', true],
+      [`patch`, `/api/v1/proformas/${id}`, true],
+      [`patch`, `/api/v1/proformas/${id}/statut`, true],
+      ['post', '/api/v1/sync/push', true],
+      ['post', '/api/v1/whatsapp/message', true],
+      ['post', '/api/v1/whatsapp/journal', true],
+      ['post', '/api/v1/approvisionnements/generer', true],
+      ['post', '/api/v1/commandes', true],
+      [`patch`, `/api/v1/commandes/${id}/statut`, true],
+      [`patch`, `/api/v1/commandes/${id}/paiement`, true],
+      ['post', '/api/v1/paiements', true],
+      ['put', '/api/v1/objectifs/2026-01', true],
+    ];
+
+    it.each(routes)(
+      'refuse une propriété inconnue sur %s %s',
+      async (method, chemin, authentifie) => {
+        let req = (request(app.getHttpServer()) as any)[method](chemin);
+        if (authentifie) req = req.set('Authorization', `Bearer ${adminToken}`);
+        const res = await req.send({ [champInterdit]: 'x' });
+
+        expect(res.status).toBe(400);
+        expect(JSON.stringify(res.body.message)).toContain(champInterdit);
+      },
+    );
+  });
+
   describe('S0.2 — résolution du tenant côté serveur', () => {
     it('rejette un tenantId fourni dans le corps du login', async () => {
       const res = await request(app.getHttpServer())

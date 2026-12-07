@@ -3,6 +3,7 @@ import { WhatsappService } from './whatsapp.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { ConstruireMessageDto, JournalWhatsappDto } from './dto/whatsapp.dto';
 
 const ROLES_COMMERCIAL = [
   'SUPER_ADMIN',
@@ -31,13 +32,13 @@ export class WhatsappController {
 
   @Post('message')
   @Roles(...ROLES_COMMERCIAL)
-  construireMessage(@Req() req: any, @Body() dto: any) {
+  construireMessage(@Req() req: any, @Body() dto: ConstruireMessageDto) {
     return this.service.construireMessage(req.user.tenantId, dto);
   }
 
   @Post('journal')
   @Roles(...ROLES_COMMERCIAL)
-  journaliser(@Req() req: any, @Body() dto: any) {
+  journaliser(@Req() req: any, @Body() dto: JournalWhatsappDto) {
     return this.service.journaliser(req.user.tenantId, req.user.id, dto);
   }
 

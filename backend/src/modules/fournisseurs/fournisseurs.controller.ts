@@ -3,6 +3,7 @@ import { FournisseursService } from './fournisseurs.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CreateFournisseurDto, UpdateFournisseurDto } from './dto/fournisseur.dto';
 
 @Controller('fournisseurs')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -23,13 +24,13 @@ export class FournisseursController {
 
   @Post()
   @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK')
-  async create(@Req() req: any, @Body() data: any) {
+  async create(@Req() req: any, @Body() data: CreateFournisseurDto) {
     return this.service.create(req.user.tenantId, data);
   }
 
   @Patch(':id')
   @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK')
-  async update(@Req() req: any, @Param('id') id: string, @Body() data: any) {
+  async update(@Req() req: any, @Param('id') id: string, @Body() data: UpdateFournisseurDto) {
     return this.service.update(req.user.tenantId, id, data);
   }
 

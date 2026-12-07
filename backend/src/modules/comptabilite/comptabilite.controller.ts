@@ -3,6 +3,7 @@ import { ComptabiliteService } from './comptabilite.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CreateEcritureDto } from './dto/ecriture.dto';
 
 @Controller('comptabilite')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -17,7 +18,7 @@ export class ComptabiliteController {
 
   @Post('ecritures')
   @Roles('SUPER_ADMIN', 'ADMIN', 'COMPTABLE')
-  async createEcriture(@Req() req: any, @Body() data: any) {
+  async createEcriture(@Req() req: any, @Body() data: CreateEcritureDto) {
     return this.service.createEcriture(req.user.tenantId, data);
   }
 

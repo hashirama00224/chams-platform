@@ -14,6 +14,7 @@ import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RefreshTokenDto } from './dto/token.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -50,7 +51,7 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  async refresh(@Req() req: any, @Body() body: { refreshToken?: string }, @Res({ passthrough: true }) res: Response) {
+  async refresh(@Req() req: any, @Body() body: RefreshTokenDto, @Res({ passthrough: true }) res: Response) {
     // Lire le refresh token depuis le cookie (web) ou le body (Android)
     const token = req.cookies?.refresh_token || body?.refreshToken;
     if (!token) {
@@ -75,7 +76,7 @@ export class AuthController {
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
-  async logout(@Req() req: any, @Body() body: { refreshToken?: string }, @Res({ passthrough: true }) res: Response) {
+  async logout(@Req() req: any, @Body() body: RefreshTokenDto, @Res({ passthrough: true }) res: Response) {
     const token = req.cookies?.refresh_token || body?.refreshToken;
     if (token) {
       await this.authService.logout(token);

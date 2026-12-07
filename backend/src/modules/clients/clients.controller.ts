@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { OwnershipGuard } from '../../common/guards/ownership.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CreateClientDto, UpdateClientDto } from './dto/client.dto';
 
 @Controller('clients')
 @UseGuards(JwtAuthGuard, RolesGuard, OwnershipGuard)
@@ -47,13 +48,13 @@ export class ClientsController {
 
   @Post()
   @Roles('SUPER_ADMIN', 'ADMIN', 'COMMERCIAL')
-  async create(@Req() req: any, @Body() data: any) {
+  async create(@Req() req: any, @Body() data: CreateClientDto) {
     return this.clientsService.create(req.user.tenantId, data);
   }
 
   @Patch(':id')
   @Roles('SUPER_ADMIN', 'ADMIN', 'COMMERCIAL')
-  async update(@Req() req: any, @Param('id') id: string, @Body() data: any) {
+  async update(@Req() req: any, @Param('id') id: string, @Body() data: UpdateClientDto) {
     return this.clientsService.update(req.user.tenantId, id, data);
   }
 

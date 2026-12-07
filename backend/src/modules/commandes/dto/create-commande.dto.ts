@@ -34,3 +34,12 @@ export class CreateCommandeDto {
   @MaxLength(1000)
   notes?: string;
 }
+
+export class UpdateStatutCommandeDto {
+  @IsString() @IsNotEmpty() statut: string;
+}
+
+export class UpdatePaiementCommandeDto {
+  @Type(() => Number) @IsInt() @Min(0) montantPaye: number;
+  @IsOptional() @IsString() paiementStatut?: string;
+}

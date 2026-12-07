@@ -3,6 +3,11 @@ import { TresorerieService } from './tresorerie.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import {
+  CreateCompteDto,
+  CreateMouvementDto,
+  TransfertDto,
+} from './dto/tresorerie.dto';
 
 @Controller('tresorerie')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -17,7 +22,7 @@ export class TresorerieController {
 
   @Post('comptes')
   @Roles('SUPER_ADMIN', 'ADMIN')
-  async createCompte(@Req() req: any, @Body() data: any) {
+  async createCompte(@Req() req: any, @Body() data: CreateCompteDto) {
     return this.service.createCompte(req.user.tenantId, data);
   }
 
@@ -29,13 +34,13 @@ export class TresorerieController {
 
   @Post('mouvements')
   @Roles('SUPER_ADMIN', 'ADMIN', 'COMPTABLE', 'CAISSIER')
-  async createMouvement(@Req() req: any, @Body() data: any) {
+  async createMouvement(@Req() req: any, @Body() data: CreateMouvementDto) {
     return this.service.createMouvement(req.user.tenantId, data, req.user.id);
   }
 
   @Post('transfert')
   @Roles('SUPER_ADMIN', 'ADMIN', 'COMPTABLE')
-  async transfert(@Req() req: any, @Body() data: any) {
+  async transfert(@Req() req: any, @Body() data: TransfertDto) {
     return this.service.transfert(req.user.tenantId, data, req.user.id);
   }
 

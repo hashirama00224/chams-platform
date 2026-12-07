@@ -3,6 +3,12 @@ import { UtilisateursService } from './utilisateurs.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import {
+  CreateUtilisateurDto,
+  ReinitialiserMotDePasseDto,
+  UpdateUtilisateurDto,
+  ValiderClientDto,
+} from './dto/utilisateur.dto';
 
 @Controller('utilisateurs')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -29,13 +35,13 @@ export class UtilisateursController {
 
   @Post()
   @Roles('SUPER_ADMIN', 'ADMIN')
-  async create(@Req() req: any, @Body() data: any) {
+  async create(@Req() req: any, @Body() data: CreateUtilisateurDto) {
     return this.service.create(req.user.tenantId, data, req.user);
   }
 
   @Patch(':id')
   @Roles('SUPER_ADMIN', 'ADMIN')
-  async update(@Req() req: any, @Param('id') id: string, @Body() data: any) {
+  async update(@Req() req: any, @Param('id') id: string, @Body() data: UpdateUtilisateurDto) {
     return this.service.update(req.user.tenantId, id, data, req.user);
   }
 
@@ -44,7 +50,7 @@ export class UtilisateursController {
   async reinitialiserMotDePasse(
     @Req() req: any,
     @Param('id') id: string,
-    @Body() body: { password: string },
+    @Body() body: ReinitialiserMotDePasseDto,
   ) {
     return this.service.reinitialiserMotDePasse(req.user.tenantId, id, body?.password);
   }
@@ -60,7 +66,7 @@ export class UtilisateursController {
   async validerClient(
     @Req() req: any,
     @Param('id') id: string,
-    @Body() body: { clientId?: string },
+    @Body() body: ValiderClientDto,
   ) {
     return this.service.validerClient(req.user.tenantId, id, body || {}, req.user);
   }

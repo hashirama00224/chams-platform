@@ -4,7 +4,11 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { OwnershipGuard } from '../../common/guards/ownership.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { CreateCommandeDto } from './dto/create-commande.dto';
+import {
+  CreateCommandeDto,
+  UpdatePaiementCommandeDto,
+  UpdateStatutCommandeDto,
+} from './dto/create-commande.dto';
 
 @Controller('commandes')
 @UseGuards(JwtAuthGuard, RolesGuard, OwnershipGuard)
@@ -51,13 +55,13 @@ export class CommandesController {
 
   @Patch(':id/statut')
   @Roles('SUPER_ADMIN', 'ADMIN', 'COMMERCIAL', 'PREPARATEUR', 'LIVREUR')
-  async updateStatut(@Req() req: any, @Param('id') id: string, @Body() body: { statut: string }) {
+  async updateStatut(@Req() req: any, @Param('id') id: string, @Body() body: UpdateStatutCommandeDto) {
     return this.commandesService.updateStatut(req.user.tenantId, id, body.statut, req.user.id);
   }
 
   @Patch(':id/paiement')
   @Roles('SUPER_ADMIN', 'ADMIN', 'COMPTABLE', 'CAISSIER')
-  async updatePaiement(@Req() req: any, @Param('id') id: string, @Body() body: { montantPaye: number; paiementStatut: string }) {
+  async updatePaiement(@Req() req: any, @Param('id') id: string, @Body() body: UpdatePaiementCommandeDto) {
     return this.commandesService.updatePaiement(req.user.tenantId, id, body.montantPaye, body.paiementStatut);
   }
 

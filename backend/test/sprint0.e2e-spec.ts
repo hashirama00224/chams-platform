@@ -38,6 +38,75 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
     await app.close();
   });
 
+  describe('S0.1 — inscription stricte', () => {
+    it('rejette un champ role dans le payload (forcé à CLIENT côté serveur)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({
+          email: `test-role-${Date.now()}@chams.ci`,
+          password: 'Password123!',
+          nom: 'Test',
+          prenom: 'Role',
+          role: 'ADMIN', // doit être rejeté
+        });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('rejette tout champ inconnu dans le payload', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({
+          email: `test-unknown-${Date.now()}@chams.ci`,
+          password: 'Password123!',
+          nom: 'Test',
+          prenom: 'Unknown',
+          champInconnu: 'valeur',
+        });
+
+      expect(res.status).toBe(400);
+    });
+
+    it('crée un compte inactif (actif=false) avec rôle CLIENT', async () => {
+      const email = `test-inactive-${Date.now()}@chams.ci`;
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({
+          email,
+          password: 'Password123!',
+          nom: 'Test',
+          prenom: 'Inactive',
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.role).toBe('CLIENT');
+      // Le compte doit être inactif
+      const user = await prisma.user.findUnique({
+        where: { tenantId_email: { tenantId: tenantAId, email } },
+      });
+      expect(user).toBeDefined();
+      expect(user!.actif).toBe(false);
+    });
+
+    it('refuse la connexion si le compte est inactif (403)', async () => {
+      const email = `test-login-inactive-${Date.now()}@chams.ci`;
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({
+          email,
+          password: 'Password123!',
+          nom: 'Test',
+          prenom: 'LoginInactive',
+        });
+
+      const loginRes = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email, password: 'Password123!' });
+
+      expect(loginRes.status).toBe(403);
+    });
+  });
+
   describe('S0.2 — résolution du tenant côté serveur', () => {
     it('rejette un tenantId fourni dans le corps du login', async () => {
       const res = await request(app.getHttpServer())

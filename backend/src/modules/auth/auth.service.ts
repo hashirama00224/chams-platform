@@ -2,6 +2,7 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -80,8 +81,12 @@ export class AuthService {
       where: { tenantId_email: { tenantId, email } },
     });
 
-    if (!user || !user.actif) {
+    if (!user) {
       throw new UnauthorizedException('Identifiants invalides');
+    }
+
+    if (!user.actif) {
+      throw new ForbiddenException('Compte inactif : en attente de validation');
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
@@ -147,6 +152,9 @@ export class AuthService {
       password: string;
       nom: string;
       prenom: string;
+      tel?: string;
+      typeClient?: string;
+      adresse?: string;
     },
     host?: string,
   ) {
@@ -161,23 +169,45 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(data.password, 12);
 
-    const user = await this.prisma.user.create({
-      data: {
-        tenantId,
-        email: data.email,
-        passwordHash,
-        nom: data.nom,
-        prenom: data.prenom,
-        role: 'CLIENT',
-      },
+    // Créer le client associé + utilisateur inactif dans une transaction
+    const result = await this.prisma.$transaction(async (tx) => {
+      const nomComplet = `${data.prenom} ${data.nom}`.trim();
+      const client = await tx.client.create({
+        data: {
+          tenantId,
+          nom: nomComplet,
+          type: data.typeClient || 'Particulier',
+          tel: data.tel || null,
+          responsable: nomComplet,
+          adresse: data.adresse || null,
+          actif: true,
+        },
+      });
+
+      const user = await tx.user.create({
+        data: {
+          tenantId,
+          email: data.email,
+          passwordHash,
+          nom: data.nom,
+          prenom: data.prenom,
+          role: 'CLIENT',
+          clientId: client.id,
+          actif: false, // Inactif jusqu'à validation admin (S0.3)
+        },
+      });
+
+      return { user, client };
     });
 
     return {
-      id: user.id,
-      email: user.email,
-      nom: user.nom,
-      prenom: user.prenom,
-      role: user.role,
+      id: result.user.id,
+      email: result.user.email,
+      nom: result.user.nom,
+      prenom: result.user.prenom,
+      role: result.user.role,
+      clientId: result.client.id,
+      actif: false,
     };
   }
 

@@ -21,22 +21,32 @@
       </div>
 
       <nav>
-        <template v-for="section in sectionsVisibles" :key="section.titre">
-          <div class="nav-section">{{ section.titre }}</div>
+        <div v-for="section in sectionsVisibles" :key="section.titre" class="nav-group">
           <button
-            v-for="item in section.items"
-            :key="item.path"
             type="button"
-            class="nav-item"
-            :class="{ active: $route.path === item.path }"
-            :aria-current="$route.path === item.path ? 'page' : undefined"
-            :data-tip="item.label"
-            @click="navigate(item.path)"
+            class="nav-section nav-section-toggle"
+            :aria-expanded="isSectionOpen(section.titre)"
+            @click="toggleSection(section.titre)"
           >
-            <span class="icon"><AppIcon :name="item.icon" :size="17" /></span>
-            <span class="nav-label">{{ item.label }}</span>
+            <span class="nav-section-label">{{ section.titre }}</span>
+            <AppIcon :name="isSectionOpen(section.titre) ? 'chevron-down' : 'chevron-right'" :size="13" class="nav-section-caret" />
           </button>
-        </template>
+          <div v-show="isSectionOpen(section.titre)" class="nav-group-items">
+            <button
+              v-for="item in section.items"
+              :key="item.path"
+              type="button"
+              class="nav-item"
+              :class="{ active: $route.path === item.path }"
+              :aria-current="$route.path === item.path ? 'page' : undefined"
+              :data-tip="item.label"
+              @click="navigate(item.path)"
+            >
+              <span class="icon"><AppIcon :name="item.icon" :size="17" /></span>
+              <span class="nav-label">{{ item.label }}</span>
+            </button>
+          </div>
+        </div>
       </nav>
 
       <div class="sidebar-footer">v2.0 • Abidjan 2025</div>
@@ -277,6 +287,33 @@ const sectionsVisibles = computed(() =>
     .filter((section) => section.items.length),
 );
 
+const openSections = ref(JSON.parse(localStorage.getItem('chams-nav-open') || '{}'));
+
+function isSectionOpen(titre) {
+  if (openSections.value[titre] !== undefined) return !!openSections.value[titre];
+  // Par d?faut : ouverte si elle contient la route active, sinon ouverte
+  const section = sectionsVisibles.value.find((s) => s.titre === titre);
+  return section ? section.items.some((i) => i.path === route.path) || true : true;
+}
+
+function toggleSection(titre) {
+  const current = isSectionOpen(titre);
+  openSections.value = { ...openSections.value, [titre]: !current };
+  localStorage.setItem('chams-nav-open', JSON.stringify(openSections.value));
+}
+
+watch(
+  () => route.path,
+  (path) => {
+    const active = sectionsVisibles.value.find((s) => s.items.some((i) => i.path === path));
+    if (active && openSections.value[active.titre] === false) {
+      openSections.value = { ...openSections.value, [active.titre]: true };
+      localStorage.setItem('chams-nav-open', JSON.stringify(openSections.value));
+    }
+  },
+  { immediate: true },
+);
+
 const pageTitle = computed(() => {
   const titles = {
     '/admin': 'Tableau de bord',
@@ -493,4 +530,21 @@ onBeforeUnmount(() => {
 <style scoped>
 /* Le layout vit dans src/style.css (non scopé) : seuls les ajustements
    spécifiques au layout sont scopés ici. */
+
+.nav-section-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding-right: 12px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.nav-section-label { pointer-events: none; }
+.nav-section-caret { opacity: 0.75; flex-shrink: 0; }
+.nav-group-items { display: block; }
 </style>

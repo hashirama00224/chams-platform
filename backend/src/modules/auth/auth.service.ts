@@ -64,6 +64,9 @@ export class AuthService {
     const hostname = host.split(':')[0].trim().toLowerCase();
     if (!hostname || hostname === 'localhost') return null;
     if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return null;
+    // Domaines de plateforme (ex: xxx.up.railway.app) : le premier label est le
+    // nom du service, pas un tenant -> retomber sur DEFAULT_TENANT_*.
+    if (hostname.endsWith('.railway.app')) return null;
 
     const labels = hostname.split('.');
     const estLocalhost = hostname.endsWith('.localhost');

@@ -8,6 +8,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/src/main",
+    "start:railway": "sh scripts/railway-start.sh",
     "test": "jest",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:e2e:prepare": "ts-node scripts/prepare-test-db.ts",

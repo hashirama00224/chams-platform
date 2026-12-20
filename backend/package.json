@@ -4,8 +4,8 @@
   "description": "Backend API — Chams Entreprise Groups",
   "private": true,
   "scripts": {
-    "build": "nest build",
-    "start": "nest start",
+    "build": "prisma generate && nest build",
+    "start": "node dist/src/main",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/src/main",
     "test": "jest",
@@ -17,7 +17,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "prisma db seed",
-    "seed:prod": "ts-node prisma/seed.prod.ts"
+    "seed:prod": "ts-node prisma/seed.prod.ts",
+    "seed:prod:dist": "node dist/prisma/seed.prod.js"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

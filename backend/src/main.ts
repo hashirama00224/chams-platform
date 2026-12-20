@@ -36,9 +36,17 @@ async function bootstrap() {
     }),
   );
 
-  // CORS
+  // CORS : liste d'origines autorisées (séparées par des virgules).
+  // Normalisation défensive : espaces et slash final retirés, car le navigateur
+  // envoie l'origine sans slash final (une valeur mal collée bloque tout).
+  const corsOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((origine) => origine.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  const allowedOrigins = corsOrigins.length ? corsOrigins : ['http://localhost:5173'];
+
   app.enableCors({
-    origin: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:5173'],
+    origin: allowedOrigins,
     credentials: true,
     exposedHeaders: ['Content-Disposition'],
   });
@@ -59,6 +67,10 @@ async function bootstrap() {
   const port = process.env.PORT || 3000;
   await app.listen(port);
   console.log(`Backend running on port ${port}`);
+  console.log(`CORS autorisé pour : ${allowedOrigins.join(', ')}`);
+  console.log(
+    `Tenant par défaut : ${process.env.DEFAULT_TENANT_SLUG || process.env.DEFAULT_TENANT_ID || '(non configuré)'}`,
+  );
   console.log(`Swagger docs: http://localhost:${port}/api/docs`);
 }
 

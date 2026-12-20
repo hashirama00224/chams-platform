@@ -26,6 +26,7 @@ import { ExportsModule } from './modules/exports/exports.module';
 import { PaiementsModule } from './modules/paiements/paiements.module';
 import { ObjectifsModule } from './modules/objectifs/objectifs.module';
 import { PrismaService } from './prisma/prisma.service';
+import { HealthController } from './common/health.controller';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
 import { TenantGuard } from './common/guards/tenant.guard';
 import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
@@ -61,6 +62,7 @@ import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
     PaiementsModule,
     ObjectifsModule,
   ],
+  controllers: [HealthController],
   providers: [
     PrismaService,
     // Ordre garanti : authentification JWT puis vérification du tenant.

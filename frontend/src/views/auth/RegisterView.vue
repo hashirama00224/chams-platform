@@ -72,6 +72,26 @@
           <span v-if="capsLock" class="login-caps">
             <AppIcon name="alert-triangle" :size="13" /> Verr. Maj est activée
           </span>
+          <div v-if="password" class="password-strength" :data-score="strength.score" aria-live="polite">
+            <div class="password-strength-bar" aria-hidden="true">
+              <span :style="{ width: strength.percent + '%' }"></span>
+            </div>
+            <span class="password-strength-label">{{ strength.label }}</span>
+          </div>
+          <ul v-if="password" class="password-rules" aria-label="Conseils pour un bon mot de passe">
+            <li :class="{ ok: strength.length }">
+              <AppIcon :name="strength.length ? 'check' : 'dot'" :size="12" /> 8 caractères min.
+            </li>
+            <li :class="{ ok: strength.mix }">
+              <AppIcon :name="strength.mix ? 'check' : 'dot'" :size="12" /> Majuscule + minuscule
+            </li>
+            <li :class="{ ok: strength.digit }">
+              <AppIcon :name="strength.digit ? 'check' : 'dot'" :size="12" /> Un chiffre
+            </li>
+            <li :class="{ ok: strength.special }">
+              <AppIcon :name="strength.special ? 'check' : 'dot'" :size="12" /> Un caractère spécial
+            </li>
+          </ul>
         </div>
 
         <div v-if="auth.error" class="login-error">
@@ -97,7 +117,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import { useToast } from '../../composables/useToast';
@@ -119,6 +139,24 @@ const mounted = ref(false);
 function checkCapsLock(event) {
   capsLock.value = !!event.getModifierState?.('CapsLock');
 }
+
+const strength = computed(() => {
+  const v = password.value || '';
+  const length = v.length >= 8;
+  const mix = /[a-z]/.test(v) && /[A-Z]/.test(v);
+  const digit = /\d/.test(v);
+  const special = /[^A-Za-z0-9]/.test(v);
+  const count = [length, mix, digit, special].filter(Boolean).length;
+  const table = [
+    { score: 0, label: 'Trop court', percent: 12 },
+    { score: 1, label: 'Faible', percent: 30 },
+    { score: 2, label: 'Moyen', percent: 55 },
+    { score: 3, label: 'Bon', percent: 80 },
+    { score: 4, label: 'Excellent', percent: 100 },
+  ];
+  const base = table[count] || table[4];
+  return { length, mix, digit, special, ...base };
+});
 
 onMounted(() => {
   setTimeout(() => { mounted.value = true; }, 50);

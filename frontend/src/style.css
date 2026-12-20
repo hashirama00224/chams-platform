@@ -291,6 +291,46 @@ button.nav-item.active {
 /* ============================================================
    COMPOSANTS RESPONSIVES (tiroir, grilles, documents)
    ============================================================ */
+/* Champ mot de passe avec bouton oeil (utilisateurs, formulaires admin) */
+.password-field {
+  position: relative;
+  display: block;
+}
+
+.password-field > input {
+  padding-right: 46px;
+}
+
+.password-field-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  z-index: 2;
+  transition: color var(--t-fast), background var(--t-fast);
+}
+
+.password-field-toggle:hover {
+  color: var(--c-text);
+  background: var(--glass-hover);
+}
+
+.password-field-toggle:focus-visible {
+  outline: none;
+  color: var(--c-text);
+  box-shadow: var(--ring);
+}
+
 .sidebar-close {
   display: none;
   position: absolute;

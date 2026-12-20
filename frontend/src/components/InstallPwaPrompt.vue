@@ -6,13 +6,19 @@
     aria-label="Installer l'application"
   >
     <div class="install-prompt-icon" aria-hidden="true">
-      <AppIcon name="download" :size="18" />
+      <AppIcon :name="mode === 'installed' ? 'check-circle' : 'download'" :size="18" />
     </div>
     <div class="install-prompt-text">
-      <strong>Installer Chams</strong>
+      <strong>{{ mode === 'installed' ? 'Chams est installée' : 'Installer Chams' }}</strong>
       <span v-if="mode === 'ios'">
         Touchez <AppIcon name="external-link" :size="12" /> Partager puis
         « Sur l’écran d’accueil »
+      </span>
+      <span v-else-if="mode === 'manual'">
+        Menu du navigateur → « Installer l’application » ou « Ajouter à l’écran d’accueil »
+      </span>
+      <span v-else-if="mode === 'installed'">
+        L’application est déjà installée sur cet appareil.
       </span>
       <span v-else>Accès rapide depuis l’écran d’accueil, même hors ligne.</span>
     </div>
@@ -20,7 +26,7 @@
       v-if="mode === 'android'"
       type="button"
       class="btn btn-primary btn-sm install-prompt-action"
-      @click="install"
+      @click="requestInstall"
     >
       Installer
     </button>
@@ -29,7 +35,7 @@
       class="install-prompt-close"
       aria-label="Plus tard"
       title="Plus tard"
-      @click="dismiss"
+      @click="dismissInstallPrompt"
     >
       <AppIcon name="x" :size="15" />
     </button>
@@ -37,85 +43,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount } from 'vue';
 import AppIcon from './common/AppIcon.vue';
+import { usePwaInstall } from '../composables/usePwaInstall';
 
-const STORAGE_KEY = 'chams_pwa_install_dismissed_v1';
-const visible = ref(false);
-const mode = ref('android');
-let deferredPrompt = null;
-
-function isStandalone() {
-  if (typeof window === 'undefined') return false;
-  const mm = (q) => (window.matchMedia ? window.matchMedia(q).matches : false);
-  return mm('(display-mode: standalone)') || mm('(display-mode: minimal-ui)') || window.navigator.standalone === true;
-}
-
-function isIOS() {
-  if (typeof navigator === 'undefined') return false;
-  const ua = navigator.userAgent || '';
-  const iphoneOrIpad = /iphone|ipad|ipod/i.test(ua);
-  const ipadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-  return iphoneOrIpad || ipadOS;
-}
-
-function isDismissed() {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function onBeforeInstallPrompt(event) {
-  event.preventDefault();
-  deferredPrompt = event;
-  if (!isStandalone() && !isDismissed()) {
-    mode.value = 'android';
-    visible.value = true;
-  }
-}
-
-function onAppInstalled() {
-  visible.value = false;
-  deferredPrompt = null;
-}
-
-async function install() {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  try {
-    const choice = await deferredPrompt.userChoice;
-    if (choice && choice.outcome === 'accepted') visible.value = false;
-  } catch {
-    // L'utilisateur a fermé l'invite native : on laisse le bandeau.
-  }
-  deferredPrompt = null;
-}
-
-function dismiss() {
-  visible.value = false;
-  try {
-    localStorage.setItem(STORAGE_KEY, '1');
-  } catch {
-    // Stockage indisponible (navigation privée) : simple fermeture visuelle.
-  }
-}
-
-onMounted(() => {
-  window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
-  window.addEventListener('appinstalled', onAppInstalled);
-  if (isStandalone() || isDismissed()) return;
-  if (isIOS()) {
-    mode.value = 'ios';
-    visible.value = true;
-  }
-});
-
-onBeforeUnmount(() => {
-  window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
-  window.removeEventListener('appinstalled', onAppInstalled);
-});
+const { visible, mode, requestInstall, dismissInstallPrompt } = usePwaInstall();
 </script>
 
 <style scoped>

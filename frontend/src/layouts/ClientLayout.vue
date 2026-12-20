@@ -71,6 +71,10 @@
           <span class="icon"><AppIcon name="user" :size="17" /></span>
           <span class="nav-label">Mon profil</span>
         </button>
+        <button v-if="!isInstalled" type="button" class="nav-item" @click="installApp">
+          <span class="icon"><AppIcon name="download" :size="17" /></span>
+          <span class="nav-label">Installer l’application</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">v2.0 • Abidjan 2025</div>
@@ -125,6 +129,9 @@ import { computed, ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import AppIcon from '../components/common/AppIcon.vue';
+import { usePwaInstall } from '../composables/usePwaInstall';
+
+const { isInstalled, requestInstall } = usePwaInstall();
 
 const router = useRouter();
 const route = useRoute();
@@ -180,6 +187,11 @@ watch(
 async function navigate(path) {
   router.push(path);
   closeSidebar();
+}
+
+function installApp() {
+  closeSidebar();
+  requestInstall();
 }
 
 async function logout() {

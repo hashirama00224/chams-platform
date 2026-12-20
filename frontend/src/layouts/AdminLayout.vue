@@ -166,6 +166,9 @@
                 <button class="btn btn-ghost btn-sm" type="button" @click="goProfile">
                   <AppIcon name="user" :size="14" /> Mon profil
                 </button>
+                <button v-if="!isInstalled" class="btn btn-ghost btn-sm" type="button" @click="installAppFromMenu">
+                  <AppIcon name="download" :size="14" /> Installer l’application
+                </button>
                 <button class="btn btn-ghost btn-sm" type="button" @click="goSettings">
                   <AppIcon name="settings" :size="14" /> Paramètres
                 </button>
@@ -209,6 +212,9 @@ import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import api from '../services/api';
 import AppIcon from '../components/common/AppIcon.vue';
+import { usePwaInstall } from '../composables/usePwaInstall';
+
+const { isInstalled, requestInstall } = usePwaInstall();
 
 const router = useRouter();
 const route = useRoute();
@@ -432,6 +438,11 @@ function goProfile() {
 function goSettings() {
   profileOpen.value = false;
   router.push('/admin/utilisateurs');
+}
+
+function installAppFromMenu() {
+  profileOpen.value = false;
+  requestInstall();
 }
 
 // ---------- Notifications ----------

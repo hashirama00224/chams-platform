@@ -14,6 +14,9 @@
       :class="{ 'sidebar-open': sidebarOpen, 'sidebar-collapsed': sidebarCollapsed }"
       aria-label="Navigation principale"
     >
+      <button type="button" class="sidebar-close" aria-label="Fermer le menu" @click="closeSidebar">
+        <AppIcon name="x" :size="18" />
+      </button>
       <div class="sidebar-brand">
         <h1>CHAMS<br />ENTREPRISE GROUPS</h1>
         <p>Société de distribution</p>
@@ -173,9 +176,15 @@
             </div>
           </div>
 
-          <button class="btn btn-ghost btn-sm" type="button" @click="logout">
+          <button
+            class="btn btn-ghost btn-sm topbar-logout"
+            type="button"
+            title="Déconnexion"
+            aria-label="Déconnexion"
+            @click="logout"
+          >
             <AppIcon name="log-out" :size="15" />
-            <span>Déconnexion</span>
+            <span class="topbar-logout-label">Déconnexion</span>
           </button>
         </div>
       </header>
@@ -512,6 +521,7 @@ function onKeydown(e) {
   if (e.key === 'Escape') {
     notifOpen.value = false;
     profileOpen.value = false;
+    sidebarOpen.value = false;
   }
 }
 

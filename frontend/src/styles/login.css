@@ -6,10 +6,18 @@
   position: fixed;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  padding: var(--sp-6);
+  justify-content: flex-start;
+  gap: 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding:
+    calc(var(--sp-5) + env(safe-area-inset-top, 0px))
+    calc(var(--sp-4) + env(safe-area-inset-right, 0px))
+    calc(var(--sp-5) + env(safe-area-inset-bottom, 0px))
+    calc(var(--sp-4) + env(safe-area-inset-left, 0px));
   font-family: var(--font-sans);
   color-scheme: dark;
   background:
@@ -74,7 +82,8 @@
   z-index: 1;
   width: 100%;
   max-width: 440px;
-  margin: 20px;
+  margin: auto 0;
+  flex-shrink: 0;
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.08) 100%);
   backdrop-filter: blur(26px);
   -webkit-backdrop-filter: blur(26px);
@@ -269,6 +278,64 @@
   color: rgba(228, 233, 255, 0.45);
 }
 
+/* Champs avec bouton d'action à droite (afficher/masquer le mot de passe) */
+.login-input--password {
+  padding-right: 48px;
+}
+
+.login-input--plain {
+  padding-left: 12px;
+}
+
+.login-input-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-text-muted);
+  cursor: pointer;
+  z-index: 2;
+  transition: color var(--t-fast), background var(--t-fast);
+}
+
+.login-input-toggle:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.login-input-toggle:focus-visible {
+  outline: none;
+  color: #FFFFFF;
+  box-shadow: var(--ring);
+}
+
+.login-input:focus ~ .login-input-toggle {
+  color: var(--c-text);
+}
+
+.login-caps {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-warning-strong);
+}
+
+.auth-name-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
 .login-error {
   background: var(--c-danger-light);
   color: #FFE4E8;
@@ -368,10 +435,9 @@
 }
 
 .login-version {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
+  position: static;
+  flex-shrink: 0;
+  text-align: center;
   font-size: 10px;
   color: var(--c-sidebar-muted);
   letter-spacing: 1px;
@@ -381,10 +447,15 @@
 
 @media (max-width: 480px) {
   .login-page {
-    padding: var(--sp-3);
+    padding:
+      calc(var(--sp-4) + env(safe-area-inset-top, 0px))
+      calc(var(--sp-3) + env(safe-area-inset-right, 0px))
+      calc(var(--sp-4) + env(safe-area-inset-bottom, 0px))
+      calc(var(--sp-3) + env(safe-area-inset-left, 0px));
+    gap: 10px;
   }
   .login-card {
-    margin: 0;
+    margin: auto 0;
     max-width: 100%;
     border-radius: 20px;
   }
@@ -413,5 +484,36 @@
   }
   .login-footer {
     padding: 4px 20px 22px;
+  }
+  .auth-name-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+/* Écrans peu hauts (paysage mobile, petits portables) : la carte reste lisible */
+@media (max-height: 700px) {
+  .login-header {
+    padding-top: 14px;
+    padding-bottom: 4px;
+  }
+  .auth-tabs + .login-header {
+    padding-top: 14px;
+  }
+  .login-logo-ring {
+    width: 60px;
+    height: 60px;
+    margin-bottom: 10px;
+  }
+  .login-title {
+    font-size: 16px;
+  }
+  .login-form {
+    padding-top: 14px;
+    padding-bottom: 14px;
+    gap: 10px;
+  }
+  .login-footer {
+    padding-bottom: 14px;
   }
 }

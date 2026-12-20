@@ -17,7 +17,7 @@
       <div class="stat-item"><div class="val">{{ formatMontant(totalSoldes) }}</div><div class="lbl">Encours clients (FCFA)</div></div>
     </div>
 
-    <div style="display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:start;">
+    <div class="whatsapp-layout">
       <!-- LISTE CLIENTS -->
       <div class="panel" style="margin:0;">
         <div class="panel-head"><h3><AppIcon name="users" :size="16" /> Clients</h3></div>

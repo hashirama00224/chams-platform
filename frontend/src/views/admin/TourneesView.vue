@@ -73,7 +73,7 @@
       </div>
       <div class="panel-body" style="background:var(--gris-bg);">
         <div ref="zoneDocument" class="paper-doc" style="padding:28px;font-family:'Segoe UI',Arial,sans-serif;max-width:760px;margin:0 auto;background:white;color:#263238;border-radius:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;padding-bottom:14px;border-bottom:3px solid #0D47A1;">
+          <div class="doc-header" style="margin-bottom:18px;padding-bottom:14px;border-bottom:3px solid #0D47A1;">
             <div style="display:flex;align-items:center;gap:12px;">
               <img :src="logo" alt="Logo" style="width:60px;height:60px;object-fit:contain;">
               <div>
@@ -89,7 +89,7 @@
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:18px;">
+          <div class="doc-grid-4" style="gap:10px;margin-bottom:18px;">
             <div style="background:#E3F2FD;padding:10px;border-radius:8px;font-size:12px;">
               <div style="font-weight:700;color:#1565C0;">LIVREUR</div>
               <div>{{ feuille.livraison.livreur ? `${feuille.livraison.livreur.prenom} ${feuille.livraison.livreur.nom}` : 'Non assigné' }}</div>
@@ -138,7 +138,7 @@
             </tbody>
           </table>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:26px;padding-top:16px;border-top:1px solid #ECEFF1;">
+          <div class="doc-grid-2" style="gap:24px;margin-top:26px;padding-top:16px;border-top:1px solid #ECEFF1;">
             <div style="text-align:center;">
               <div style="font-size:12px;font-weight:700;color:#0D47A1;margin-bottom:40px;">Visa du livreur</div>
               <div style="border-top:1px solid #263238;padding-top:6px;font-size:11px;color:#78909C;font-style:italic;">Nom + Signature</div>

@@ -10,6 +10,9 @@
 
     <!-- SIDEBAR -->
     <aside id="sidebar" :class="{ 'sidebar-open': sidebarOpen }" aria-label="Navigation espace client">
+      <button type="button" class="sidebar-close" aria-label="Fermer le menu" @click="closeSidebar">
+        <AppIcon name="x" :size="18" />
+      </button>
       <div class="sidebar-brand">
         <h1>CHAMS<br />ENTREPRISE GROUPS</h1>
         <p>Espace client</p>
@@ -104,9 +107,9 @@
               <span class="topbar-user-role">Espace client</span>
             </span>
           </div>
-          <button class="btn btn-ghost btn-sm" type="button" @click="logout">
+          <button class="btn btn-ghost btn-sm topbar-logout" type="button" title="Déconnexion" aria-label="Déconnexion" @click="logout">
             <AppIcon name="log-out" :size="15" />
-            <span>Déconnexion</span>
+            <span class="topbar-logout-label">Déconnexion</span>
           </button>
         </div>
       </header>

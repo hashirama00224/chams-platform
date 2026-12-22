@@ -200,10 +200,20 @@ async function saveClient() {
   }
   saving.value = true;
   try {
+    const payload = {
+      nom: String(form.value.nom || '').trim(),
+      type: form.value.type || 'Autre',
+      quartier: form.value.quartier || '',
+      commune: form.value.commune || '',
+      tel: form.value.tel || '',
+      responsable: form.value.responsable || '',
+      adresse: form.value.adresse || '',
+      notes: form.value.notes || '',
+    };
     if (editing.value) {
-      await api.patch(`/clients/${editing.value}`, form.value);
+      await api.patch(`/clients/${editing.value}`, payload);
     } else {
-      await api.post('/clients', form.value);
+      await api.post('/clients', payload);
     }
     closeForm();
     loadClients();

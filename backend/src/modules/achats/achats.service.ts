@@ -36,6 +36,24 @@ export class AchatsService {
   async create(tenantId: string, data: any, utilisateurId?: string) {
     const { lignes, ...achatData } = data;
 
+    const MODES: Record<string, string> = {
+      especes: 'ESPECES',
+      especes_: 'ESPECES',
+      orange_money: 'ORANGE_MONEY',
+      wave: 'WAVE',
+      mtn_money: 'MTN_MONEY',
+      virement: 'VIREMENT',
+      credit: 'CREDIT',
+      cheque: 'CHEQUE',
+    };
+    const cleMode = String(achatData.modePaiement || 'ESPECES')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .trim().toLowerCase().replace(/[\s-]+/g, '_');
+    achatData.modePaiement = MODES[cleMode] || 'ESPECES';
+    if (achatData.date) achatData.date = new Date(achatData.date);
+    if (achatData.fournisseurId === '') achatData.fournisseurId = null;
+    if (achatData.fournisseurId === undefined) delete achatData.fournisseurId;
+
     return this.prisma.$transaction(async (tx) => {
       const achat = await tx.achat.create({
         data: {

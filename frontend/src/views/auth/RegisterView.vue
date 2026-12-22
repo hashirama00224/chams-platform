@@ -106,10 +106,6 @@
           <span v-else class="login-spinner"></span>
         </button>
       </form>
-
-      <div class="login-footer">
-        <router-link to="/login" class="login-link">← Se connecter</router-link>
-      </div>
     </div>
 
     <div class="login-version">v2.0 • Abidjan 2025</div>

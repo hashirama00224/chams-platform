@@ -134,7 +134,28 @@ async function enregistrer() {
   message.value = '';
   erreur.value = '';
   try {
-    const { data } = await api.patch('/parametres', form.value);
+    // N'envoyer que les champs modifiables (le GET renvoie aussi id, tenantId, dates…)
+    const payload = {
+      nomEntreprise: form.value.nomEntreprise,
+      slogan: form.value.slogan,
+      adresse: form.value.adresse,
+      telephone: form.value.telephone,
+      email: form.value.email,
+      siteWeb: form.value.siteWeb,
+      rccm: form.value.rccm,
+      compteContribuable: form.value.compteContribuable,
+      devise: form.value.devise,
+      tvaTaux: Number(form.value.tvaTaux) || 0,
+      logoUrl: form.value.logoUrl,
+      conditionsPaiement: form.value.conditionsPaiement,
+      mentionsLegales: form.value.mentionsLegales,
+      delaiPaiementDefaut: Number(form.value.delaiPaiementDefaut) || 0,
+      plafondCreditDefaut: Number(form.value.plafondCreditDefaut) || 0,
+      prefixeCommande: form.value.prefixeCommande,
+      prefixeProforma: form.value.prefixeProforma,
+      prefixeLivraison: form.value.prefixeLivraison,
+    };
+    const { data } = await api.patch('/parametres', payload);
     form.value = { ...form.value, ...data };
     message.value = 'Paramètres enregistrés avec succès.';
     setTimeout(() => { message.value = ''; }, 4000);

@@ -8,7 +8,7 @@ export class ClientsService {
 
   async findAll(tenantId: string, page = 1, limit = 50, search?: string) {
     const skip = (page - 1) * limit;
-    const where: any = { tenantId };
+    const where: any = { tenantId, actif: true };
     if (search) {
       where.OR = [
         { nom: { contains: search, mode: 'insensitive' } },

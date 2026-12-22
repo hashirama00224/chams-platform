@@ -70,10 +70,15 @@
                 <input type="date" v-model="form.date" :aria-invalid="fieldErrors.date ? 'true' : 'false'" @input="fieldErrors.date = ''">
                 <span v-if="fieldErrors.date" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.date }}</span>
               </div>
-              <div class="form-group" :class="{ 'has-error': fieldErrors.livreur }">
-                <label>Livreur *</label>
-                <input type="text" v-model="form.livreur" placeholder="Nom du livreur" :aria-invalid="fieldErrors.livreur ? 'true' : 'false'" @input="fieldErrors.livreur = ''">
-                <span v-if="fieldErrors.livreur" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.livreur }}</span>
+              <div class="form-group">
+                <label>Livreur</label>
+                <select v-model="form.livreurId">
+                  <option value="">Non assigné</option>
+                  <option v-for="u in livreurs" :key="u.id" :value="u.id">{{ u.prenom }} {{ u.nom }}</option>
+                </select>
+                <span v-if="!livreurs.length" style="font-size:11px;color:var(--texte-sec);">
+                  Créez un utilisateur avec le rôle « Livreur » pour l'assigner à une tournée.
+                </span>
               </div>
             </div>
           </div>
@@ -94,7 +99,7 @@
               <div class="form-group"><label>Commission livreur (FCFA)</label><input type="number" v-model="form.commission" min="0"></div>
               <div class="form-group"><label>Frais carburant (FCFA)</label><input type="number" v-model="form.carburant" min="0"></div>
               <div class="form-group"><label>Statut</label>
-                <select v-model="form.statut"><option>Planifiée</option><option>En cours</option><option>Terminée</option></select></div>
+                <select v-model="form.statut"><option value="PLANIFIEE">Planifiée</option><option value="EN_COURS">En cours</option><option value="TERMINEE">Terminée</option></select></div>
             </div>
           </div>
         </div>
@@ -122,13 +127,14 @@ import { useToast } from '../../composables/useToast';
 
 const livraisons = ref([]);
 const commandes = ref([]);
+const livreurs = ref([]);
 const loading = ref(true);
 const { toast } = useToast();
 const showForm = ref(false);
 const saving = ref(false);
 const formError = ref('');
 const fieldErrors = ref({});
-const form = ref({ date: new Date().toISOString().split('T')[0], livreur: '', cmdIds: [], total: 0, commission: 0, carburant: 2000, statut: 'Planifiée' });
+const form = ref({ date: new Date().toISOString().split('T')[0], livreurId: '', cmdIds: [], total: 0, commission: 0, carburant: 2000, statut: 'PLANIFIEE' });
 const search = ref('');
 const page = ref(1);
 const perPage = ref(10);
@@ -136,7 +142,10 @@ const perPage = ref(10);
 const filteredLivraisons = computed(() => {
   if (!search.value) return livraisons.value;
   const q = search.value.toLowerCase();
-  return livraisons.value.filter(l => (l.num || '').toLowerCase().includes(q) || (l.livreur || '').toLowerCase().includes(q) || (l.statut || '').toLowerCase().includes(q));
+  return livraisons.value.filter(l => {
+    const nomLivreur = `${l.livreur?.prenom || ''} ${l.livreur?.nom || ''}`.toLowerCase();
+    return (l.num || '').toLowerCase().includes(q) || nomLivreur.includes(q) || (l.statut || '').toLowerCase().includes(q);
+  });
 });
 
 const livraisonColumns = {
@@ -179,13 +188,17 @@ onMounted(async () => {
     livraisons.value = l.data.data || [];
     commandes.value = c.data.data || [];
   } catch (err) { console.error(err); }
+  try {
+    const { data } = await api.get('/utilisateurs');
+    livreurs.value = (data || []).filter(u => u.role === 'LIVREUR' && u.actif !== false);
+  } catch (err) { console.error(err); livreurs.value = []; }
   finally { loading.value = false; }
 });
 
 function openForm() {
   formError.value = '';
   fieldErrors.value = {};
-  form.value = { date: new Date().toISOString().split('T')[0], livreur: '', cmdIds: [], total: 0, commission: 0, carburant: 2000, statut: 'Planifiée' };
+  form.value = { date: new Date().toISOString().split('T')[0], livreurId: '', cmdIds: [], total: 0, commission: 0, carburant: 2000, statut: 'PLANIFIEE' };
   showForm.value = true;
 }
 
@@ -206,7 +219,6 @@ async function saveLivraison() {
   formError.value = '';
   const errors = {};
   if (!form.value.date) errors.date = 'Choisissez une date.';
-  if (!String(form.value.livreur || '').trim()) errors.livreur = 'Indiquez le nom du livreur.';
   fieldErrors.value = errors;
   if (Object.keys(errors).length) {
     formError.value = 'Veuillez corriger les champs signalés ci-dessous.';
@@ -216,7 +228,7 @@ async function saveLivraison() {
   try {
     await api.post('/livraisons', {
       date: form.value.date,
-      livreur: form.value.livreur,
+      livreurId: form.value.livreurId || null,
       cmdIds: form.value.cmdIds,
       total: form.value.total,
       commission: form.value.commission,

@@ -37,6 +37,91 @@
         </tbody>
       </table>
     </div>
+
+    <!-- Modal nouvel achat -->
+    <div class="modal-overlay" :class="{ show: showForm }">
+      <div class="modal">
+        <div class="modal-head">
+          <h3><AppIcon name="package" :size="16" /> Nouvel achat</h3>
+          <button class="close-btn" aria-label="Fermer" @click="closeForm()"><AppIcon name="x" :size="18" /></button>
+        </div>
+        <div class="modal-body">
+          <div v-if="formError" class="alert alert-rouge" style="margin-bottom:14px;"><AppIcon name="alert-triangle" :size="16" /> {{ formError }}</div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">1</span> Informations générales</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label>Date *</label>
+                <input type="date" v-model="form.date">
+              </div>
+              <div class="form-group">
+                <label>Fournisseur</label>
+                <select v-model="form.fournisseurId">
+                  <option value="">Sans fournisseur</option>
+                  <option v-for="f in fournisseurs" :key="f.id" :value="f.id">{{ f.nom }}</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Mode de paiement</label>
+                <select v-model="form.modePaiement">
+                  <option value="ESPECES">Espèces</option>
+                  <option value="ORANGE_MONEY">Orange Money</option>
+                  <option value="WAVE">Wave</option>
+                  <option value="MTN_MONEY">MTN Money</option>
+                  <option value="VIREMENT">Virement</option>
+                  <option value="CREDIT">Crédit</option>
+                  <option value="CHEQUE">Chèque</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Total</label>
+                <input type="text" :value="formatMoney(totalAchat) + ' FCFA'" readonly style="font-weight:700;">
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:10px;">
+              <label>Notes</label>
+              <textarea v-model="form.notes" placeholder="Notes internes sur cet achat..."></textarea>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">2</span> Produits achetés</div>
+            <div v-for="(l, i) in form.lignes" :key="i" class="form-grid form-grid-2" style="align-items:end;margin-bottom:10px;">
+              <div class="form-group" style="grid-column:1/-1;">
+                <label>Produit *</label>
+                <select v-model="l.produitId" @change="selectProduitAchat(i)">
+                  <option value="">— Choisir un produit —</option>
+                  <option v-for="p in produits" :key="p.id" :value="p.id">{{ p.nom }}</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Quantité *</label>
+                <input type="number" v-model.number="l.qte" min="1">
+              </div>
+              <div class="form-group">
+                <label>Prix unitaire (FCFA) *</label>
+                <input type="number" v-model.number="l.prixUnit" min="0">
+              </div>
+              <div class="form-group" style="grid-column:1/-1;">
+                <button type="button" class="btn btn-delete btn-sm" @click="removeLigne(i)">
+                  <AppIcon name="trash" :size="14" /> Retirer ce produit
+                </button>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" @click="addLigne()">
+              <AppIcon name="plus" :size="14" /> Ajouter un produit
+            </button>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" @click="closeForm()" :disabled="saving">Annuler</button>
+          <button class="btn btn-nouveau" @click="saveAchat()" :disabled="saving">
+            <AppIcon :name="saving ? 'clock' : 'save'" :size="15" />
+            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -51,12 +136,15 @@ import { useConfirm } from '../../composables/useConfirm';
 
 const achats = ref([]);
 const produits = ref([]);
+const fournisseurs = ref([]);
 const loading = ref(true);
 const { toast } = useToast();
 const { confirm } = useConfirm();
 const showForm = ref(false);
+const saving = ref(false);
+const formError = ref('');
 const search = ref('');
-const form = ref({ date: new Date().toISOString().split('T')[0], fournisseur: '', modePaiement: 'Especes', notes: '', lignes: [] });
+const form = ref({ date: new Date().toISOString().split('T')[0], fournisseurId: '', modePaiement: 'ESPECES', notes: '', lignes: [] });
 
 const filteredAchats = computed(() => {
   if (!search.value) return achats.value;
@@ -82,22 +170,31 @@ async function exporterAchats() {
 onMounted(async () => {
   loading.value = true;
   try {
-    const [a, p] = await Promise.all([
+    const [a, p, f] = await Promise.all([
       api.get('/achats?limit=100'),
       api.get('/produits?limit=200'),
+      api.get('/fournisseurs?limit=100'),
     ]);
     achats.value = a.data.data || [];
     produits.value = p.data.data || [];
+    fournisseurs.value = f.data.data || [];
   } catch (err) { console.error(err); }
   finally { loading.value = false; }
 });
 
 function openForm() {
-  form.value = { date: new Date().toISOString().split('T')[0], fournisseur: '', modePaiement: 'Especes', notes: '', lignes: [] };
+  formError.value = '';
+  form.value = {
+    date: new Date().toISOString().split('T')[0],
+    fournisseurId: '',
+    modePaiement: 'ESPECES',
+    notes: '',
+    lignes: [{ produitId: '', qte: 1, prixUnit: 0 }],
+  };
   showForm.value = true;
 }
 
-function closeForm() { showForm.value = false; }
+function closeForm() { showForm.value = false; formError.value = ''; }
 
 function addLigne() {
   form.value.lignes.push({ produitId: '', qte: 1, prixUnit: 0 });
@@ -111,20 +208,27 @@ function selectProduitAchat(i) {
 }
 
 async function saveAchat() {
-  const lignesValides = form.value.lignes.filter(l => l.produitId);
-  if (!form.value.date || !form.value.fournisseur || !lignesValides.length) {
-    toast({ type: 'warning', message: 'Veuillez remplir la date, le fournisseur et ajouter au moins un produit.' });
+  if (saving.value) return;
+  formError.value = '';
+  const lignesValides = form.value.lignes.filter(l => l.produitId && Number(l.qte) > 0);
+  if (!form.value.date || !lignesValides.length) {
+    formError.value = 'Veuillez renseigner la date et ajouter au moins un produit avec une quantité valide.';
     return;
   }
+  saving.value = true;
   try {
     const lignes = lignesValides.map(l => {
       const p = produits.value.find(x => x.id === l.produitId);
-      return { produitId: l.produitId, produitNom: p?.nom || '', qte: l.qte, prixUnit: l.prixUnit };
+      return {
+        produitId: l.produitId,
+        produitNom: p?.nom || '',
+        qte: Math.round(Number(l.qte)),
+        prixUnit: Math.max(0, Number(l.prixUnit) || 0),
+      };
     });
     await api.post('/achats', {
-      tenantId: 'a5ad29c1-70e3-4cd8-b543-fe057b5ce9ec',
       date: form.value.date,
-      fournisseur: form.value.fournisseur,
+      fournisseurId: form.value.fournisseurId || null,
       lignes,
       total: totalAchat.value,
       modePaiement: form.value.modePaiement,
@@ -133,13 +237,25 @@ async function saveAchat() {
     closeForm();
     const { data } = await api.get('/achats?limit=100');
     achats.value = data.data || [];
-  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
+  } catch (err) {
+    console.error(err);
+    formError.value = err.response?.data?.message || 'Erreur lors de l’enregistrement de l’achat.';
+  } finally {
+    saving.value = false;
+  }
 }
 
 async function deleteAchat(id) {
   const ok = await confirm({ message: 'Supprimer cet achat ?', danger: true });
   if (!ok) return;
-  try { await api.delete(`/achats/${id}`); const { data } = await api.get('/achats?limit=100'); achats.value = data.data || []; } catch (err) { console.error(err); }
+  try {
+    await api.delete(`/achats/${id}`);
+    const { data } = await api.get('/achats?limit=100');
+    achats.value = data.data || [];
+  } catch (err) {
+    console.error(err);
+    toast({ type: 'danger', message: err.response?.data?.message || 'Erreur lors de la suppression.' });
+  }
 }
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }

@@ -33,15 +33,107 @@ export class ProduitsService {
   }
 
   async create(tenantId: string, data: any) {
-    const produit = await this.prisma.produit.create({ data: { ...data, tenantId } });
+    const payload = this.preparerCreation(data);
+    const produit = await this.prisma.produit.create({ data: { ...payload, tenantId } });
     return convertDecimalToNumber(produit);
   }
 
   async update(tenantId: string, id: string, data: any) {
     const existing = await this.prisma.produit.findFirst({ where: { id, tenantId } });
     if (!existing) throw new NotFoundException('Produit non trouvé');
-    const updated = await this.prisma.produit.update({ where: { id }, data });
+    const payload = this.nettoyerMiseAJour(data);
+    const updated = await this.prisma.produit.update({ where: { id }, data: payload });
     return convertDecimalToNumber(updated);
+  }
+
+  /**
+   * Complète les champs obligatoires du schéma Prisma (colonnes non null)
+   * pour qu'un produit puisse être créé même si le client n'envoie que
+   * le nom, les prix et le stock.
+   */
+  private preparerCreation(data: any) {
+    const prixAchat = this.nombre(data.prixAchat, this.nombre(data.prixAchatHT, 0));
+    const prixVente = this.nombre(data.prixVente, this.nombre(data.prixVenteHT, 0));
+    const datePeremption = this.dateOuNull(data.datePeremption);
+    return {
+      ...data,
+      nom: String(data.nom || '').trim() || 'Produit sans nom',
+      categorie: String(data.categorie || '').trim() || 'Autre',
+      prixAchat,
+      prixAchatHT: this.nombre(data.prixAchatHT, prixAchat),
+      prixAchatFacture: this.nombre(data.prixAchatFacture, prixAchat),
+      prixVente,
+      prixVenteHT: this.nombre(data.prixVenteHT, prixVente),
+      prixGros:
+        data.prixGros === null || data.prixGros === undefined || data.prixGros === ''
+          ? null
+          : this.nombre(data.prixGros, 0),
+      marge: this.nombre(
+        data.marge,
+        prixVente > 0 ? ((prixVente - prixAchat) / prixVente) * 100 : 0,
+      ),
+      stock: this.entier(data.stock, 0),
+      stockReserve: this.entier(data.stockReserve, 0),
+      seuilAlerte: this.entier(data.seuilAlerte, 5),
+      stockMin: this.entier(data.stockMin, 0),
+      stockMax: this.entier(data.stockMax, 0),
+      datePeremption,
+      actif: data.actif !== false,
+    };
+  }
+
+  /** Ne transmet que les champs réellement fournis lors d'une modification. */
+  private nettoyerMiseAJour(data: any) {
+    const payload: any = {};
+    const champsTexte = ['nom', 'categorie', 'ref', 'codeBarres', 'fournisseur', 'unite', 'numeroLot'];
+    for (const champ of champsTexte) {
+      if (data[champ] !== undefined) {
+        const valeur = String(data[champ] ?? '').trim();
+        // Les champs obligatoires ne doivent jamais devenir vides
+        if (champ === 'nom') payload.nom = valeur || 'Produit sans nom';
+        else if (champ === 'categorie') payload.categorie = valeur || 'Autre';
+        else payload[champ] = valeur || null;
+      }
+    }
+    const champsNombre = [
+      'prixAchat', 'prixAchatHT', 'prixAchatFacture', 'prixVente',
+      'prixVenteHT', 'prixGros', 'marge',
+    ];
+    for (const champ of champsNombre) {
+      if (data[champ] !== undefined) {
+        payload[champ] =
+          data[champ] === null || data[champ] === ''
+            ? champ === 'prixGros' ? null : 0
+            : this.nombre(data[champ], 0);
+      }
+    }
+    for (const champ of ['stock', 'stockReserve', 'seuilAlerte', 'stockMin', 'stockMax']) {
+      if (data[champ] !== undefined) payload[champ] = this.entier(data[champ], 0);
+    }
+    for (const champ of ['tvaAchat', 'airsi', 'tvaVente', 'actif']) {
+      if (data[champ] !== undefined) payload[champ] = Boolean(data[champ]);
+    }
+    if (data.datePeremption !== undefined) {
+      payload.datePeremption = this.dateOuNull(data.datePeremption);
+    }
+    return payload;
+  }
+
+  private nombre(valeur: any, defaut: number) {
+    if (valeur === null || valeur === undefined || valeur === '') return defaut;
+    const n = Number(valeur);
+    return Number.isFinite(n) ? n : defaut;
+  }
+
+  private entier(valeur: any, defaut: number) {
+    const n = Number(valeur);
+    return Number.isFinite(n) ? Math.trunc(n) : defaut;
+  }
+
+  private dateOuNull(valeur: any) {
+    if (!valeur) return null;
+    const d = new Date(valeur);
+    return Number.isNaN(d.getTime()) ? null : d;
   }
 
   async remove(tenantId: string, id: string) {

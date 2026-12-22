@@ -4,6 +4,18 @@ import { CommandesService } from '../commandes/commandes.service';
 import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 import { getPrefixe } from '../../common/utils/numerotation.util';
 
+function normaliserStatutLivraison(statut?: string): 'PLANIFIEE' | 'EN_COURS' | 'TERMINEE' | 'ANNULEE' {
+  const brut = String(statut || '').trim();
+  const cle = brut.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s_-]+/g, '');
+  const map: Record<string, 'PLANIFIEE' | 'EN_COURS' | 'TERMINEE' | 'ANNULEE'> = {
+    planifiee: 'PLANIFIEE',
+    encours: 'EN_COURS',
+    terminee: 'TERMINEE',
+    annulee: 'ANNULEE',
+  };
+  return map[cle] || 'PLANIFIEE';
+}
+
 @Injectable()
 export class LivraisonsService {
   constructor(
@@ -30,7 +42,7 @@ export class LivraisonsService {
     return { data: convertDecimalArray(data), meta: { page, limit, total } };
   }
 
-  async create(tenantId: string, data: any, utilisateurId?: string) {
+  async create(tenantId: string, data: any, _utilisateurId?: string) {
     const prefixe = await getPrefixe(this.prisma, tenantId, 'prefixeLivraison', 'LIV');
     const livraison = await this.prisma.livraison.create({
       data: {
@@ -42,7 +54,7 @@ export class LivraisonsService {
         total: data.total || 0,
         commission: data.commission || 0,
         carburant: data.carburant || 0,
-        statut: data.statut || 'PLANIFIEE',
+        statut: normaliserStatutLivraison(data.statut),
       },
     });
 

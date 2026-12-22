@@ -199,7 +199,16 @@ async function saveFournisseur() {
   }
   saving.value = true;
   try {
-    const data = { ...form.value, delaiLivraison: parseInt(form.value.delaiLivraison) || null };
+    const delai = form.value.delaiLivraison;
+    const data = {
+      nom: String(form.value.nom || '').trim(),
+      contact: form.value.contact || '',
+      tel: form.value.tel || '',
+      email: form.value.email || '',
+      adresse: form.value.adresse || '',
+      conditionsPaiement: form.value.conditionsPaiement || '',
+      delaiLivraison: delai === '' || delai === null || delai === undefined ? null : parseInt(delai, 10),
+    };
     if (editing.value) {
       await api.patch(`/fournisseurs/${editing.value}`, data);
     } else {

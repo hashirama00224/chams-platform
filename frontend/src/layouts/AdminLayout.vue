@@ -14,6 +14,9 @@
       :class="{ 'sidebar-open': sidebarOpen, 'sidebar-collapsed': sidebarCollapsed }"
       aria-label="Navigation principale"
     >
+      <button type="button" class="sidebar-close" aria-label="Fermer le menu" @click="closeSidebar">
+        <AppIcon name="x" :size="18" />
+      </button>
       <div class="sidebar-brand">
         <h1>CHAMS<br />ENTREPRISE GROUPS</h1>
         <p>Société de distribution</p>
@@ -163,6 +166,9 @@
                 <button class="btn btn-ghost btn-sm" type="button" @click="goProfile">
                   <AppIcon name="user" :size="14" /> Mon profil
                 </button>
+                <button v-if="!isInstalled" class="btn btn-ghost btn-sm" type="button" @click="installAppFromMenu">
+                  <AppIcon name="download" :size="14" /> Installer l’application
+                </button>
                 <button class="btn btn-ghost btn-sm" type="button" @click="goSettings">
                   <AppIcon name="settings" :size="14" /> Paramètres
                 </button>
@@ -173,9 +179,15 @@
             </div>
           </div>
 
-          <button class="btn btn-ghost btn-sm" type="button" @click="logout">
+          <button
+            class="btn btn-ghost btn-sm topbar-logout"
+            type="button"
+            title="Déconnexion"
+            aria-label="Déconnexion"
+            @click="logout"
+          >
             <AppIcon name="log-out" :size="15" />
-            <span>Déconnexion</span>
+            <span class="topbar-logout-label">Déconnexion</span>
           </button>
         </div>
       </header>
@@ -200,6 +212,9 @@ import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import api from '../services/api';
 import AppIcon from '../components/common/AppIcon.vue';
+import { usePwaInstall } from '../composables/usePwaInstall';
+
+const { isInstalled, requestInstall } = usePwaInstall();
 
 const router = useRouter();
 const route = useRoute();
@@ -425,6 +440,11 @@ function goSettings() {
   router.push('/admin/utilisateurs');
 }
 
+function installAppFromMenu() {
+  profileOpen.value = false;
+  requestInstall();
+}
+
 // ---------- Notifications ----------
 const notifications = ref([]);
 const notifOpen = ref(false);
@@ -512,6 +532,7 @@ function onKeydown(e) {
   if (e.key === 'Escape') {
     notifOpen.value = false;
     profileOpen.value = false;
+    sidebarOpen.value = false;
   }
 }
 

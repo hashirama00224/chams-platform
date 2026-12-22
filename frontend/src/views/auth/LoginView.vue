@@ -45,13 +45,30 @@
             <span class="login-input-icon"><AppIcon name="lock" :size="16" /></span>
             <input
               v-model="password"
-              type="password"
+              :type="showPassword ? 'text' : 'password'"
               required
-              class="login-input"
+              class="login-input login-input--password"
               placeholder="Mot de passe"
               autocomplete="current-password"
+              @keydown="checkCapsLock"
+              @keyup="checkCapsLock"
+              @blur="capsLock = false"
             />
+            <button
+              type="button"
+              class="login-input-toggle"
+              :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              :aria-pressed="showPassword"
+              :title="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              @mousedown.prevent
+              @click="showPassword = !showPassword"
+            >
+              <AppIcon :name="showPassword ? 'eye-off' : 'eye'" :size="18" />
+            </button>
           </div>
+          <span v-if="capsLock" class="login-caps">
+            <AppIcon name="alert-triangle" :size="13" /> Verr. Maj est activée
+          </span>
         </div>
 
         <div v-if="auth.error" class="login-error">
@@ -89,7 +106,13 @@ const { toast } = useToast();
 
 const email = ref('');
 const password = ref('');
+const showPassword = ref(false);
+const capsLock = ref(false);
 const mounted = ref(false);
+
+function checkCapsLock(event) {
+  capsLock.value = !!event.getModifierState?.('CapsLock');
+}
 
 onMounted(() => {
   setTimeout(() => { mounted.value = true; }, 50);

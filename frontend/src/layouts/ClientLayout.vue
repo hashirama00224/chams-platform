@@ -10,6 +10,9 @@
 
     <!-- SIDEBAR -->
     <aside id="sidebar" :class="{ 'sidebar-open': sidebarOpen }" aria-label="Navigation espace client">
+      <button type="button" class="sidebar-close" aria-label="Fermer le menu" @click="closeSidebar">
+        <AppIcon name="x" :size="18" />
+      </button>
       <div class="sidebar-brand">
         <h1>CHAMS<br />ENTREPRISE GROUPS</h1>
         <p>Espace client</p>
@@ -68,6 +71,10 @@
           <span class="icon"><AppIcon name="user" :size="17" /></span>
           <span class="nav-label">Mon profil</span>
         </button>
+        <button v-if="!isInstalled" type="button" class="nav-item" @click="installApp">
+          <span class="icon"><AppIcon name="download" :size="17" /></span>
+          <span class="nav-label">Installer l’application</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">v2.0 • Abidjan 2025</div>
@@ -104,9 +111,9 @@
               <span class="topbar-user-role">Espace client</span>
             </span>
           </div>
-          <button class="btn btn-ghost btn-sm" type="button" @click="logout">
+          <button class="btn btn-ghost btn-sm topbar-logout" type="button" title="Déconnexion" aria-label="Déconnexion" @click="logout">
             <AppIcon name="log-out" :size="15" />
-            <span>Déconnexion</span>
+            <span class="topbar-logout-label">Déconnexion</span>
           </button>
         </div>
       </header>
@@ -122,6 +129,9 @@ import { computed, ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import AppIcon from '../components/common/AppIcon.vue';
+import { usePwaInstall } from '../composables/usePwaInstall';
+
+const { isInstalled, requestInstall } = usePwaInstall();
 
 const router = useRouter();
 const route = useRoute();
@@ -177,6 +187,11 @@ watch(
 async function navigate(path) {
   router.push(path);
   closeSidebar();
+}
+
+function installApp() {
+  closeSidebar();
+  requestInstall();
 }
 
 async function logout() {

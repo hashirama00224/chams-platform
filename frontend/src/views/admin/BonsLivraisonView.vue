@@ -50,7 +50,7 @@
           </div>
 
           <!-- Client & livraison -->
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+          <div class="doc-grid-2" style="gap:16px;margin-bottom:20px;">
             <div style="background:#E3F2FD;padding:14px;border-radius:8px;">
               <div style="font-size:11px;font-weight:700;color:#1565C0;margin-bottom:8px;text-transform:uppercase;">Client</div>
               <div style="font-weight:700;font-size:14px;">{{ bon.commande.client?.nom || bon.commande.clientNom }}</div>
@@ -106,7 +106,7 @@
           </div>
 
           <!-- Signatures -->
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:30px;padding-top:20px;border-top:1px solid #ECEFF1;">
+          <div class="doc-grid-2" style="gap:24px;margin-top:30px;padding-top:20px;border-top:1px solid #ECEFF1;">
             <div style="text-align:center;">
               <div style="font-size:12px;font-weight:700;color:#0D47A1;margin-bottom:48px;">Signature du LIVREUR</div>
               <div style="border-top:1px solid #263238;padding-top:6px;font-size:11px;color:#78909C;font-style:italic;">Nom + Signature</div>

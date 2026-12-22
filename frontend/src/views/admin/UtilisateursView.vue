@@ -94,6 +94,7 @@
           <button class="close-btn" aria-label="Fermer" @click="fermerForm"><AppIcon name="x" :size="18" /></button>
         </div>
         <div class="modal-body">
+          <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:14px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
           <div class="form-grid form-grid-2">
             <div class="form-group"><label>Prénom</label><input type="text" v-model="form.prenom" placeholder="Prénom"></div>
             <div class="form-group"><label>Nom *</label><input type="text" v-model="form.nom" placeholder="Nom"></div>
@@ -103,8 +104,24 @@
                 <option v-for="r in rolesDisponibles" :key="r.valeur" :value="r.valeur">{{ r.libelle }}</option>
               </select>
             </div>
-            <div class="form-group" v-if="!edition"><label>Mot de passe * (8 caractères min.)</label><input type="password" v-model="form.password" placeholder="••••••••"></div>
-            <div class="form-group" v-if="!edition"><label>Confirmer le mot de passe *</label><input type="password" v-model="form.passwordConfirm" placeholder="••••••••"></div>
+            <div class="form-group" v-if="!edition">
+              <label>Mot de passe * (8 caractères min.)</label>
+              <div class="password-field">
+                <input :type="showPassword ? 'text' : 'password'" v-model="form.password" placeholder="••••••••" autocomplete="new-password">
+                <button type="button" class="password-field-toggle" :aria-label="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" :aria-pressed="showPassword" :title="showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" @mousedown.prevent @click="showPassword = !showPassword">
+                  <AppIcon :name="showPassword ? 'eye-off' : 'eye'" :size="17" />
+                </button>
+              </div>
+            </div>
+            <div class="form-group" v-if="!edition">
+              <label>Confirmer le mot de passe *</label>
+              <div class="password-field">
+                <input :type="showPasswordConfirm ? 'text' : 'password'" v-model="form.passwordConfirm" placeholder="••••••••" autocomplete="new-password">
+                <button type="button" class="password-field-toggle" :aria-label="showPasswordConfirm ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" :aria-pressed="showPasswordConfirm" :title="showPasswordConfirm ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" @mousedown.prevent @click="showPasswordConfirm = !showPasswordConfirm">
+                  <AppIcon :name="showPasswordConfirm ? 'eye-off' : 'eye'" :size="17" />
+                </button>
+              </div>
+            </div>
             <div class="form-group" v-if="form.role === 'CLIENT'">
               <label>Point de vente lié</label>
               <select v-model="form.clientId">
@@ -139,11 +156,28 @@
           <button class="close-btn" aria-label="Fermer" @click="fermerReinit"><AppIcon name="x" :size="18" /></button>
         </div>
         <div class="modal-body">
+          <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:14px;"><AppIcon name="alert-triangle" :size="16" /> {{ erreur }}</div>
           <p style="font-size:13px;color:var(--texte-sec);margin-bottom:14px;">
             Compte : <strong>{{ utilisateurReinit?.prenom }} {{ utilisateurReinit?.nom }}</strong> ({{ utilisateurReinit?.email }})
           </p>
-          <div class="form-group"><label>Nouveau mot de passe * (8 caractères min.)</label><input type="password" v-model="nouveauMotDePasse" placeholder="••••••••"></div>
-          <div class="form-group" style="margin-top:10px;"><label>Confirmer *</label><input type="password" v-model="confirmationMotDePasse" placeholder="••••••••"></div>
+          <div class="form-group">
+            <label>Nouveau mot de passe * (8 caractères min.)</label>
+            <div class="password-field">
+              <input :type="showReinitPassword ? 'text' : 'password'" v-model="nouveauMotDePasse" placeholder="••••••••" autocomplete="new-password">
+              <button type="button" class="password-field-toggle" :aria-label="showReinitPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" :aria-pressed="showReinitPassword" :title="showReinitPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" @mousedown.prevent @click="showReinitPassword = !showReinitPassword">
+                <AppIcon :name="showReinitPassword ? 'eye-off' : 'eye'" :size="17" />
+              </button>
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:10px;">
+            <label>Confirmer *</label>
+            <div class="password-field">
+              <input :type="showReinitConfirm ? 'text' : 'password'" v-model="confirmationMotDePasse" placeholder="••••••••" autocomplete="new-password">
+              <button type="button" class="password-field-toggle" :aria-label="showReinitConfirm ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" :aria-pressed="showReinitConfirm" :title="showReinitConfirm ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" @mousedown.prevent @click="showReinitConfirm = !showReinitConfirm">
+                <AppIcon :name="showReinitConfirm ? 'eye-off' : 'eye'" :size="17" />
+              </button>
+            </div>
+          </div>
           <p style="font-size:12px;color:var(--texte-sec);margin-top:12px;"><AppIcon name="alert-triangle" :size="16" /> Toutes les sessions actives de cet utilisateur seront déconnectées.</p>
         </div>
         <div class="modal-foot">
@@ -187,6 +221,10 @@ const edition = ref(null);
 const utilisateurReinit = ref(null);
 const nouveauMotDePasse = ref('');
 const confirmationMotDePasse = ref('');
+const showPassword = ref(false);
+const showPasswordConfirm = ref(false);
+const showReinitPassword = ref(false);
+const showReinitConfirm = ref(false);
 const saving = ref(false);
 const message = ref('');
 const erreur = ref('');
@@ -272,12 +310,16 @@ async function validerInscription(u) {
 
 function ouvrirCreation() {
   edition.value = null;
+  erreur.value = '';
+  showPassword.value = false;
+  showPasswordConfirm.value = false;
   form.value = videForm();
   showForm.value = true;
 }
 
 function ouvrirEdition(u) {
   edition.value = u.id;
+  erreur.value = '';
   form.value = {
     prenom: u.prenom || '',
     nom: u.nom || '',
@@ -294,6 +336,9 @@ function ouvrirEdition(u) {
 function fermerForm() {
   showForm.value = false;
   edition.value = null;
+  erreur.value = '';
+  showPassword.value = false;
+  showPasswordConfirm.value = false;
 }
 
 async function enregistrer() {
@@ -361,12 +406,18 @@ function ouvrirReinit(u) {
   utilisateurReinit.value = u;
   nouveauMotDePasse.value = '';
   confirmationMotDePasse.value = '';
+  erreur.value = '';
+  showReinitPassword.value = false;
+  showReinitConfirm.value = false;
   showReinit.value = true;
 }
 
 function fermerReinit() {
   showReinit.value = false;
   utilisateurReinit.value = null;
+  erreur.value = '';
+  showReinitPassword.value = false;
+  showReinitConfirm.value = false;
 }
 
 async function reinitialiser() {

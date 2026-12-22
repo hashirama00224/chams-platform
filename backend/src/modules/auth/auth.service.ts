@@ -13,12 +13,55 @@ function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
+/**
+ * Domaines des plateformes d'hébergement (PaaS).
+ * Sur ces hôtes, le premier label est le nom du service
+ * (ex. `chams-platform-production.up.railway.app`) et ne doit JAMAIS être
+ * interprété comme un sous-domaine tenant : sinon chaque requête échoue avec
+ * « Tenant introuvable ». Ces hôtes utilisent DEFAULT_TENANT_SLUG / ID.
+ */
+const HOTES_HEBERGEURS = [
+  'railway.app',
+  'up.railway.app',
+  'railway.internal',
+  'railway.com',
+  'onrender.com',
+  'render.com',
+  'vercel.app',
+  'netlify.app',
+  'fly.dev',
+  'herokuapp.com',
+  'koyeb.app',
+];
+
+const SLUGS_TECHNIQUES = ['www', 'api', 'app'];
+
+function estSousDomaineDe(hostname: string, domaine: string): boolean {
+  return hostname === domaine || hostname.endsWith(`.${domaine}`);
+}
+
+function normaliserHost(host?: string): string {
+  if (!host) return '';
+  // Certains proxys concatènent plusieurs valeurs ; on garde la première.
+  const premier = host.split(',')[0];
+  return premier.split(':')[0].trim().toLowerCase().replace(/\.+$/, '');
+}
+
 @Injectable()
 export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
   ) {}
+
+  /**
+   * Secret dédié aux refresh tokens (JWT_REFRESH_SECRET), distinct du secret
+   * des access tokens. Repli sur JWT_SECRET pour les environnements de dev
+   * qui ne définissent pas la variable.
+   */
+  private get refreshTokenSecret(): string {
+    return process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET!;
+  }
 
   /**
    * Résout le tenant côté serveur : sous-domaine si présent, sinon
@@ -59,23 +102,53 @@ export class AuthService {
     );
   }
 
+  /**
+   * Liste optionnelle de domaines « métier » portant les sous-domaines tenant
+   * (ex. TENANT_BASE_DOMAINS=chams.ci,chams-entreprise.ci). Si elle est définie,
+   * seuls ces domaines (et *.localhost en développement) peuvent désigner un
+   * tenant par sous-domaine ; tous les autres hôtes (domaine Railway, IP, etc.)
+   * utilisent le tenant par défaut.
+   */
+  private domainesTenant(): string[] | null {
+    const brut = (process.env.TENANT_BASE_DOMAINS || '').trim();
+    if (!brut) return null;
+    const domaines = brut
+      .split(',')
+      .map((d) => d.trim().toLowerCase().replace(/^\.+/, '').replace(/\/+$/, ''))
+      .filter(Boolean);
+    return domaines.length ? domaines : null;
+  }
+
   private extraireSlugSousDomaine(host?: string): string | null {
-    if (!host) return null;
-    const hostname = host.split(':')[0].trim().toLowerCase();
+    const hostname = normaliserHost(host);
     if (!hostname || hostname === 'localhost') return null;
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return null;
-    // Domaines de plateforme (ex: xxx.up.railway.app) : le premier label est le
-    // nom du service, pas un tenant -> retomber sur DEFAULT_TENANT_*.
-    if (hostname.endsWith('.railway.app')) return null;
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return null; // IPv4
+    if (hostname.includes(':') || hostname.startsWith('[')) return null; // IPv6
+
+    // Hôte d'hébergement (Railway, Render, Vercel...) : jamais un sous-domaine tenant.
+    if (HOTES_HEBERGEURS.some((d) => estSousDomaineDe(hostname, d))) return null;
+
+    const estLocalhost = hostname === 'localhost' || hostname.endsWith('.localhost');
+    const domaines = this.domainesTenant();
+
+    if (domaines && !estLocalhost) {
+      const domaine = domaines.find((d) => estSousDomaineDe(hostname, d));
+      if (!domaine) return null; // domaine personnalisé non déclaré → tenant par défaut
+      const suffixe = `.${domaine}`;
+      if (!hostname.endsWith(suffixe)) return null; // apex du domaine → tenant par défaut
+      const labels = hostname.slice(0, -suffixe.length).split('.').filter(Boolean);
+      const slug = labels[0];
+      if (!slug || SLUGS_TECHNIQUES.includes(slug)) return null;
+      return slug;
+    }
 
     const labels = hostname.split('.');
-    const estLocalhost = hostname.endsWith('.localhost');
     // Un vrai sous-domaine a au moins 3 labels (ex: tenant.chams.ci).
     // En développement, tenant.localhost est accepté.
     if (!estLocalhost && labels.length < 3) return null;
 
     const slug = labels[0];
-    if (!slug || ['www', 'api', 'app'].includes(slug)) return null;
+    if (!slug || SLUGS_TECHNIQUES.includes(slug)) return null;
     return slug;
   }
 
@@ -122,7 +195,10 @@ export class AuthService {
       };
 
       const accessToken = this.jwtService.sign(payload, { expiresIn: '15m' });
-      const refreshToken = this.jwtService.sign(payload, { expiresIn: '7d' });
+      const refreshToken = this.jwtService.sign(payload, {
+        secret: this.refreshTokenSecret,
+        expiresIn: '7d',
+      });
 
       // Stocker le refresh token (upsert pour gérer les connexions concurrentes)
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -223,7 +299,9 @@ export class AuthService {
   async refreshToken(token: string) {
     let payloadToken: { tenantId?: string };
     try {
-      payloadToken = this.jwtService.verify<{ tenantId?: string }>(token);
+      payloadToken = this.jwtService.verify<{ tenantId?: string }>(token, {
+        secret: this.refreshTokenSecret,
+      });
     } catch {
       throw new UnauthorizedException('Refresh token invalide ou expiré');
     }
@@ -258,7 +336,10 @@ export class AuthService {
       };
 
       const accessToken = this.jwtService.sign(payload, { expiresIn: '15m' });
-      const newRefreshToken = this.jwtService.sign(payload, { expiresIn: '7d' });
+      const newRefreshToken = this.jwtService.sign(payload, {
+        secret: this.refreshTokenSecret,
+        expiresIn: '7d',
+      });
 
       // `upsert` rend la rotation idempotente : deux requêtes de refresh
       // concurrentes peuvent produire le même jeton signé dans la même seconde.

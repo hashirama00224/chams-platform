@@ -106,7 +106,7 @@
               <button class="btn btn-ghost btn-sm" @click="ajouterLigne"><AppIcon name="plus" :size="14" /> Ajouter un produit</button>
             </div>
 
-            <div v-for="(ligne, i) in form.lignes" :key="i" style="display:grid;grid-template-columns:1fr 120px 70px 110px 34px;gap:8px;align-items:center;margin-bottom:8px;">
+            <div v-for="(ligne, i) in form.lignes" :key="i" class="proforma-line">
               <select v-model="ligne.produitId" @change="selectionnerProduit(i)" style="padding:8px;border:1.5px solid var(--gris-bord);border-radius:7px;font-size:13px;">
                 <option value="">— Produit —</option>
                 <option v-for="p in produits" :key="p.id" :value="p.id">{{ p.nom }}</option>
@@ -168,7 +168,7 @@
         </div>
         <div class="modal-body" style="background:var(--gris-bg);">
           <div v-if="apercu" ref="zoneApercu" class="paper-doc" style="padding:24px;font-family:'Segoe UI',Arial,sans-serif;max-width:680px;margin:0 auto;background:white;color:#263238;border-radius:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #0D47A1;">
+            <div class="doc-header" style="margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid #0D47A1;">
               <div style="display:flex;align-items:center;gap:12px;">
                 <img :src="logo" alt="Logo" style="width:64px;height:64px;object-fit:contain;">
                 <div>
@@ -221,7 +221,7 @@
             </table>
 
             <div style="display:flex;justify-content:flex-end;margin-bottom:20px;">
-              <div style="min-width:250px;">
+              <div class="doc-totals">
                 <div style="display:flex;justify-content:space-between;padding:8px 12px;background:#F4F6F9;border-radius:6px 6px 0 0;font-size:13px;">
                   <span>Sous-total</span><span>{{ formatMontant(apercu.subtotal) }} FCFA</span>
                 </div>

@@ -1119,5 +1119,15 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
 
       expect(res.status).toBe(401);
     });
+
+    it("utilise DEFAULT_TENANT_SLUG sur un hôte d'hébergement (ex. Railway)", async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .set('Host', 'chams-platform-production.up.railway.app')
+        .send({ email: 'admin@chams.ci', password: 'Admin123!' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.user.tenantId).toBe(tenantAId);
+    });
   });
 });

@@ -24,6 +24,12 @@ function loadEnvFile(file: string) {
 
 loadEnvFile(path.resolve(__dirname, '..', '.env.test'));
 
+// Les suites e2e utilisent le tenant seedé chams-demo lorsque aucune
+// sous-domaine n'est fourni par la requête Supertest.
+if (process.env.DEFAULT_TENANT_SLUG === undefined) {
+  process.env.DEFAULT_TENANT_SLUG = 'chams-demo';
+}
+
 const databaseUrl = process.env.DATABASE_URL || '';
 if (!databaseUrl) {
   throw new Error(

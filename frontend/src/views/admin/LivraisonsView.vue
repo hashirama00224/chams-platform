@@ -9,7 +9,8 @@
       </div>
     </div>
     <div class="panel">
-      <table v-if="!loading">
+      <TableSkeleton v-if="loading" :rows="5" :cols="5" label="Chargement des livraisons…" />
+      <table v-else v-mobile-cards="['Date', 'Statut']">
         <thead>
           <tr>
             <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'num' }" @click="toggleSort('num')">N° <AppIcon v-if="sortKey === 'num'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
@@ -31,11 +32,22 @@
               <button v-if="l.statut !== 'TERMINEE'" class="btn btn-view btn-sm" @click="terminer(l.id)"><AppIcon name="check-circle" :size="15" /> Terminer</button>
             </td>
           </tr>
-          <tr v-if="loading">
-            <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des livraisons...</td>
-          </tr>
-          <tr v-else-if="!sortedLivraisons.length">
-            <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucune livraison enregistrée</td>
+          <tr v-if="!sortedLivraisons.length">
+            <td colspan="6">
+              <BaseEmptyState
+                compact
+                :icon="search ? 'search' : 'truck'"
+                :title="search ? 'Aucune livraison trouvée' : 'Aucune livraison enregistrée'"
+                :text="search ? 'Aucun résultat pour « ' + search + ' ». Essayez un autre numéro, livreur ou statut.' : 'Planifiez une tournée pour regrouper les commandes à livrer.'"
+              >
+                <button v-if="search" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
+                  <AppIcon name="x" :size="14" /> Effacer la recherche
+                </button>
+                <button v-else type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
+                  <AppIcon name="plus" :size="14" /> Nouvelle tournée
+                </button>
+              </BaseEmptyState>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -49,30 +61,49 @@
       <div class="modal">
         <div class="modal-head"><h3><AppIcon name="truck" :size="15" /> Nouvelle tournée</h3><button class="close-btn" aria-label="Fermer" @click="closeForm()"><AppIcon name="x" :size="18" /></button></div>
         <div class="modal-body">
-          <div class="form-grid form-grid-2">
-            <div class="form-group"><label>Date *</label><input type="date" v-model="form.date"></div>
-            <div class="form-group"><label>Livreur *</label><input type="text" v-model="form.livreur" placeholder="Nom du livreur"></div>
+          <div v-if="formError" class="alert alert-rouge" style="margin-bottom:14px;"><AppIcon name="alert-triangle" :size="16" /> {{ formError }}</div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">1</span> Informations de la tournée</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group" :class="{ 'has-error': fieldErrors.date }">
+                <label>Date *</label>
+                <input type="date" v-model="form.date" :aria-invalid="fieldErrors.date ? 'true' : 'false'" @input="fieldErrors.date = ''">
+                <span v-if="fieldErrors.date" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.date }}</span>
+              </div>
+              <div class="form-group" :class="{ 'has-error': fieldErrors.livreur }">
+                <label>Livreur *</label>
+                <input type="text" v-model="form.livreur" placeholder="Nom du livreur" :aria-invalid="fieldErrors.livreur ? 'true' : 'false'" @input="fieldErrors.livreur = ''">
+                <span v-if="fieldErrors.livreur" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.livreur }}</span>
+              </div>
+            </div>
           </div>
-          <div class="form-group" style="margin-top:10px;"><label>Commandes à livrer</label>
-            <div style="border:1.5px solid var(--gris-bord);border-radius:7px;max-height:180px;overflow-y:auto;padding:8px;">
-              <label v-for="c in commandesEnAttente" :key="c.id" style="display:flex;align-items:center;gap:8px;padding:6px;cursor:pointer;font-size:13px;">
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">2</span> Commandes à livrer</div>
+            <div class="commandes-pick-list">
+              <label v-for="c in commandesEnAttente" :key="c.id" class="commandes-pick-item">
                 <input type="checkbox" :value="c.id" v-model="form.cmdIds" @change="calcTotal">
                 <span><strong>{{ c.num }}</strong> - {{ c.clientNom }} - {{ formatMoney(c.total) }} FCFA</span>
               </label>
-              <p v-if="!commandesEnAttente.length" style="color:var(--texte-sec);font-size:13px;padding:8px;">Aucune commande en attente</p>
+              <p v-if="!commandesEnAttente.length" class="commandes-pick-empty">Aucune commande en attente</p>
             </div>
           </div>
-          <div class="form-grid form-grid-2" style="margin-top:14px;padding:12px;background:var(--bleu-clair);border-radius:8px;">
-            <div class="form-group"><label>Total à encaisser</label><input type="text" :value="formatMoney(form.total) + ' FCFA'" readonly style="font-weight:700;background:white;"></div>
-            <div class="form-group"><label>Commission livreur (FCFA)</label><input type="number" v-model="form.commission" min="0"></div>
-            <div class="form-group"><label>Frais carburant (FCFA)</label><input type="number" v-model="form.carburant" min="0"></div>
-            <div class="form-group"><label>Statut</label>
-              <select v-model="form.statut"><option>Planifiée</option><option>En cours</option><option>Terminée</option></select></div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">3</span> Encaissement & frais</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group"><label>Total à encaisser</label><input type="text" :value="formatMoney(form.total) + ' FCFA'" readonly style="font-weight:700;"></div>
+              <div class="form-group"><label>Commission livreur (FCFA)</label><input type="number" v-model="form.commission" min="0"></div>
+              <div class="form-group"><label>Frais carburant (FCFA)</label><input type="number" v-model="form.carburant" min="0"></div>
+              <div class="form-group"><label>Statut</label>
+                <select v-model="form.statut"><option>Planifiée</option><option>En cours</option><option>Terminée</option></select></div>
+            </div>
           </div>
         </div>
         <div class="modal-foot">
-          <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-nouveau" @click="saveLivraison()"><AppIcon name="save" :size="15" /> Enregistrer</button>
+          <button class="btn btn-ghost" @click="closeForm()" :disabled="saving">Annuler</button>
+          <button class="btn btn-nouveau" @click="saveLivraison()" :disabled="saving">
+            <AppIcon :name="saving ? 'clock' : 'save'" :size="15" />
+            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
         </div>
       </div>
     </div>
@@ -83,6 +114,8 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import api from '../../services/api';
 import BasePagination from '../../components/common/BasePagination.vue';
+import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
+import TableSkeleton from '../../components/common/TableSkeleton.vue';
 import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
@@ -92,6 +125,9 @@ const commandes = ref([]);
 const loading = ref(true);
 const { toast } = useToast();
 const showForm = ref(false);
+const saving = ref(false);
+const formError = ref('');
+const fieldErrors = ref({});
 const form = ref({ date: new Date().toISOString().split('T')[0], livreur: '', cmdIds: [], total: 0, commission: 0, carburant: 2000, statut: 'Planifiée' });
 const search = ref('');
 const page = ref(1);
@@ -147,12 +183,16 @@ onMounted(async () => {
 });
 
 function openForm() {
+  formError.value = '';
+  fieldErrors.value = {};
   form.value = { date: new Date().toISOString().split('T')[0], livreur: '', cmdIds: [], total: 0, commission: 0, carburant: 2000, statut: 'Planifiée' };
   showForm.value = true;
 }
 
 function closeForm() {
   showForm.value = false;
+  formError.value = '';
+  fieldErrors.value = {};
 }
 
 function calcTotal() {
@@ -162,10 +202,17 @@ function calcTotal() {
 }
 
 async function saveLivraison() {
-  if (!form.value.date || !form.value.livreur) {
-    toast({ type: 'warning', message: 'Date et livreur obligatoires.' });
+  if (saving.value) return;
+  formError.value = '';
+  const errors = {};
+  if (!form.value.date) errors.date = 'Choisissez une date.';
+  if (!String(form.value.livreur || '').trim()) errors.livreur = 'Indiquez le nom du livreur.';
+  fieldErrors.value = errors;
+  if (Object.keys(errors).length) {
+    formError.value = 'Veuillez corriger les champs signalés ci-dessous.';
     return;
   }
+  saving.value = true;
   try {
     await api.post('/livraisons', {
       date: form.value.date,
@@ -179,7 +226,12 @@ async function saveLivraison() {
     closeForm();
     const { data } = await api.get('/livraisons?limit=100');
     livraisons.value = data.data || [];
-  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
+  } catch (err) {
+    console.error(err);
+    formError.value = err.response?.data?.message || 'Erreur lors de l’enregistrement de la tournée.';
+  } finally {
+    saving.value = false;
+  }
 }
 
 async function terminer(id) {

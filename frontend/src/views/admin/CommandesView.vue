@@ -8,7 +8,8 @@
       </div>
     </div>
     <div class="panel">
-      <table id="tbl-cmds" v-if="!loading">
+      <TableSkeleton v-if="loading" :rows="6" :cols="6" label="Chargement des commandes…" />
+      <table v-else id="tbl-cmds" v-mobile-cards="['Client', 'Montant', 'Statut']">
         <thead>
           <tr>
             <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'num' }" @click="toggleSort('num')">N° <AppIcon v-if="sortKey === 'num'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
@@ -34,11 +35,22 @@
               <button class="btn btn-delete btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler"><AppIcon name="x-circle" :size="15" /> Annuler</button>
             </td>
           </tr>
-          <tr v-if="loading">
-            <td colspan="7" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des commandes…</td>
-          </tr>
-          <tr v-else-if="!filteredCommandes.length">
-            <td colspan="7" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucune commande enregistrée</td>
+          <tr v-if="!filteredCommandes.length">
+            <td colspan="7">
+              <BaseEmptyState
+                compact
+                :icon="search ? 'search' : 'clipboard'"
+                :title="search ? 'Aucune commande trouvée' : 'Aucune commande enregistrée'"
+                :text="search ? 'Aucun résultat pour « ' + search + ' ». Essayez un numéro ou un nom de client.' : 'Les commandes créées par votre équipe ou vos clients apparaîtront ici.'"
+              >
+                <button v-if="search" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
+                  <AppIcon name="x" :size="14" /> Effacer la recherche
+                </button>
+                <button v-else type="button" class="btn btn-ghost btn-sm" @click="loadCommandes" :disabled="loading">
+                  <AppIcon name="refresh" :size="14" /> Actualiser
+                </button>
+              </BaseEmptyState>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -53,6 +65,8 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import api from '../../services/api';
 import BasePagination from '../../components/common/BasePagination.vue';
+import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
+import TableSkeleton from '../../components/common/TableSkeleton.vue';
 import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';

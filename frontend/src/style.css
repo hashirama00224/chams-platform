@@ -646,30 +646,6 @@ button.nav-item.active {
 .th-sort.is-sorted { color: var(--c-accent-2); font-weight: 700; }
 
 /* ============================================================
-   VARIANTE NUIT PROFONDE — compléments non couverts par les tokens
-   ============================================================ */
-[data-theme='dark'] #sidebar {
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.62), var(--glass-gloss);
-}
-
-[data-theme='dark'] .kpi::before {
-  opacity: 0.9;
-}
-
-[data-theme='dark'] img {
-  color-scheme: dark;
-}
-
-/* Les documents imprimés restent en noir sur blanc */
-@media print {
-  [data-theme='dark'] body,
-  [data-theme='dark'] #content {
-    background: #fff !important;
-    color: #000 !important;
-  }
-}
-
-/* ============================================================
    SIDEBAR REPLIABLE · INFOBULLES · MENUS TOPBAR · FIL D'ARIANE
    ============================================================ */
 
@@ -797,7 +773,257 @@ button.nav-item.active {
 .crumbs .sep { color: var(--c-text-soft); }
 .crumbs .crumb-current { color: var(--c-text); font-weight: 600; }
 
-[data-theme='dark'] .topbar-panel { background: rgba(12, 18, 66, 0.92); border-color: var(--glass-border-strong); }
-[data-theme='dark'] .topbar-notif.unread { background: rgba(91, 124, 255, 0.16); }
-[data-theme='dark'] .n-icon { background: rgba(255, 255, 255, 0.08); color: var(--c-text); }
-[data-theme='dark'] .topbar-notif.unread .n-icon { background: var(--c-accent); color: #fff; }
+/* ============================================================
+   TABLEAUX MOBILES EN CARTES (directive v-mobile-cards)
+   ============================================================ */
+table.table-cards td.card-more-cell { display: none; }
+
+@media (max-width: 600px) {
+  .panel.panel-cards { overflow: hidden; }
+
+  .panel > table.table-cards,
+  .panel > .panel-body > table.table-cards,
+  table.table-cards {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    border-collapse: separate;
+  }
+
+  table.table-cards thead { display: none; }
+
+  table.table-cards tbody {
+    display: grid;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  table.table-cards tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding: 14px 12px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-md);
+    background: rgba(255, 255, 255, 0.035);
+    box-shadow: 0 1px 2px rgba(4, 8, 40, 0.18);
+  }
+
+  table.table-cards tbody tr:hover td { background: transparent; }
+
+  table.table-cards tbody td {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  table.table-cards tbody td::before {
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--c-text-muted);
+  }
+
+  table.table-cards tbody td[data-label=''],
+  table.table-cards tbody td:not([data-label])::before { display: none; }
+
+  table.table-cards tbody td.cell-title {
+    grid-column: 1 / -1;
+    padding-bottom: 10px !important;
+    border-bottom: 1px dashed var(--glass-border) !important;
+    font-size: var(--fs-md);
+  }
+
+  table.table-cards tbody td.cell-title::before { display: none; }
+
+  table.table-cards tbody td.cell-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 10px !important;
+    border-top: 1px dashed var(--glass-border) !important;
+  }
+
+  table.table-cards tbody td.cell-actions::before { display: none; }
+
+  table.table-cards tbody td.cell-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  table.table-cards tbody tr:not(.is-expanded) td.cell-more { display: none; }
+
+  table.table-cards tbody tr.row-collapsible td.card-more-cell {
+    display: flex;
+    grid-column: 1 / -1;
+  }
+
+  table.table-cards .card-more-btn {
+    flex: 1 1 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--glass-border);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--c-accent-2);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  table.table-cards .card-more-btn::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform var(--t-fast);
+  }
+
+  table.table-cards .card-more-btn[aria-expanded='true']::after {
+    transform: translateY(1px) rotate(-135deg);
+  }
+
+  table.table-cards tbody tr.row-empty {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  table.table-cards tbody tr.row-empty td {
+    display: block;
+    padding: 12px !important;
+  }
+
+  table.table-cards tbody tr.row-empty td .empty-state { padding: 20px 10px; }
+}
+
+/* ============================================================
+   FORMULAIRES : SECTIONS CLAIRES, ERREURS PAR CHAMP
+   ============================================================ */
+.form-section { margin-bottom: 18px; min-width: 0; }
+.form-section:last-child { margin-bottom: 0; }
+.form-section + .form-section {
+  padding-top: 16px;
+  border-top: 1px dashed var(--glass-border);
+}
+
+.form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.form-section-step {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-pill);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-2);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.form-section-desc {
+  margin: -6px 0 12px;
+  font-size: var(--fs-xs);
+  color: var(--c-text-muted);
+  line-height: 1.4;
+}
+
+.field-error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--c-danger-strong);
+}
+
+.form-group.has-error > input,
+.form-group.has-error > select,
+.form-group.has-error > textarea,
+.form-group.has-error .password-field > input,
+.input-invalid {
+  border-color: var(--c-danger) !important;
+  box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.16) !important;
+}
+
+.form-group.has-error > label { color: var(--c-danger-strong); }
+
+/* ============================================================
+   SQUELETTES DE CHARGEMENT & ETATS VIDES
+   ============================================================ */
+.table-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 16px;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.skeleton-cell {
+  flex: 1 1 0;
+  height: 12px;
+  min-height: 12px;
+  border-radius: var(--r-pill);
+}
+
+.skeleton-cell-title { flex: 1.6 1 0; }
+
+.skeleton-row:nth-child(even) .skeleton-cell { opacity: 0.72; }
+
+.empty-state-compact {
+  padding: 26px 16px;
+  gap: 6px;
+}
+
+.empty-state-compact .empty-state-title { font-size: var(--fs-md); }
+.empty-state-compact .empty-state-text { font-size: var(--fs-sm); max-width: 360px; }
+
+.empty-state-action {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+  .password-strength-bar > span { transition: none; }
+}

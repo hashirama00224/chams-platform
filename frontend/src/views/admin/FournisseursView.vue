@@ -8,7 +8,8 @@
       </div>
     </div>
     <div class="panel">
-      <table>
+      <TableSkeleton v-if="loading" :rows="5" :cols="5" label="Chargement des fournisseurs…" />
+      <table v-else v-mobile-cards="['Contact', 'Téléphone']">
         <thead>
           <tr>
             <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'nom' }" @click="toggleSort('nom')">Nom <AppIcon v-if="sortKey === 'nom'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
@@ -31,11 +32,22 @@
               <button class="btn btn-delete btn-sm" @click="deleteFournisseur(f.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
             </td>
           </tr>
-          <tr v-if="loading">
-            <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des fournisseurs...</td>
-          </tr>
-          <tr v-else-if="!sortedFournisseurs.length">
-            <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucun fournisseur enregistré</td>
+          <tr v-if="!sortedFournisseurs.length">
+            <td colspan="6">
+              <BaseEmptyState
+                compact
+                :icon="search ? 'search' : 'factory'"
+                :title="search ? 'Aucun fournisseur trouvé' : 'Aucun fournisseur enregistré'"
+                :text="search ? 'Aucun résultat pour « ' + search + ' ». Essayez un autre nom ou contact.' : 'Ajoutez vos fournisseurs pour suivre les achats et les délais de livraison.'"
+              >
+                <button v-if="search" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
+                  <AppIcon name="x" :size="14" /> Effacer la recherche
+                </button>
+                <button v-else type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
+                  <AppIcon name="plus" :size="14" /> Nouveau fournisseur
+                </button>
+              </BaseEmptyState>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -49,19 +61,39 @@
       <div class="modal">
         <div class="modal-head"><h3><AppIcon :name="editing ? 'pencil' : 'factory'" :size="16" /> {{ editing ? 'Modifier' : 'Nouveau' }} fournisseur</h3><button class="close-btn" aria-label="Fermer" @click="closeForm()"><AppIcon name="x" :size="18" /></button></div>
         <div class="modal-body">
-          <div class="form-grid form-grid-2">
-            <div class="form-group"><label>Nom *</label><input type="text" v-model="form.nom" placeholder="Ex: Grossiste CI"></div>
-            <div class="form-group"><label>Contact</label><input type="text" v-model="form.contact" placeholder="Nom du contact"></div>
-            <div class="form-group"><label>Téléphone</label><input type="tel" v-model="form.tel" placeholder="+225 07..."></div>
-            <div class="form-group"><label>Email</label><input type="email" v-model="form.email" placeholder="email@fournisseur.ci"></div>
-            <div class="form-group"><label>Adresse</label><input type="text" v-model="form.adresse" placeholder="Adresse"></div>
-            <div class="form-group"><label>Délai livraison (jours)</label><input type="number" v-model="form.delaiLivraison" placeholder="7"></div>
-            <div class="form-group" style="grid-column:1/-1;"><label>Conditions de paiement</label><textarea v-model="form.conditionsPaiement" placeholder="Ex: 30 jours net"></textarea></div>
+          <div v-if="formError" class="alert alert-rouge" style="margin-bottom:14px;"><AppIcon name="alert-triangle" :size="16" /> {{ formError }}</div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">1</span> Identité & contact</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group" :class="{ 'has-error': fieldErrors.nom }">
+                <label>Nom *</label>
+                <input type="text" v-model="form.nom" placeholder="Ex: Grossiste CI" :aria-invalid="fieldErrors.nom ? 'true' : 'false'" @input="fieldErrors.nom = ''">
+                <span v-if="fieldErrors.nom" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.nom }}</span>
+              </div>
+              <div class="form-group"><label>Contact</label><input type="text" v-model="form.contact" placeholder="Nom du contact"></div>
+              <div class="form-group"><label>Téléphone</label><input type="tel" v-model="form.tel" placeholder="+225 07..."></div>
+              <div class="form-group" :class="{ 'has-error': fieldErrors.email }">
+                <label>Email</label>
+                <input type="email" v-model="form.email" placeholder="email@fournisseur.ci" :aria-invalid="fieldErrors.email ? 'true' : 'false'" @input="fieldErrors.email = ''">
+                <span v-if="fieldErrors.email" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.email }}</span>
+              </div>
+              <div class="form-group" style="grid-column:1/-1;"><label>Adresse</label><input type="text" v-model="form.adresse" placeholder="Adresse"></div>
+            </div>
+          </div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">2</span> Livraison & paiement</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group"><label>Délai livraison (jours)</label><input type="number" v-model="form.delaiLivraison" placeholder="7" min="0"></div>
+              <div class="form-group" style="grid-column:1/-1;"><label>Conditions de paiement</label><textarea v-model="form.conditionsPaiement" placeholder="Ex: 30 jours net"></textarea></div>
+            </div>
           </div>
         </div>
         <div class="modal-foot">
-          <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-nouveau" @click="saveFournisseur()"><AppIcon name="save" :size="15" /> Enregistrer</button>
+          <button class="btn btn-ghost" @click="closeForm()" :disabled="saving">Annuler</button>
+          <button class="btn btn-nouveau" @click="saveFournisseur()" :disabled="saving">
+            <AppIcon :name="saving ? 'clock' : 'save'" :size="15" />
+            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
         </div>
       </div>
     </div>
@@ -76,6 +108,8 @@ import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
+import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
+import TableSkeleton from '../../components/common/TableSkeleton.vue';
 
 const fournisseurs = ref([]);
 const loading = ref(true);
@@ -87,6 +121,9 @@ const search = ref('');
 const page = ref(1);
 const perPage = ref(10);
 const form = ref({ nom: '', contact: '', tel: '', email: '', adresse: '', delaiLivraison: '', conditionsPaiement: '' });
+const saving = ref(false);
+const formError = ref('');
+const fieldErrors = ref({});
 
 const filteredFournisseurs = computed(() => {
   if (!search.value) return fournisseurs.value;
@@ -126,12 +163,16 @@ async function loadFournisseurs() {
 
 function openForm() {
   editing.value = null;
+  formError.value = '';
+  fieldErrors.value = {};
   form.value = { nom: '', contact: '', tel: '', email: '', adresse: '', delaiLivraison: '', conditionsPaiement: '' };
   showForm.value = true;
 }
 
 function editFournisseur(f) {
   editing.value = f.id;
+  formError.value = '';
+  fieldErrors.value = {};
   form.value = { ...f };
   showForm.value = true;
 }
@@ -139,9 +180,24 @@ function editFournisseur(f) {
 function closeForm() {
   showForm.value = false;
   editing.value = null;
+  formError.value = '';
+  fieldErrors.value = {};
 }
 
 async function saveFournisseur() {
+  if (saving.value) return;
+  formError.value = '';
+  const errors = {};
+  if (!String(form.value.nom || '').trim()) errors.nom = 'Indiquez le nom du fournisseur.';
+  if (form.value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(form.value.email))) {
+    errors.email = 'Saisissez une adresse email valide.';
+  }
+  fieldErrors.value = errors;
+  if (Object.keys(errors).length) {
+    formError.value = 'Veuillez corriger les champs signalés ci-dessous.';
+    return;
+  }
+  saving.value = true;
   try {
     const data = { ...form.value, delaiLivraison: parseInt(form.value.delaiLivraison) || null };
     if (editing.value) {
@@ -151,7 +207,12 @@ async function saveFournisseur() {
     }
     closeForm();
     loadFournisseurs();
-  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
+  } catch (err) {
+    console.error(err);
+    formError.value = err.response?.data?.message || 'Erreur lors de l’enregistrement.';
+  } finally {
+    saving.value = false;
+  }
 }
 
 async function deleteFournisseur(id) {

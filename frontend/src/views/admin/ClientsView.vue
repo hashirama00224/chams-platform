@@ -8,7 +8,8 @@
       </div>
     </div>
     <div class="panel">
-      <table id="tbl-clients">
+      <TableSkeleton v-if="loading" :rows="6" :cols="5" label="Chargement des points de vente…" />
+      <table v-else id="tbl-clients" v-mobile-cards="['Type', 'Contact', 'CA total']">
         <thead>
           <tr>
             <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'nom' }" @click="toggleSort('nom')">Nom <AppIcon v-if="sortKey === 'nom'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
@@ -34,7 +35,21 @@
             </td>
           </tr>
           <tr v-if="!filteredClients.length">
-            <td colspan="7" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucun point de vente enregistré</td>
+            <td colspan="7">
+              <BaseEmptyState
+                compact
+                :icon="search ? 'search' : 'store'"
+                :title="search ? 'Aucun point de vente trouvé' : 'Aucun point de vente enregistré'"
+                :text="search ? 'Aucun résultat pour « ' + search + ' ». Essayez un autre nom, type ou quartier.' : 'Créez votre premier point de vente pour commencer.'"
+              >
+                <button v-if="search" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
+                  <AppIcon name="x" :size="14" /> Effacer la recherche
+                </button>
+                <button v-else type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
+                  <AppIcon name="plus" :size="14" /> Nouveau point de vente
+                </button>
+              </BaseEmptyState>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -48,22 +63,41 @@
       <div class="modal">
         <div class="modal-head"><h3><AppIcon :name="editing ? 'pencil' : 'store'" :size="16" /> {{ editing ? 'Modifier' : 'Nouveau point de vente' }}</h3><button class="close-btn" aria-label="Fermer" @click="closeForm()"><AppIcon name="x" :size="18" /></button></div>
         <div class="modal-body">
-          <div class="form-grid form-grid-2">
-            <div class="form-group"><label>Nom *</label><input type="text" v-model="form.nom" placeholder="Ex: Pharmacie Cocody Centre"></div>
-            <div class="form-group"><label>Type *</label>
-              <select v-model="form.type"><option>Pharmacie</option><option>Salon de coiffure</option><option>Superette</option><option>Clinique</option><option>Grossiste</option><option>Particulier</option><option>Autre</option></select></div>
-            <div class="form-group"><label>Quartier</label><input type="text" v-model="form.quartier" placeholder="Ex: Cocody Riviera"></div>
-            <div class="form-group"><label>Commune</label>
-              <select v-model="form.commune"><option>Cocody</option><option>Plateau</option><option>Yopougon</option><option>Marcory</option><option>Treichville</option><option>Adjamé</option><option>Abobo</option><option>Koumassi</option><option>Port-Bouet</option><option>Autre</option></select></div>
-            <div class="form-group"><label>Contact (WhatsApp)</label><input type="tel" v-model="form.tel" placeholder="+225 07..."></div>
-            <div class="form-group"><label>Responsable</label><input type="text" v-model="form.responsable" placeholder="Nom du responsable"></div>
+          <div v-if="formError" class="alert alert-rouge" style="margin-bottom:14px;"><AppIcon name="alert-triangle" :size="16" /> {{ formError }}</div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">1</span> Coordonnées</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group" :class="{ 'has-error': fieldErrors.nom }">
+                <label>Nom *</label>
+                <input type="text" v-model="form.nom" placeholder="Ex: Pharmacie Cocody Centre" :aria-invalid="fieldErrors.nom ? 'true' : 'false'" @input="fieldErrors.nom = ''">
+                <span v-if="fieldErrors.nom" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.nom }}</span>
+              </div>
+              <div class="form-group"><label>Type *</label>
+                <select v-model="form.type"><option>Pharmacie</option><option>Salon de coiffure</option><option>Superette</option><option>Clinique</option><option>Grossiste</option><option>Particulier</option><option>Autre</option></select></div>
+              <div class="form-group"><label>Contact (WhatsApp)</label><input type="tel" v-model="form.tel" placeholder="+225 07..."></div>
+              <div class="form-group"><label>Responsable</label><input type="text" v-model="form.responsable" placeholder="Nom du responsable"></div>
+            </div>
           </div>
-          <div class="form-group" style="margin-top:10px;"><label>Adresse complète</label><textarea v-model="form.adresse" placeholder="Adresse détaillée..."></textarea></div>
-          <div class="form-group" style="margin-top:10px;"><label><AppIcon name="pencil" :size="16" /> Notes / Mémos</label><textarea v-model="form.notes" placeholder="Ex: Préfère être contacté le matin." style="border-color:var(--or);"></textarea></div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">2</span> Localisation</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group"><label>Quartier</label><input type="text" v-model="form.quartier" placeholder="Ex: Cocody Riviera"></div>
+              <div class="form-group"><label>Commune</label>
+                <select v-model="form.commune"><option>Cocody</option><option>Plateau</option><option>Yopougon</option><option>Marcory</option><option>Treichville</option><option>Adjamé</option><option>Abobo</option><option>Koumassi</option><option>Port-Bouet</option><option>Autre</option></select></div>
+              <div class="form-group" style="grid-column:1/-1;"><label>Adresse complète</label><textarea v-model="form.adresse" placeholder="Adresse détaillée..."></textarea></div>
+            </div>
+          </div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">3</span> Notes / Mémos</div>
+            <div class="form-group"><label>Notes internes</label><textarea v-model="form.notes" placeholder="Ex: Préfère être contacté le matin." style="border-color:var(--or);"></textarea></div>
+          </div>
         </div>
         <div class="modal-foot">
-          <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-nouveau" @click="saveClient()"><AppIcon name="save" :size="15" /> Enregistrer</button>
+          <button class="btn btn-ghost" @click="closeForm()" :disabled="saving">Annuler</button>
+          <button class="btn btn-nouveau" @click="saveClient()" :disabled="saving">
+            <AppIcon :name="saving ? 'clock' : 'save'" :size="15" />
+            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
         </div>
       </div>
     </div>
@@ -78,6 +112,8 @@ import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
+import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
+import TableSkeleton from '../../components/common/TableSkeleton.vue';
 
 const clients = ref([]);
 const loading = ref(true);
@@ -87,6 +123,9 @@ const search = ref('');
 const page = ref(1);
 const perPage = ref(10);
 const form = ref({ nom: '', type: 'Pharmacie', quartier: '', commune: 'Cocody', tel: '', responsable: '', adresse: '', notes: '' });
+const saving = ref(false);
+const formError = ref('');
+const fieldErrors = ref({});
 const { toast } = useToast();
 const { confirm } = useConfirm();
 
@@ -128,12 +167,16 @@ async function loadClients() {
 
 function openForm() {
   editing.value = null;
+  formError.value = '';
+  fieldErrors.value = {};
   form.value = { nom: '', type: 'Pharmacie', quartier: '', commune: 'Cocody', tel: '', responsable: '', adresse: '', notes: '' };
   showForm.value = true;
 }
 
 function editClient(c) {
   editing.value = c.id;
+  formError.value = '';
+  fieldErrors.value = {};
   form.value = { ...c };
   showForm.value = true;
 }
@@ -141,9 +184,21 @@ function editClient(c) {
 function closeForm() {
   showForm.value = false;
   editing.value = null;
+  formError.value = '';
+  fieldErrors.value = {};
 }
 
 async function saveClient() {
+  if (saving.value) return;
+  formError.value = '';
+  const errors = {};
+  if (!String(form.value.nom || '').trim()) errors.nom = 'Indiquez le nom du point de vente.';
+  fieldErrors.value = errors;
+  if (Object.keys(errors).length) {
+    formError.value = 'Veuillez corriger les champs signalés ci-dessous.';
+    return;
+  }
+  saving.value = true;
   try {
     if (editing.value) {
       await api.patch(`/clients/${editing.value}`, form.value);
@@ -152,7 +207,12 @@ async function saveClient() {
     }
     closeForm();
     loadClients();
-  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
+  } catch (err) {
+    console.error(err);
+    formError.value = err.response?.data?.message || 'Erreur lors de l’enregistrement.';
+  } finally {
+    saving.value = false;
+  }
 }
 
 async function deleteClient(id) {

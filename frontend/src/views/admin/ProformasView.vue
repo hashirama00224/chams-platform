@@ -25,7 +25,8 @@
     </div>
 
     <div class="panel">
-      <table>
+      <TableSkeleton v-if="loading" :rows="6" :cols="6" label="Chargement des proformas…" />
+      <table v-else v-mobile-cards="['Client', 'Total', 'Statut']">
         <thead>
           <tr><th>Référence</th><th>Date</th><th>Client</th><th>Total</th><th>Validité</th><th>Statut</th><th>Actions</th></tr>
         </thead>
@@ -63,8 +64,20 @@
             </td>
           </tr>
           <tr v-if="!proformasFiltrees.length">
-            <td colspan="7" class="text-center" style="color:var(--texte-sec);padding:24px;">
-              Aucune proforma. Créez votre premier devis client.
+            <td colspan="7">
+              <BaseEmptyState
+                compact
+                :icon="recherche || filtreStatut ? 'search' : 'receipt'"
+                :title="recherche || filtreStatut ? 'Aucune proforma trouvée' : 'Aucune proforma enregistrée'"
+                :text="recherche || filtreStatut ? 'Aucun résultat pour ces critères. Essayez une autre référence, un client ou un statut.' : 'Créez votre premier devis client et convertissez-le en commande en un clic.'"
+              >
+                <button v-if="recherche || filtreStatut" type="button" class="btn btn-ghost btn-sm" @click="recherche = ''; filtreStatut = ''">
+                  <AppIcon name="x" :size="14" /> Réinitialiser les filtres
+                </button>
+                <button v-else-if="peutGerer" type="button" class="btn btn-nouveau btn-sm" @click="ouvrirCreation">
+                  <AppIcon name="plus" :size="14" /> Nouvelle proforma
+                </button>
+              </BaseEmptyState>
             </td>
           </tr>
         </tbody>
@@ -79,31 +92,40 @@
           <button class="close-btn" aria-label="Fermer" @click="fermerForm"><AppIcon name="x" :size="18" /></button>
         </div>
         <div class="modal-body">
-          <div class="form-grid form-grid-2">
-            <div class="form-group">
-              <label>Client *</label>
-              <select v-model="form.clientId">
-                <option value="">— Choisir un client —</option>
-                <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.nom }} ({{ c.type }})</option>
-              </select>
-            </div>
-            <div class="form-group"><label>Date *</label><input type="date" v-model="form.date"></div>
-            <div class="form-group"><label>Validité de l'offre (jours)</label><input type="number" v-model.number="form.validite" min="1"></div>
-            <div class="form-group"><label>Référence</label><input type="text" :value="form.ref || 'Auto-générée'" readonly style="background:var(--gris-clair);"></div>
-            <div class="form-group">
-              <label>Statut</label>
-              <select v-model="form.statut">
-                <option value="EN_ATTENTE">En attente</option>
-                <option value="ACCEPTEE">Acceptée</option>
-                <option value="REFUSEE">Refusée</option>
-              </select>
+          <div v-if="modalError" class="alert alert-rouge" style="margin-bottom:14px;"><AppIcon name="alert-triangle" :size="16" /> {{ modalError }}</div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">1</span> Informations générales</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group" :class="{ 'has-error': fieldErrors.clientId }">
+                <label>Client *</label>
+                <select v-model="form.clientId" :aria-invalid="fieldErrors.clientId ? 'true' : 'false'" @change="fieldErrors.clientId = ''">
+                  <option value="">— Choisir un client —</option>
+                  <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.nom }} ({{ c.type }})</option>
+                </select>
+                <span v-if="fieldErrors.clientId" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.clientId }}</span>
+              </div>
+              <div class="form-group" :class="{ 'has-error': fieldErrors.date }">
+                <label>Date *</label>
+                <input type="date" v-model="form.date" :aria-invalid="fieldErrors.date ? 'true' : 'false'" @input="fieldErrors.date = ''">
+                <span v-if="fieldErrors.date" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.date }}</span>
+              </div>
+              <div class="form-group"><label>Validité de l'offre (jours)</label><input type="number" v-model.number="form.validite" min="1"></div>
+              <div class="form-group"><label>Référence</label><input type="text" :value="form.ref || 'Auto-générée'" readonly style="background:var(--gris-clair);"></div>
+              <div class="form-group">
+                <label>Statut</label>
+                <select v-model="form.statut">
+                  <option value="EN_ATTENTE">En attente</option>
+                  <option value="ACCEPTEE">Acceptée</option>
+                  <option value="REFUSEE">Refusée</option>
+                </select>
+              </div>
             </div>
           </div>
 
-          <div style="margin-top:16px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <label style="font-size:12px;font-weight:600;color:var(--texte-sec);">Produits proposés</label>
-              <button class="btn btn-ghost btn-sm" @click="ajouterLigne"><AppIcon name="plus" :size="14" /> Ajouter un produit</button>
+          <div class="form-section" :class="{ 'has-error': fieldErrors.lignes }">
+            <div class="form-section-title"><span class="form-section-step">2</span> Produits proposés</div>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+              <button type="button" class="btn btn-ghost btn-sm" @click="ajouterLigne"><AppIcon name="plus" :size="14" /> Ajouter un produit</button>
             </div>
 
             <div v-for="(ligne, i) in form.lignes" :key="i" class="proforma-line">
@@ -126,28 +148,27 @@
               </button>
             </div>
 
-            <p v-if="!form.lignes.length" style="font-size:13px;color:var(--texte-sec);padding:12px;border:1px dashed var(--gris-bord);border-radius:7px;">
-              Aucun produit ajouté. Cliquez sur « Ajouter un produit ».
+            <p v-if="!form.lignes.length" style="font-size:13px;color:var(--texte-sec);padding:12px 14px;border:1px dashed var(--glass-border);border-radius:var(--r-sm);text-align:center;">
+              Aucun produit ajouté. Cliquez sur « Ajouter un produit » pour commencer.
             </p>
+            <span v-if="fieldErrors.lignes" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.lignes }}</span>
           </div>
 
-          <div style="margin-top:16px;padding:14px;background:var(--bleu-clair);border-radius:8px;">
-            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px;">
-              <span>Sous-total :</span><strong>{{ formatMontant(sousTotal) }} FCFA</strong>
-            </div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">3</span> Remise, total & conditions</div>
+            <p class="form-section-desc">Sous-total produits : {{ formatMontant(sousTotal) }} FCFA</p>
             <div class="form-grid form-grid-2">
               <div class="form-group"><label>Remise (FCFA)</label><input type="number" v-model.number="form.remise" min="0"></div>
-              <div class="form-group"><label>Total proforma</label><input type="text" :value="formatMontant(totalProforma) + ' FCFA'" readonly style="font-weight:700;background:#E3F2FD;"></div>
+              <div class="form-group"><label>Total proforma</label><input type="text" :value="formatMontant(totalProforma) + ' FCFA'" readonly class="proforma-total-readonly"></div>
             </div>
-          </div>
-
-          <div class="form-group" style="margin-top:12px;">
-            <label>Conditions / Notes</label>
-            <textarea v-model="form.notes" placeholder="Ex: Livraison sous 48h après confirmation. Paiement à la livraison."></textarea>
+            <div class="form-group" style="margin-top:10px;">
+              <label>Conditions / Notes</label>
+              <textarea v-model="form.notes" placeholder="Ex: Livraison sous 48h après confirmation. Paiement à la livraison."></textarea>
+            </div>
           </div>
         </div>
         <div class="modal-foot">
-          <button class="btn btn-ghost" @click="fermerForm">Annuler</button>
+          <button class="btn btn-ghost" @click="fermerForm" :disabled="saving">Annuler</button>
           <button class="btn btn-nouveau" @click="enregistrer" :disabled="saving">
             <AppIcon :name="saving ? 'clock' : 'save'" :size="15" />
             {{ saving ? 'Enregistrement…' : (edition ? 'Enregistrer les modifications' : 'Enregistrer la proforma') }}
@@ -262,10 +283,13 @@ import {
   urlLogoAbsolue,
 } from '../../utils/documents';
 import { useConfirm } from '../../composables/useConfirm';
+import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
+import TableSkeleton from '../../components/common/TableSkeleton.vue';
 
 const { confirm } = useConfirm();
 
 const proformas = ref([]);
+const loading = ref(true);
 const utilisateur = ref(JSON.parse(localStorage.getItem('user') || 'null'));
 const peutGerer = computed(() => ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL'].includes(utilisateur.value?.role));
 const peutSupprimer = computed(() => ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR'].includes(utilisateur.value?.role));
@@ -283,6 +307,8 @@ const zoneApercu = ref(null);
 const saving = ref(false);
 const message = ref('');
 const erreur = ref('');
+const modalError = ref('');
+const fieldErrors = ref({});
 const form = ref(videForm());
 
 const sousTotal = computed(() =>
@@ -338,11 +364,14 @@ function videForm() {
 }
 
 async function chargerProformas() {
+  loading.value = true;
   try {
     const { data } = await api.get('/proformas?limit=200');
     proformas.value = data.data || [];
   } catch (err) {
     erreur.value = err.response?.data?.message || 'Impossible de charger les proformas.';
+  } finally {
+    loading.value = false;
   }
 }
 
@@ -369,11 +398,15 @@ function ouvrirCreation() {
   form.value = videForm();
   form.value.lignes = [{ produitId: '', typePrix: 'public', qte: 1, prixUnit: 0 }];
   erreur.value = '';
+  modalError.value = '';
+  fieldErrors.value = {};
   showForm.value = true;
 }
 
 function ouvrirEdition(pf) {
   edition.value = pf.id;
+  modalError.value = '';
+  fieldErrors.value = {};
   form.value = {
     ref: pf.ref,
     clientId: pf.clientId,
@@ -394,8 +427,11 @@ function ouvrirEdition(pf) {
 }
 
 function fermerForm() {
+  if (saving.value) return;
   showForm.value = false;
   edition.value = null;
+  modalError.value = '';
+  fieldErrors.value = {};
 }
 
 function ajouterLigne() {
@@ -432,16 +468,13 @@ function changerTypePrix(index) {
 }
 
 async function enregistrer() {
+  if (saving.value) return;
   erreur.value = '';
   message.value = '';
-  if (!form.value.clientId) {
-    erreur.value = 'Veuillez choisir un client.';
-    return;
-  }
-  if (!form.value.date) {
-    erreur.value = 'Veuillez renseigner une date.';
-    return;
-  }
+  modalError.value = '';
+  const errors = {};
+  if (!form.value.clientId) errors.clientId = 'Choisissez un client pour cette proforma.';
+  if (!form.value.date) errors.date = 'Renseignez une date.';
   const lignes = form.value.lignes
     .filter((l) => l.produitId && Number(l.qte) > 0)
     .map((l) => {
@@ -454,8 +487,10 @@ async function enregistrer() {
         typePrix: l.typePrix,
       };
     });
-  if (!lignes.length) {
-    erreur.value = 'Ajoutez au moins un produit valide.';
+  if (!lignes.length) errors.lignes = 'Ajoutez au moins un produit avec une quantité valide.';
+  fieldErrors.value = errors;
+  if (Object.keys(errors).length) {
+    modalError.value = 'Veuillez corriger les champs signalés ci-dessous.';
     return;
   }
 
@@ -482,7 +517,7 @@ async function enregistrer() {
     await chargerProformas();
     setTimeout(() => { message.value = ''; }, 4000);
   } catch (err) {
-    erreur.value = err.response?.data?.message || 'Erreur lors de l\'enregistrement.';
+    modalError.value = err.response?.data?.message || 'Erreur lors de l’enregistrement.';
   } finally {
     saving.value = false;
   }

@@ -5,11 +5,15 @@ import App from './App.vue';
 import AppIcon from './components/common/AppIcon.vue';
 import { associateLabels, watchLabels } from './utils/a11y';
 import { initPwaInstall } from './composables/usePwaInstall';
+import { usePwaUpdate } from './composables/usePwaUpdate';
+import { vMobileCards } from './directives/mobileCards';
 import './style.css';
 
 initPwaInstall();
+usePwaUpdate();
 const app = createApp(App);
 app.component('AppIcon', AppIcon);
+app.directive('mobile-cards', vMobileCards);
 app.use(createPinia());
 app.use(router);
 router.afterEach(() => associateLabels());

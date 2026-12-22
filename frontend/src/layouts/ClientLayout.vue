@@ -95,15 +95,6 @@
         <h2>{{ pageTitle }}</h2>
         <div class="topbar-right">
           <span class="topbar-date">{{ currentDate }}</span>
-          <button
-            class="topbar-icon-btn"
-            type="button"
-            :aria-label="isDark ? 'Activer le thème clair' : 'Activer le thème sombre'"
-            :title="isDark ? 'Thème clair' : 'Thème sombre'"
-            @click="toggleTheme"
-          >
-            <AppIcon :name="isDark ? 'sun' : 'moon'" :size="18" />
-          </button>
           <div class="topbar-user">
             <AppIcon name="user" :size="16" />
             <span>
@@ -154,20 +145,6 @@ const currentDate = new Date().toLocaleDateString('fr-FR', {
   month: 'long',
   day: 'numeric',
 });
-
-const isDark = ref(localStorage.getItem('theme') === 'dark');
-if (isDark.value) document.documentElement.setAttribute('data-theme', 'dark');
-
-function toggleTheme() {
-  isDark.value = !isDark.value;
-  if (isDark.value) {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    localStorage.setItem('theme', 'dark');
-  } else {
-    document.documentElement.removeAttribute('data-theme');
-    localStorage.setItem('theme', 'light');
-  }
-}
 
 const sidebarOpen = ref(false);
 

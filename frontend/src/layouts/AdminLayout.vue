@@ -130,17 +130,6 @@
             </div>
           </div>
 
-          <!-- Thème -->
-          <button
-            class="topbar-icon-btn"
-            type="button"
-            :aria-label="isDark ? 'Activer le thème clair' : 'Activer le thème sombre'"
-            :title="isDark ? 'Thème clair' : 'Thème sombre'"
-            @click="toggleTheme"
-          >
-            <AppIcon :name="isDark ? 'sun' : 'moon'" :size="18" />
-          </button>
-
           <!-- Profil : menu déroulant -->
           <div class="topbar-menu" ref="profileRef">
             <button
@@ -379,21 +368,6 @@ function submitSearch() {
   const q = searchQuery.value.trim();
   if (!q) return;
   router.push({ path: '/admin/recherche', query: { q } });
-}
-
-// Thème sombre/clair
-const isDark = ref(localStorage.getItem('theme') === 'dark');
-if (isDark.value) document.documentElement.setAttribute('data-theme', 'dark');
-
-function toggleTheme() {
-  isDark.value = !isDark.value;
-  if (isDark.value) {
-    document.documentElement.setAttribute('data-theme', 'dark');
-    localStorage.setItem('theme', 'dark');
-  } else {
-    document.documentElement.removeAttribute('data-theme');
-    localStorage.setItem('theme', 'light');
-  }
 }
 
 // Sidebar : état réel (étendu / replié / tiroir mobile)

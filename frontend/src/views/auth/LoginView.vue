@@ -86,7 +86,7 @@
       </form>
 
       <div class="login-footer">
-        <router-link to="/register" class="login-link">Créer un compte →</router-link>
+        <p class="login-hint">Utilisez l'onglet <strong>Inscription</strong> pour créer un compte.</p>
       </div>
     </div>
 

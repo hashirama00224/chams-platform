@@ -2,90 +2,200 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chams - Hors ligne</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0A1033">
+  <title>Chams — Hors ligne</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
-      font-family: 'Segoe UI', Arial, sans-serif;
-      background: linear-gradient(135deg, #0D47A1 0%, #1565C0 50%, #1976D2 100%);
-      color: white;
+      font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 15% -10%, rgba(61, 90, 254, 0.38), transparent 60%),
+        radial-gradient(900px 500px at 100% 110%, rgba(34, 211, 238, 0.22), transparent 55%),
+        linear-gradient(160deg, #0A1033 0%, #111A4D 55%, #0B1440 100%);
+      color: #E4E9FF;
+      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      padding: 32px 26px 26px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       text-align: center;
-      padding: 20px;
     }
-    .container {
-      max-width: 400px;
+    .logo {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 18px;
+      border-radius: 20px;
+      padding: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .icon {
-      font-size: 64px;
-      margin-bottom: 24px;
-      animation: pulse 2s ease-in-out infinite;
+    .logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 14px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #FDE68A;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.35);
     }
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.1); opacity: 0.8; }
+    .badge .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FBBF24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
     }
-    h1 {
-      font-size: 24px;
-      margin-bottom: 12px;
-    }
+    h1 { font-size: 23px; font-weight: 800; margin-bottom: 10px; color: #FFFFFF; }
     p {
       font-size: 14px;
-      opacity: 0.8;
       line-height: 1.6;
-      margin-bottom: 24px;
+      color: rgba(228, 233, 255, 0.78);
+      margin-bottom: 18px;
+    }
+    .tips {
+      list-style: none;
+      text-align: left;
+      margin: 0 0 22px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+      color: rgba(228, 233, 255, 0.82);
+      display: grid;
+      gap: 8px;
+    }
+    .tips li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+    .tips li::before {
+      content: '';
+      flex: 0 0 auto;
+      width: 6px;
+      height: 6px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: #7DD3FC;
+    }
+    .actions { display: flex; flex-direction: column; gap: 10px; }
+    button, a.btn-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
     }
     button {
-      background: #F9A825;
-      color: #0D47A1;
-      border: none;
-      padding: 12px 32px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s;
+      border: 0;
+      color: #08102E;
+      background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%);
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.35);
     }
-    button:hover {
-      background: #FF8F00;
-      transform: translateY(-2px);
+    button:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(245, 158, 11, 0.42); }
+    button:disabled { opacity: 0.65; cursor: wait; transform: none; }
+    a.btn-link {
+      color: #E4E9FF;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
     }
+    a.btn-link:hover { background: rgba(255, 255, 255, 0.14); }
     .status {
-      margin-top: 24px;
+      margin-top: 16px;
       font-size: 12px;
-      opacity: 0.6;
+      color: rgba(228, 233, 255, 0.55);
+      min-height: 18px;
+      line-height: 1.5;
+    }
+    .brand { margin-top: 18px; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(228, 233, 255, 0.4); }
+    @media (prefers-reduced-motion: reduce) {
+      button, a.btn-link { transition: none; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="icon">📡</div>
+  <main class="card">
+    <div class="logo">
+      <img src="/icons/icon-192.png" alt="Chams Entreprise Groups" onerror="this.style.display='none'">
+    </div>
+    <div class="badge"><span class="dot"></span> Hors ligne</div>
     <h1>Vous êtes hors ligne</h1>
     <p>
-      Votre connexion internet semble interrompue. 
-      Les données en cache sont disponibles. 
-      Les opérations en attente seront synchronisées 
-      automatiquement au retour de la connexion.
+      Votre connexion internet semble interrompue. Pas d’inquiétude : vos données
+      s’affichent à nouveau dès que la connexion revient.
     </p>
-    <button onclick="window.location.reload()">Réessayer</button>
-    <div class="status" id="status">Vérification de la connexion...</div>
-  </div>
+    <ul class="tips">
+      <li>Vérifiez votre Wi-Fi ou vos données mobiles.</li>
+      <li>Les opérations enregistrées en attente seront synchronisées automatiquement.</li>
+      <li>La page se recharge dès le retour de la connexion.</li>
+    </ul>
+    <div class="actions">
+      <button type="button" id="retry">Réessayer maintenant</button>
+      <a class="btn-link" href="/">Ouvrir l’application</a>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite">Nouvelle vérification automatique dans quelques secondes…</div>
+    <div class="brand">Chams Entreprise Groups</div>
+  </main>
+
   <script>
-    function checkConnection() {
-      const status = document.getElementById('status');
-      if (navigator.onLine) {
-        status.textContent = 'Connexion détectée. Rechargement...';
-        setTimeout(() => window.location.reload(), 1000);
-      } else {
-        status.textContent = 'Toujours hors ligne. Nouvelle vérification dans 5 secondes...';
-        setTimeout(checkConnection, 5000);
+    (function () {
+      var statusEl = document.getElementById('status');
+      var retryEl = document.getElementById('retry');
+      var checking = false;
+
+      function check(silent) {
+        if (checking) return;
+        if (navigator.onLine) {
+          statusEl.textContent = 'Connexion détectée. Rechargement…';
+          window.location.reload();
+          return;
+        }
+        if (!silent) {
+          checking = true;
+          retryEl.disabled = true;
+          statusEl.textContent = 'Toujours hors ligne. Nouvelle tentative…';
+          setTimeout(function () {
+            checking = false;
+            retryEl.disabled = false;
+            statusEl.textContent = 'Nouvelle vérification automatique dans quelques secondes…';
+            if (navigator.onLine) window.location.reload();
+          }, 1200);
+        }
       }
-    }
-    setTimeout(checkConnection, 2000);
+
+      retryEl.addEventListener('click', function () { check(false); });
+      window.addEventListener('online', function () { check(true); });
+      setInterval(function () { if (navigator.onLine) check(true); }, 5000);
+      setTimeout(function () { check(true); }, 1500);
+    })();
   </script>
 </body>
 </html>

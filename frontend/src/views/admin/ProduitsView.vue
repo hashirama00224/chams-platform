@@ -21,7 +21,8 @@
       </div>
     </div>
     <div class="panel">
-      <table id="tbl-stock" v-if="!loading">
+      <TableSkeleton v-if="loading" :rows="6" :cols="6" label="Chargement des produits…" />
+      <table v-else id="tbl-stock" v-mobile-cards="['Prix vente', 'Stock']">
         <thead>
           <tr>
             <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'nom' }" @click="toggleSort('nom')">Produit <AppIcon v-if="sortKey === 'nom'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
@@ -55,7 +56,21 @@
             </td>
           </tr>
           <tr v-if="!filteredProduits.length">
-            <td colspan="8" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucun produit enregistré</td>
+            <td colspan="8">
+              <BaseEmptyState
+                compact
+                :icon="search ? 'search' : 'package'"
+                :title="search ? 'Aucun produit trouvé' : 'Aucun produit enregistré'"
+                :text="search ? 'Aucun résultat pour « ' + search + ' ». Essayez un autre mot-clé.' : 'Ajoutez votre premier produit pour suivre vos prix et votre stock.'"
+              >
+                <button v-if="search" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
+                  <AppIcon name="x" :size="14" /> Effacer la recherche
+                </button>
+                <button v-else type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
+                  <AppIcon name="plus" :size="14" /> Nouveau produit
+                </button>
+              </BaseEmptyState>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -66,22 +81,52 @@
       <div class="modal">
         <div class="modal-head"><h3><AppIcon :name="editing ? 'pencil' : 'package'" :size="16" /> {{ editing ? 'Modifier le produit' : 'Nouveau produit' }}</h3><button class="close-btn" aria-label="Fermer" @click="closeForm()"><AppIcon name="x" :size="18" /></button></div>
         <div class="modal-body">
-          <div class="form-grid form-grid-2">
-            <div class="form-group" style="grid-column:1/-1;"><label>Nom du produit *</label><input type="text" v-model="form.nom" placeholder="Ex: Déodorant Roll-on Fresh 50ml"></div>
-            <div class="form-group"><label>Catégorie</label>
-              <select v-model="form.categorie"><option>Déodorant</option><option>Shampooing</option><option>Lait corps</option><option>Parfum / Eau de cologne</option><option>Gel lubrifiant</option><option>Préservatif</option><option>Soin capillaire</option><option>Hygiène intime</option><option>Bain de Bouche</option><option>Savon</option><option>Gel Douche</option><option>Gamme Baby</option><option>Huile de corps</option><option>Produit BIO</option><option>Test de Grossesse</option><option>Autre</option></select></div>
-            <div class="form-group"><label>Prix d'achat (FCFA) *</label><input type="number" v-model="form.prixAchat" placeholder="1000"></div>
-            <div class="form-group"><label>Prix de vente (FCFA) *</label><input type="number" v-model="form.prixVente" placeholder="1300"></div>
-            <div class="form-group"><label>Prix grossiste (FCFA)</label><input type="number" v-model="form.prixGros" placeholder="1200"></div>
-            <div class="form-group"><label>Stock actuel</label><input type="number" v-model="form.stock" value="0" min="0"></div>
-            <div class="form-group"><label>Seuil d'alerte</label><input type="number" v-model="form.seuilAlerte" value="5" min="0"></div>
-            <div class="form-group"><label>Fournisseur</label><input type="text" v-model="form.fournisseur" placeholder="Grossiste CI"></div>
-            <div class="form-group"><label>Unité</label><input type="text" v-model="form.unite" placeholder="pièce, flacon..."></div>
+          <div v-if="formError" class="alert alert-rouge" style="margin-bottom:14px;"><AppIcon name="alert-triangle" :size="16" /> {{ formError }}</div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">1</span> Informations sur le produit</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group" :class="{ 'has-error': fieldErrors.nom }" style="grid-column:1/-1;">
+                <label>Nom du produit *</label>
+                <input type="text" v-model="form.nom" placeholder="Ex: Déodorant Roll-on Fresh 50ml" :aria-invalid="fieldErrors.nom ? 'true' : 'false'" @input="fieldErrors.nom = ''">
+                <span v-if="fieldErrors.nom" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.nom }}</span>
+              </div>
+              <div class="form-group"><label>Catégorie</label>
+                <select v-model="form.categorie"><option>Déodorant</option><option>Shampooing</option><option>Lait corps</option><option>Parfum / Eau de cologne</option><option>Gel lubrifiant</option><option>Préservatif</option><option>Soin capillaire</option><option>Hygiène intime</option><option>Bain de Bouche</option><option>Savon</option><option>Gel Douche</option><option>Gamme Baby</option><option>Huile de corps</option><option>Produit BIO</option><option>Test de Grossesse</option><option>Autre</option></select></div>
+              <div class="form-group"><label>Unité</label><input type="text" v-model="form.unite" placeholder="pièce, flacon..."></div>
+            </div>
+          </div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">2</span> Prix & marge</div>
+            <p class="form-section-desc">Le prix d'achat et le prix de vente servent au calcul de la marge.</p>
+            <div class="form-grid form-grid-2">
+              <div class="form-group" :class="{ 'has-error': fieldErrors.prixAchat }">
+                <label>Prix d'achat (FCFA) *</label>
+                <input type="number" v-model="form.prixAchat" placeholder="1000" min="0" :aria-invalid="fieldErrors.prixAchat ? 'true' : 'false'" @input="fieldErrors.prixAchat = ''">
+                <span v-if="fieldErrors.prixAchat" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.prixAchat }}</span>
+              </div>
+              <div class="form-group" :class="{ 'has-error': fieldErrors.prixVente }">
+                <label>Prix de vente (FCFA) *</label>
+                <input type="number" v-model="form.prixVente" placeholder="1300" min="0" :aria-invalid="fieldErrors.prixVente ? 'true' : 'false'" @input="fieldErrors.prixVente = ''">
+                <span v-if="fieldErrors.prixVente" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.prixVente }}</span>
+              </div>
+              <div class="form-group"><label>Prix grossiste (FCFA)</label><input type="number" v-model="form.prixGros" placeholder="1200" min="0"></div>
+            </div>
+          </div>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-step">3</span> Stock & fournisseur</div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group"><label>Stock actuel</label><input type="number" v-model="form.stock" min="0"></div>
+              <div class="form-group"><label>Seuil d'alerte</label><input type="number" v-model="form.seuilAlerte" min="0"></div>
+              <div class="form-group" style="grid-column:1/-1;"><label>Fournisseur</label><input type="text" v-model="form.fournisseur" placeholder="Grossiste CI"></div>
+            </div>
           </div>
         </div>
         <div class="modal-foot">
-          <button class="btn btn-ghost" @click="closeForm()">Annuler</button>
-          <button class="btn btn-nouveau" @click="saveProduit()"><AppIcon name="save" :size="15" /> Enregistrer</button>
+          <button class="btn btn-ghost" @click="closeForm()" :disabled="saving">Annuler</button>
+          <button class="btn btn-nouveau" @click="saveProduit()" :disabled="saving">
+            <AppIcon :name="saving ? 'clock' : 'save'" :size="15" />
+            {{ saving ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
         </div>
       </div>
     </div>
@@ -131,6 +176,8 @@ import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
+import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
+import TableSkeleton from '../../components/common/TableSkeleton.vue';
 
 const { toast } = useToast();
 const { confirm } = useConfirm();
@@ -143,6 +190,9 @@ const editing = ref(null);
 const search = ref('');
 const form = ref({ nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '' });
 const stockModal = ref({ show: false, produit: null, delta: 1, qte: 1 });
+const saving = ref(false);
+const formError = ref('');
+const fieldErrors = ref({});
 
 function openStockModal(p, delta) {
   stockModal.value = { show: true, produit: p, delta, qte: 1 };
@@ -210,12 +260,16 @@ async function loadProduits() {
 
 function openForm() {
   editing.value = null;
+  formError.value = '';
+  fieldErrors.value = {};
   form.value = { nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '' };
   showForm.value = true;
 }
 
 function editProduit(p) {
   editing.value = p.id;
+  formError.value = '';
+  fieldErrors.value = {};
   form.value = {
     nom: p.nom || '',
     categorie: p.categorie || 'Déodorant',
@@ -233,9 +287,31 @@ function editProduit(p) {
 function closeForm() {
   showForm.value = false;
   editing.value = null;
+  formError.value = '';
+  fieldErrors.value = {};
+}
+
+function validerProduit() {
+  const errors = {};
+  if (!String(form.value.nom || '').trim()) errors.nom = 'Indiquez le nom du produit.';
+  if (form.value.prixAchat === '' || form.value.prixAchat === null || Number(form.value.prixAchat) < 0) {
+    errors.prixAchat = 'Saisissez un prix d’achat valide (0 ou plus).';
+  }
+  if (form.value.prixVente === '' || form.value.prixVente === null || Number(form.value.prixVente) < 0) {
+    errors.prixVente = 'Saisissez un prix de vente valide (0 ou plus).';
+  }
+  fieldErrors.value = errors;
+  return Object.keys(errors).length === 0;
 }
 
 async function saveProduit() {
+  if (saving.value) return;
+  formError.value = '';
+  if (!validerProduit()) {
+    formError.value = 'Veuillez corriger les champs signalés ci-dessous.';
+    return;
+  }
+  saving.value = true;
   try {
     const data = {
       nom: form.value.nom,
@@ -262,7 +338,12 @@ async function saveProduit() {
     }
     closeForm();
     loadProduits();
-  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
+  } catch (err) {
+    console.error(err);
+    formError.value = err.response?.data?.message || 'Erreur lors de l’enregistrement du produit.';
+  } finally {
+    saving.value = false;
+  }
 }
 
 async function deleteProduit(id) {

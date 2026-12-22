@@ -68,6 +68,6 @@ export class CommandesController {
   @Delete(':id')
   @Roles('SUPER_ADMIN', 'ADMIN')
   async remove(@Req() req: any, @Param('id') id: string) {
-    return this.commandesService.remove(req.user.tenantId, id);
+    return this.commandesService.remove(req.user.tenantId, id, req.user.id);
   }
 }

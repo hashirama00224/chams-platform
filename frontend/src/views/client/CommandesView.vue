@@ -8,7 +8,7 @@
       </div>
     </div>
     <div class="panel">
-      <table v-if="!loading">
+      <table v-mobile-cards="['Montant', 'Statut']">
         <thead>
           <tr>
             <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'num' }" @click="toggleSort('num')">N° <AppIcon v-if="sortKey === 'num'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
@@ -23,14 +23,13 @@
             <td><strong>{{ c.num }}</strong></td>
             <td>{{ formatDate(c.date) }}</td>
             <td>{{ formatMoney(c.total) }} FCFA</td>
-            <td><span class="badge" :class="statutBadge(c.statut)">{{ c.statut }}</span></td>
-            <td>{{ c.paiementStatut }}</td>
+            <td><span class="badge" :class="statutBadge(c.statut)">{{ statutLabel(c.statut) }}</span></td>
+            <td><span class="badge" :class="paiementBadge(c.paiementStatut)">{{ paiementLabel(c.paiementStatut) }}</span></td>
           </tr>
-          <tr v-if="loading">
-            <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des commandes...</td>
-          </tr>
-          <tr v-else-if="!sortedCommandes.length">
-            <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucune commande</td>
+          <tr v-if="!sortedCommandes.length">
+            <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:24px;">
+              Aucune commande pour le moment. Cliquez sur « Nouvelle commande » pour commencer.
+            </td>
           </tr>
         </tbody>
       </table>
@@ -97,11 +96,32 @@ onMounted(async () => {
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
 function formatDate(d) {
   if (!d) return '—';
-  const [y, m, day] = d.split('-');
-  return `${day}/${m}/${y}`;
+  const date = new Date(d);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('fr-FR');
 }
 function statutBadge(s) {
   const map = { 'BROUILLON': 'badge-gris', 'EN_ATTENTE_VALIDATION': 'badge-or', 'VALIDEE': 'badge-bleu', 'EN_PREPARATION': 'badge-or', 'PRETE': 'badge-bleu', 'EXPEDIEE': 'badge-bleu', 'LIVREE': 'badge-vert', 'ANNULEE': 'badge-rouge' };
   return map[s] || 'badge-gris';
+}
+function statutLabel(s) {
+  const map = {
+    'BROUILLON': 'Brouillon',
+    'EN_ATTENTE_VALIDATION': 'En attente de validation',
+    'VALIDEE': 'Validée',
+    'EN_PREPARATION': 'En préparation',
+    'PRETE': 'Prête',
+    'EXPEDIEE': 'Expédiée',
+    'LIVREE': 'Livrée',
+    'ANNULEE': 'Annulée',
+  };
+  return map[s] || s || '—';
+}
+function paiementBadge(p) {
+  const map = { 'NON_PAYE': 'badge-rouge', 'PARTIEL': 'badge-or', 'PAYE': 'badge-vert', 'PAYE_COMPTANT': 'badge-vert' };
+  return map[p] || 'badge-gris';
+}
+function paiementLabel(p) {
+  const map = { 'NON_PAYE': 'Non payé', 'PARTIEL': 'Partiel', 'PAYE': 'Payé', 'PAYE_COMPTANT': 'Payé comptant' };
+  return map[p] || p || '—';
 }
 </script>

@@ -71,7 +71,7 @@
                 <td><strong>{{ c.num }}</strong></td>
                 <td>{{ formatDate(c.date) }}</td>
                 <td>{{ formatMoney(c.total) }} FCFA</td>
-                <td><span class="badge" :class="statutBadge(c.statut)">{{ c.statut }}</span></td>
+                <td><span class="badge" :class="statutBadge(c.statut)">{{ statutLabel(c.statut) }}</span></td>
               </tr>
               <tr v-if="loading">
                 <td colspan="4" class="text-center" style="color:var(--texte-sec);padding:20px;">Chargement...</td>
@@ -139,11 +139,24 @@ onMounted(async () => {
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
 function formatDate(d) {
   if (!d) return '—';
-  const [y, m, day] = d.split('-');
-  return `${day}/${m}/${y}`;
+  const date = new Date(d);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('fr-FR');
 }
 function statutBadge(s) {
   const map = { 'BROUILLON': 'badge-gris', 'EN_ATTENTE_VALIDATION': 'badge-or', 'VALIDEE': 'badge-bleu', 'EN_PREPARATION': 'badge-or', 'PRETE': 'badge-bleu', 'EXPEDIEE': 'badge-bleu', 'LIVREE': 'badge-vert', 'ANNULEE': 'badge-rouge' };
   return map[s] || 'badge-gris';
+}
+function statutLabel(s) {
+  const map = {
+    'BROUILLON': 'Brouillon',
+    'EN_ATTENTE_VALIDATION': 'En attente de validation',
+    'VALIDEE': 'Validée',
+    'EN_PREPARATION': 'En préparation',
+    'PRETE': 'Prête',
+    'EXPEDIEE': 'Expédiée',
+    'LIVREE': 'Livrée',
+    'ANNULEE': 'Annulée',
+  };
+  return map[s] || s || '—';
 }
 </script>

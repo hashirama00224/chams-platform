@@ -165,8 +165,8 @@ async function handleRegister() {
       motDePasse: password.value,
       nom: [prenom.value, nom.value].filter(Boolean).join(' ').trim(),
     });
-    success.value = 'Inscription réussie ! Redirection...';
-    toast({ type: 'success', message: 'Inscription réussie ! Redirection...' });
+    success.value = 'Inscription réussie ! Votre compte doit être validé par l\'administrateur avant de pouvoir vous connecter.';
+    toast({ type: 'success', message: 'Inscription réussie ! En attente de validation par l\'administrateur.' });
     setTimeout(() => router.push('/login'), 2000);
   } catch (err) {
     toast({ type: 'danger', message: err?.response?.data?.message || auth.error || 'Erreur lors de l’inscription.' });

@@ -40,7 +40,7 @@
               <td>{{ formatMoney(c.total) }} FCFA</td>
               <td style="color:var(--vert);">{{ formatMoney(c.montantPaye) }} FCFA</td>
               <td style="color:var(--rouge);font-weight:700;">{{ formatMoney(c.total - c.montantPaye) }} FCFA</td>
-              <td>{{ c.paiementStatut }}</td>
+              <td><span class="badge" :class="paiementBadge(c.paiementStatut)">{{ paiementLabel(c.paiementStatut) }}</span></td>
             </tr>
             <tr v-if="loading">
               <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement...</td>
@@ -87,7 +87,15 @@ onMounted(async () => {
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
 function formatDate(d) {
   if (!d) return '—';
-  const [y, m, day] = d.split('-');
-  return `${day}/${m}/${y}`;
+  const date = new Date(d);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('fr-FR');
+}
+function paiementBadge(p) {
+  const map = { 'NON_PAYE': 'badge-rouge', 'PARTIEL': 'badge-or', 'PAYE': 'badge-vert', 'PAYE_COMPTANT': 'badge-vert' };
+  return map[p] || 'badge-gris';
+}
+function paiementLabel(p) {
+  const map = { 'NON_PAYE': 'Non payé', 'PARTIEL': 'Partiel', 'PAYE': 'Payé', 'PAYE_COMPTANT': 'Payé comptant' };
+  return map[p] || p || '—';
 }
 </script>

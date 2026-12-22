@@ -291,7 +291,9 @@ export class UtilisateursService {
    */
   async findInscriptionsEnAttente(tenantId: string) {
     return this.prisma.user.findMany({
-      where: { tenantId, role: 'CLIENT', actif: false },
+      // Uniquement les nouvelles inscriptions jamais connectées :
+      // les comptes clients désactivés (anciens) ne sont pas des inscriptions en attente.
+      where: { tenantId, role: 'CLIENT', actif: false, lastLogin: null },
       select: USER_SELECT,
       orderBy: { createdAt: 'desc' },
     });

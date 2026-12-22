@@ -157,28 +157,40 @@ export class CommandesService {
     if (!commande) throw new NotFoundException('Commande non trouvée');
 
     const ancienStatut = commande.statut;
+    if (ancienStatut === statut) return this.findOne(tenantId, id);
 
-    // Si annulation, libérer le stock réservé
-    if (statut === 'ANNULEE' && commande.statut !== 'ANNULEE') {
+    // Annulation : libérer le stock réservé (sauf commande déjà livrée)
+    // et retirer le montant du cumul d'achats du client.
+    if (statut === 'ANNULEE') {
       await this.prisma.$transaction(async (tx) => {
-        for (const ligne of commande.lignes) {
-          await tx.produit.update({
-            where: { id: ligne.produitId },
-            data: { stockReserve: { decrement: ligne.qte } },
-          });
-          await tx.mouvementStock.create({
-            data: {
-              tenantId,
-              produitId: ligne.produitId,
-              type: 'LIBERATION',
-              quantite: ligne.qte,
-              reference: commande.num,
-              utilisateurId,
-            },
-          });
+        if (ancienStatut !== 'LIVREE') {
+          for (const ligne of commande.lignes) {
+            await tx.produit.update({
+              where: { id: ligne.produitId },
+              data: { stockReserve: { decrement: ligne.qte } },
+            });
+            await tx.mouvementStock.create({
+              data: {
+                tenantId,
+                produitId: ligne.produitId,
+                type: 'LIBERATION',
+                quantite: ligne.qte,
+                reference: commande.num,
+                utilisateurId,
+              },
+            });
+          }
         }
 
         await tx.commande.update({ where: { id }, data: { statut: statut as any, version: { increment: 1 } } });
+
+        // Retirer le montant annulé du cumul d'achats du client
+        if (Number(commande.total) > 0) {
+          await tx.client.update({
+            where: { id: commande.clientId },
+            data: { caTotal: { decrement: commande.total } },
+          });
+        }
 
         await tx.historiqueCommande.create({
           data: {
@@ -189,8 +201,11 @@ export class CommandesService {
           },
         });
       });
-    } else if (statut === 'LIVREE' && commande.statut !== 'LIVREE') {
-      // Si livraison, décrémenter le stock physique et libérer la réserve
+    } else if (statut === 'LIVREE') {
+      if (ancienStatut === 'ANNULEE') {
+        throw new BadRequestException('Impossible de livrer une commande annulée');
+      }
+      // Livraison : décrémenter le stock physique et libérer la réserve
       await this.prisma.$transaction(async (tx) => {
         for (const ligne of commande.lignes) {
           await tx.produit.update({
@@ -219,6 +234,52 @@ export class CommandesService {
             commandeId: id,
             action: 'LIVRAISON',
             details: `Commande livrée`,
+            utilisateurId,
+          },
+        });
+      });
+    } else if (ancienStatut === 'ANNULEE') {
+      // Réactivation d'une commande annulée : re-réserver le stock et réintégrer le montant au cumul client
+      await this.prisma.$transaction(async (tx) => {
+        for (const ligne of commande.lignes) {
+          const produit = await tx.produit.findUnique({ where: { id: ligne.produitId } });
+          if (!produit) throw new NotFoundException('Produit introuvable');
+          const disponible = Number(produit.stock) - Number(produit.stockReserve);
+          if (disponible < ligne.qte) {
+            throw new BadRequestException(
+              `Stock insuffisant pour ${produit.nom} (disponible : ${disponible}, demandé : ${ligne.qte})`,
+            );
+          }
+          await tx.produit.update({
+            where: { id: ligne.produitId },
+            data: { stockReserve: { increment: ligne.qte } },
+          });
+          await tx.mouvementStock.create({
+            data: {
+              tenantId,
+              produitId: ligne.produitId,
+              type: 'RESERVATION',
+              quantite: ligne.qte,
+              reference: commande.num,
+              utilisateurId,
+            },
+          });
+        }
+
+        await tx.commande.update({ where: { id }, data: { statut: statut as any, version: { increment: 1 } } });
+
+        if (Number(commande.total) > 0) {
+          await tx.client.update({
+            where: { id: commande.clientId },
+            data: { caTotal: { increment: commande.total } },
+          });
+        }
+
+        await tx.historiqueCommande.create({
+          data: {
+            commandeId: id,
+            action: 'CHANGEMENT_STATUT',
+            details: `Statut changé de ${ancienStatut} à ${statut}`,
             utilisateurId,
           },
         });
@@ -258,16 +319,41 @@ export class CommandesService {
     return convertDecimalToNumber(updated);
   }
 
-  async remove(tenantId: string, id: string) {
-    const commande = await this.prisma.commande.findFirst({ where: { id, tenantId } });
+  async remove(tenantId: string, id: string, utilisateurId?: string) {
+    const commande = await this.prisma.commande.findFirst({
+      where: { id, tenantId },
+      include: { lignes: true },
+    });
     if (!commande) throw new NotFoundException('Commande non trouvée');
 
-    // Libérer le stock si la commande n'est pas annulée/livrée
-    if (commande.statut !== 'ANNULEE' && commande.statut !== 'LIVREE') {
-      // libérer la réserve
-      // (simplifié pour le MVP)
-    }
-
-    return this.prisma.commande.delete({ where: { id } });
+    return this.prisma.$transaction(async (tx) => {
+      // Libérer le stock réservé si la commande n'est ni annulée ni livrée
+      if (commande.statut !== 'ANNULEE' && commande.statut !== 'LIVREE') {
+        for (const ligne of commande.lignes) {
+          await tx.produit.update({
+            where: { id: ligne.produitId },
+            data: { stockReserve: { decrement: ligne.qte } },
+          });
+          await tx.mouvementStock.create({
+            data: {
+              tenantId,
+              produitId: ligne.produitId,
+              type: 'LIBERATION',
+              quantite: ligne.qte,
+              reference: commande.num,
+              utilisateurId,
+            },
+          });
+        }
+      }
+      // Un bon d'achat déjà annulé a déjà été décompté du cumul client
+      if (commande.statut !== 'ANNULEE' && Number(commande.total) > 0) {
+        await tx.client.update({
+          where: { id: commande.clientId },
+          data: { caTotal: { decrement: commande.total } },
+        });
+      }
+      return tx.commande.delete({ where: { id } });
+    });
   }
 }

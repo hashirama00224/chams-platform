@@ -132,7 +132,7 @@
     </div>
 
     <!-- Modale d'ajustement de stock (remplace le prompt natif) -->
-    <div v-if="stockModal.show" class="modal-overlay">
+    <div v-if="stockModal.show" class="modal-overlay show">
       <div class="modal" role="dialog" aria-modal="true" style="max-width:420px;">
         <div class="modal-head">
           <h3>
@@ -145,6 +145,10 @@
           <p style="margin:0 0 12px;font-size:13px;color:var(--c-text-muted);">
             Produit : <strong>{{ stockModal.produit?.nom }}</strong><br>
             Stock actuel : <strong>{{ stockModal.produit?.stock }}</strong>
+            <template v-if="stockModal.delta < 0">
+              <br>
+              <span style="color:var(--c-orange);">Vous pouvez retirer au maximum {{ stockModal.produit?.stock }} unité(s).</span>
+            </template>
           </p>
           <div class="form-group">
             <label for="stock-ajust-qte">Quantité à {{ stockModal.delta > 0 ? 'ajouter' : 'retirer' }} *</label>
@@ -152,10 +156,19 @@
               id="stock-ajust-qte"
               type="number"
               min="1"
+              :max="stockModal.delta < 0 ? stockModal.produit?.stock : undefined"
               v-model.number="stockModal.qte"
               @keyup.enter="confirmerAjustementStock"
-              autoFocus
+              autofocus
             />
+            <span
+              v-if="stockModal.qte >= 1"
+              style="font-size:12px;"
+              :style="{ color: stockApresAjustement < 0 ? 'var(--c-danger)' : 'var(--c-text-muted)' }"
+            >
+              <template v-if="stockApresAjustement < 0">Stock insuffisant pour ce retrait.</template>
+              <template v-else>Nouveau stock : <strong>{{ stockApresAjustement }}</strong></template>
+            </span>
           </div>
         </div>
         <div class="modal-foot">
@@ -190,6 +203,10 @@ const editing = ref(null);
 const search = ref('');
 const form = ref({ nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '' });
 const stockModal = ref({ show: false, produit: null, delta: 1, qte: 1 });
+const stockApresAjustement = computed(() => {
+  const { produit, delta, qte } = stockModal.value;
+  return Number(produit?.stock || 0) + delta * (Number(qte) || 0);
+});
 const saving = ref(false);
 const formError = ref('');
 const fieldErrors = ref({});
@@ -205,6 +222,13 @@ function closeStockModal() {
 async function confirmerAjustementStock() {
   const { produit, delta, qte } = stockModal.value;
   if (!produit || !qte || qte < 1) return;
+  if (delta < 0 && qte > Number(produit.stock)) {
+    toast({
+      type: 'danger',
+      message: `Impossible de retirer ${qte} unité(s) : il ne reste que ${produit.stock} en stock pour ${produit.nom}.`,
+    });
+    return;
+  }
   try {
     await api.post(`/produits/${produit.id}/stock`, {
       quantite: delta > 0 ? qte : -qte,

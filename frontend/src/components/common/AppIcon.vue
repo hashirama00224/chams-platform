@@ -91,6 +91,8 @@ const ICONS = {
   minus: '<path d="M5 12h14"/>',
   'plus-circle':
     '<circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8 12h8"/>',
+  'minus-circle':
+    '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
   check: '<path d="M5 12l4 4L19 6"/>',
   'check-circle':
     '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',

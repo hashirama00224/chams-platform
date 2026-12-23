@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 
@@ -159,7 +159,11 @@ export class ProduitsService {
     if (!produit) throw new NotFoundException('Produit non trouvé');
 
     const nouveauStock = produit.stock + quantite;
-    if (nouveauStock < 0) throw new Error('Stock insuffisant');
+    if (nouveauStock < 0) {
+      throw new BadRequestException(
+        `Stock insuffisant pour ${produit.nom} : stock actuel ${produit.stock}, retrait demandé ${Math.abs(quantite)}`,
+      );
+    }
 
     await this.prisma.$transaction([
       this.prisma.produit.update({

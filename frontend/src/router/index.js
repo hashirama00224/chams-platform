@@ -16,13 +16,20 @@ const routes = [
     component: () => import('../views/auth/RegisterView.vue'),
     meta: { guest: true },
   },
-  // Client routes (avec sidebar)
+  // Espace client (boutique en ligne)
   {
     path: '/',
     component: () => import('../layouts/ClientLayout.vue'),
     meta: { requiresAuth: true },
     children: [
-      { path: '', redirect: 'dashboard' },
+      {
+        path: '',
+        // Un client arrive directement dans la boutique ; le personnel garde sa page d'accueil.
+        redirect: () => {
+          const auth = useAuthStore();
+          return auth.isClient ? '/commandes/nouvelle' : '/dashboard';
+        },
+      },
       { path: 'dashboard', name: 'dashboard', component: () => import('../views/client/DashboardView.vue') },
       { path: 'commandes', name: 'commandes', component: () => import('../views/client/CommandesView.vue') },
       { path: 'commandes/nouvelle', name: 'nouvelle-commande', component: () => import('../views/client/NouvelleCommandeView.vue') },

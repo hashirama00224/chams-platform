@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import api from '../services/api';
+import { resetClientCart } from '../composables/useClientCart';
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -24,6 +25,7 @@ export const useAuthStore = defineStore('auth', {
       if (role === 'COMPTABLE') return '/admin/finances';
       if (role === 'GESTIONNAIRE_STOCK') return '/admin/produits';
       if (role === 'CAISSIER') return '/admin/clients';
+      if (role === 'CLIENT') return '/commandes/nouvelle';
       return '/dashboard';
     },
   },
@@ -76,6 +78,7 @@ export const useAuthStore = defineStore('auth', {
       localStorage.removeItem('access_token');
       localStorage.removeItem('refresh_token');
       localStorage.removeItem('user');
+      resetClientCart();
     },
   },
 });

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { PassportModule } from '@nestjs/passport';
@@ -30,10 +30,18 @@ import { HealthController } from './common/health.controller';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
 import { TenantGuard } from './common/guards/tenant.guard';
 import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
+import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware';
+import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 
 @Module({
   imports: [
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    ThrottlerModule.forRoot([
+      {
+        name: 'default',
+        ttl: 60_000,
+        limit: Number(process.env.THROTTLE_LIMIT) || 300,
+      },
+    ]),
     PassportModule,
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'dev-secret',
@@ -65,7 +73,12 @@ import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
   controllers: [HealthController],
   providers: [
     PrismaService,
-    // Ordre garanti : authentification JWT puis vérification du tenant.
+    RequestLoggerMiddleware,
+    // Ordre garanti : limitation de débit, puis authentification JWT, puis vérification du tenant.
+    {
+      provide: APP_GUARD,
+      useClass: AppThrottlerGuard,
+    },
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
@@ -81,4 +94,8 @@ import { JwtAuthGuard } from './modules/auth/jwt-auth.guard';
   ],
   exports: [PrismaService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestLoggerMiddleware).forRoutes('*');
+  }
+}

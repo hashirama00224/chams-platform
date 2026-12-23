@@ -2,6 +2,16 @@ import { defineStore } from 'pinia';
 import api from '../services/api';
 import { resetClientCart } from '../composables/useClientCart';
 
+/** Supprime le cache runtime du service worker (catalogue public) à la connexion/déconnexion. */
+async function viderCacheApi() {
+  if (typeof caches === 'undefined') return;
+  try {
+    await caches.delete('api-cache');
+  } catch {
+    // Cache inaccessible (navigation privée…) : sans conséquence.
+  }
+}
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: JSON.parse(localStorage.getItem('user') || 'null'),
@@ -43,6 +53,7 @@ export const useAuthStore = defineStore('auth', {
         localStorage.setItem('access_token', data.accessToken);
         localStorage.setItem('refresh_token', data.refreshToken);
         localStorage.setItem('user', JSON.stringify(data.user));
+        await viderCacheApi();
         return data;
       } catch (err) {
         this.error = err.response?.data?.message || 'Erreur de connexion';
@@ -79,6 +90,13 @@ export const useAuthStore = defineStore('auth', {
       localStorage.removeItem('refresh_token');
       localStorage.removeItem('user');
       resetClientCart();
+      await viderCacheApi();
+    },
+
+    /** Met à jour les informations locales de l'utilisateur après une modification de profil. */
+    setUser(partial) {
+      this.user = { ...(this.user || {}), ...(partial || {}) };
+      localStorage.setItem('user', JSON.stringify(this.user));
     },
   },
 });

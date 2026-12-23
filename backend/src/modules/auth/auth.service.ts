@@ -3,6 +3,9 @@ import {
   UnauthorizedException,
   ConflictException,
   ForbiddenException,
+  BadRequestException,
+  ServiceUnavailableException,
+  Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -12,6 +15,16 @@ import * as crypto from 'crypto';
 function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
+
+/** Comparaison à temps constant de deux empreintes SHA-256 hexadécimales. */
+function memeHash(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+const EMAIL_REINITIALISATION = 'Chams Entreprise Groups <onboarding@resend.dev>';
 
 /**
  * Domaines des plateformes d'hébergement (PaaS).
@@ -49,6 +62,8 @@ function normaliserHost(host?: string): string {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
@@ -209,7 +224,6 @@ export class AuthService {
         create: {
           userId: user.id,
           tokenHash,
-          token: refreshToken,
           expiresAt,
         },
       });
@@ -351,13 +365,279 @@ export class AuthService {
         create: {
           userId: user.id,
           tokenHash: newTokenHash,
-          token: newRefreshToken,
           expiresAt,
         },
       });
 
       return { accessToken, refreshToken: newRefreshToken };
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Profil du compte connecté (client ou personnel)
+  // ---------------------------------------------------------------------------
+
+  private async chargerProfil(tenantId: string, userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { client: true },
+    });
+    if (!user || user.tenantId !== tenantId) {
+      throw new UnauthorizedException('Utilisateur introuvable');
+    }
+    const client = user.client;
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        nom: user.nom,
+        prenom: user.prenom,
+        role: user.role,
+        tenantId: user.tenantId,
+        clientId: user.clientId,
+      },
+      client: client
+        ? {
+            id: client.id,
+            nom: client.nom,
+            type: client.type,
+            tel: client.tel,
+            adresse: client.adresse,
+            quartier: client.quartier,
+            commune: client.commune,
+          }
+        : null,
+    };
+  }
+
+  async getProfile(tenantId: string, userId: string) {
+    return this.prisma.withTenant(tenantId, () => this.chargerProfil(tenantId, userId));
+  }
+
+  async updateProfile(
+    tenantId: string,
+    userId: string,
+    dto: {
+      nom?: string;
+      prenom?: string;
+      tel?: string;
+      adresse?: string;
+      quartier?: string;
+      commune?: string;
+    },
+  ) {
+    return this.prisma.withTenant(tenantId, async () => {
+      const user = await this.prisma.user.findUnique({ where: { id: userId } });
+      if (!user || user.tenantId !== tenantId) {
+        throw new UnauthorizedException('Utilisateur introuvable');
+      }
+
+      const donneesUtilisateur: { nom?: string; prenom?: string } = {};
+      if (dto.nom !== undefined) {
+        const nom = String(dto.nom).trim();
+        if (!nom) throw new BadRequestException('Le nom ne peut pas être vide');
+        donneesUtilisateur.nom = nom;
+      }
+      if (dto.prenom !== undefined) {
+        donneesUtilisateur.prenom = String(dto.prenom).trim();
+      }
+      if (Object.keys(donneesUtilisateur).length) {
+        await this.prisma.user.update({ where: { id: userId }, data: donneesUtilisateur });
+      }
+
+      if (user.clientId) {
+        const donneesClient: Record<string, string | null> = {};
+        const champs = ['tel', 'adresse', 'quartier', 'commune'] as const;
+        for (const champ of champs) {
+          if (dto[champ] !== undefined) {
+            const valeur = String(dto[champ] ?? '').trim();
+            donneesClient[champ] = valeur || null;
+          }
+        }
+        if (Object.keys(donneesClient).length) {
+          await this.prisma.client.update({
+            where: { id: user.clientId },
+            data: donneesClient,
+          });
+        }
+      }
+
+      return this.chargerProfil(tenantId, userId);
+    });
+  }
+
+  async changePassword(
+    tenantId: string,
+    userId: string,
+    ancienMotDePasse: string,
+    nouveauMotDePasse: string,
+  ) {
+    return this.prisma.withTenant(tenantId, async () => {
+      const user = await this.prisma.user.findUnique({ where: { id: userId } });
+      if (!user || user.tenantId !== tenantId) {
+        throw new UnauthorizedException('Utilisateur introuvable');
+      }
+      const valide = await bcrypt.compare(ancienMotDePasse, user.passwordHash);
+      if (!valide) {
+        throw new BadRequestException('Mot de passe actuel incorrect');
+      }
+      if (await bcrypt.compare(nouveauMotDePasse, user.passwordHash)) {
+        throw new BadRequestException("Le nouveau mot de passe doit être différent de l'actuel");
+      }
+
+      const passwordHash = await bcrypt.hash(nouveauMotDePasse, 12);
+      await this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+      // Toutes les sessions existantes sont révoquées après changement de mot de passe.
+      await this.prisma.refreshToken.deleteMany({ where: { userId: user.id } });
+      return { success: true };
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Mot de passe oublié (code à 6 chiffres, valable 15 minutes, stocké haché)
+  // ---------------------------------------------------------------------------
+
+  async forgotPassword(email: string, host?: string) {
+    const tenantId = await this.resolveTenantId(host);
+    const envoiConfigure = Boolean(process.env.RESEND_API_KEY);
+    if (process.env.NODE_ENV === 'production' && !envoiConfigure) {
+      throw new ServiceUnavailableException(
+        "La réinitialisation par e-mail est momentanément indisponible. Contactez votre distributeur.",
+      );
+    }
+
+    return this.prisma.withTenant(tenantId, async () => {
+      const reponse: { success: boolean; message: string; devCode?: string } = {
+        success: true,
+        message:
+          'Si un compte actif existe avec cet e-mail, un code de réinitialisation à 6 chiffres vient de lui être envoyé. Il est valable 15 minutes.',
+      };
+
+      const user = await this.prisma.user.findFirst({
+        where: {
+          tenantId,
+          actif: true,
+          email: { equals: String(email || '').trim(), mode: 'insensitive' },
+        },
+      });
+      if (!user) return reponse;
+
+      const code = String(crypto.randomInt(100_000, 1_000_000));
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          resetTokenHash: hashToken(code),
+          resetTokenExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        },
+      });
+
+      const envoye = await this.envoyerEmailReinitialisation(
+        user.email,
+        user.prenom || user.nom || '',
+        code,
+      );
+
+      // En développement uniquement, le code est renvoyé pour permettre les tests
+      // sans boîte mail. En production, il n'est jamais exposé par l'API.
+      if (process.env.NODE_ENV !== 'production') {
+        reponse.devCode = code;
+        if (!envoye && !envoiConfigure) {
+          this.logger.warn(
+            `E-mail non configuré : code de réinitialisation de ${user.email} disponible via devCode (développement).`,
+          );
+        }
+      }
+      return reponse;
+    });
+  }
+
+  async resetPassword(email: string, code: string, nouveauMotDePasse: string, host?: string) {
+    const tenantId = await this.resolveTenantId(host);
+
+    return this.prisma.withTenant(tenantId, async () => {
+      const user = await this.prisma.user.findFirst({
+        where: {
+          tenantId,
+          email: { equals: String(email || '').trim(), mode: 'insensitive' },
+        },
+      });
+      if (
+        !user ||
+        !user.actif ||
+        !user.resetTokenHash ||
+        !user.resetTokenExpiresAt ||
+        user.resetTokenExpiresAt.getTime() < Date.now() ||
+        !memeHash(user.resetTokenHash, hashToken(String(code || '').trim()))
+      ) {
+        throw new BadRequestException('Code de réinitialisation invalide ou expiré');
+      }
+
+      const passwordHash = await bcrypt.hash(nouveauMotDePasse, 12);
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash,
+          resetTokenHash: null,
+          resetTokenExpiresAt: null,
+        },
+      });
+      await this.prisma.refreshToken.deleteMany({ where: { userId: user.id } });
+      return { success: true };
+    });
+  }
+
+  private async envoyerEmailReinitialisation(
+    email: string,
+    prenom: string,
+    code: string,
+  ): Promise<boolean> {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      this.logger.warn(
+        "RESEND_API_KEY absent : l'envoi de l'e-mail de réinitialisation est désactivé.",
+      );
+      return false;
+    }
+    const from = process.env.RESET_EMAIL_FROM || EMAIL_REINITIALISATION;
+    const echapper = (v: string) =>
+      v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const html = `
+      <div style="font-family:Segoe UI,Arial,sans-serif;color:#1f2937;line-height:1.6">
+        <p>Bonjour ${echapper(prenom || '')},</p>
+        <p>Vous avez demandé la réinitialisation de votre mot de passe Chams Entreprise Groups.</p>
+        <p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:20px 0">${code}</p>
+        <p>Ce code est valable pendant 15 minutes. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.</p>
+      </div>`;
+
+    try {
+      const reponse = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from,
+          to: [email],
+          subject: 'Réinitialisation de votre mot de passe',
+          html,
+        }),
+        signal: AbortSignal.timeout ? AbortSignal.timeout(10_000) : undefined,
+      });
+      if (!reponse.ok) {
+        const detail = await reponse.text().catch(() => '');
+        this.logger.error(
+          `Échec de l'envoi de l'e-mail de réinitialisation (${reponse.status}) ${detail.slice(0, 200)}`,
+        );
+        return false;
+      }
+      return true;
+    } catch (err) {
+      this.logger.error(
+        `Erreur d'envoi de l'e-mail de réinitialisation : ${err instanceof Error ? err.message : err}`,
+      );
+      return false;
+    }
   }
 
   async logout(token: string) {

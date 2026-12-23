@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -33,6 +34,21 @@ export class CreateCommandeDto {
   @IsString()
   @MaxLength(1000)
   notes?: string;
+
+  /** Mode de réception : retrait en boutique (défaut) ou livraison à domicile. */
+  @IsOptional()
+  @IsIn(['RETRAIT', 'LIVRAISON'], { message: 'Mode de livraison invalide' })
+  modeLivraison?: 'RETRAIT' | 'LIVRAISON';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  adresseLivraison?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  telephoneLivraison?: string;
 }
 
 export class UpdateStatutCommandeDto {

@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import * as cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { securityHeaders } from './common/security';
@@ -19,7 +20,17 @@ async function bootstrap() {
     console.warn('AVERTISSEMENT: JWT_SECRET utilise une valeur par défaut. Changez-la en production!');
   }
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Derrière le proxy Railway : l'IP réelle du client est dans X-Forwarded-For
+  // (indispensable pour que la limitation de débit compte par utilisateur).
+  const instance = app.getHttpAdapter().getInstance() as any;
+  if (instance?.set) instance.set('trust proxy', 1);
+
+  // Les photos produits sont envoyées en data URL compressée (admin) : on autorise
+  // un corps JSON jusqu'à 2 Mo (les autres routes restent validées par les DTO).
+  app.useBodyParser('json', { limit: '2mb' });
+  app.useBodyParser('urlencoded', { limit: '2mb', extended: true });
 
   // Cookie parser (pour les refresh tokens HttpOnly)
   app.use(cookieParser());
@@ -54,15 +65,22 @@ async function bootstrap() {
   // Préfixe API
   app.setGlobalPrefix('api/v1');
 
-  // Swagger (documentation API)
-  const config = new DocumentBuilder()
-    .setTitle('Chams Entreprise Groups API')
-    .setDescription('API de gestion et de distribution d\'entreprise')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+  // Swagger : désactivé par défaut en production (surface d'API non divulguée).
+  // Pour le consulter en production, définir explicitement SWAGGER_ENABLED=true.
+  // En développement il reste actif sauf SWAGGER_ENABLED=false.
+  const swaggerActif =
+    process.env.SWAGGER_ENABLED === 'true' ||
+    (process.env.SWAGGER_ENABLED !== 'false' && process.env.NODE_ENV !== 'production');
+  if (swaggerActif) {
+    const config = new DocumentBuilder()
+      .setTitle('Chams Entreprise Groups API')
+      .setDescription("API de gestion et de distribution d'entreprise")
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
@@ -71,7 +89,7 @@ async function bootstrap() {
   console.log(
     `Tenant par défaut : ${process.env.DEFAULT_TENANT_SLUG || process.env.DEFAULT_TENANT_ID || '(non configuré)'}`,
   );
-  console.log(`Swagger docs: http://localhost:${port}/api/docs`);
+  if (swaggerActif) console.log(`Swagger docs: http://localhost:${port}/api/docs`);
 }
 
 bootstrap();

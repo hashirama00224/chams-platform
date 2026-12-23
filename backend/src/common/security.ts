@@ -20,5 +20,8 @@ export function securityHeaders() {
     },
     referrerPolicy: { policy: 'no-referrer' },
     crossOriginEmbedderPolicy: false,
+    // Les photos produits publiques sont chargées en <img> par la boutique
+    // (autre origine : frontend Railway ou localhost:5173).
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
   });
 }

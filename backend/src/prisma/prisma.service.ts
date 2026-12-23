@@ -26,6 +26,11 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     const cible = this;
     return new Proxy(this, {
       get(target, propriete, receiver) {
+        // `withTenant` est toujours résolu sur le service (jamais sur le client
+        // transactionnel) et reçoit le proxy comme `this` (voir la méthode).
+        if (propriete === 'withTenant') {
+          return PrismaService.prototype.withTenant.bind(receiver);
+        }
         const tx = tenantContext.getStore()?.tx;
         if (tx) {
           if (propriete === '$transaction') {
@@ -67,6 +72,18 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     options: { timeout?: number; maxWait?: number } = {},
   ): Promise<T> {
     if (!tenantId) throw new Error('withTenant: tenantId requis');
+
+    // Réentrance : le TenantInterceptor a déjà ouvert la transaction de la
+    // requête et posé app.tenant_id. On réutilise alors cette transaction au
+    // lieu d'en démarrer une nouvelle (Prisma interdit les transactions
+    // imbriquées interactives).
+    const existant = tenantContext.getStore();
+    if (existant) {
+      if (existant.tenantId !== tenantId) {
+        throw new Error('withTenant: un contexte tenant différent est déjà actif');
+      }
+      return fn(existant.tx);
+    }
 
     return this.$transaction(
       async (tx) => {

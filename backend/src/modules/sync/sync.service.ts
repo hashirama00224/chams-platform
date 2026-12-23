@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { presenterProduit } from '../../common/utils/produit-image.util';
 
 @Injectable()
 export class SyncService {
@@ -23,7 +24,7 @@ export class SyncService {
 
     return {
       clients,
-      produits,
+      produits: produits.map((produit) => presenterProduit(produit)),
       commandes,
       timestamp: new Date().toISOString(),
     };

@@ -149,8 +149,17 @@
             'is-just-added': pulseId === p.id,
           }"
         >
-          <div class="product-cover" :style="coverStyle(p)">
-            <span class="product-initials" aria-hidden="true">{{ initiales(p.nom) }}</span>
+          <div class="product-cover" :class="{ 'has-photo': imageProduit(p) && !brokenImages[p.id] }" :style="coverStyle(p)">
+            <img
+              v-if="imageProduit(p) && !brokenImages[p.id]"
+              class="product-photo"
+              :src="imageProduit(p)"
+              :alt="`Photo de ${p.nom}`"
+              loading="lazy"
+              decoding="async"
+              @error="brokenImages[p.id] = true"
+            />
+            <span v-else class="product-initials" aria-hidden="true">{{ initiales(p.nom) }}</span>
             <span class="product-cat">{{ p.categorie || 'Autre' }}</span>
             <span v-if="qtyInCart(p.id) > 0" class="product-in-cart-badge">
               <AppIcon name="check" :size="11" /> {{ qtyInCart(p.id) }} au panier
@@ -293,6 +302,60 @@
                 placeholder="Ex. livraison le matin, précisions de préparation…"
               />
             </div>
+
+            <div class="cart-delivery">
+              <span class="cart-delivery-label" id="cart-delivery-label">Mode de réception</span>
+              <div class="cart-delivery-options" role="radiogroup" aria-labelledby="cart-delivery-label">
+                <button
+                  type="button"
+                  class="cart-delivery-option"
+                  :class="{ 'is-active': modeLivraison === 'RETRAIT' }"
+                  role="radio"
+                  :aria-checked="modeLivraison === 'RETRAIT'"
+                  @click="changerModeLivraison('RETRAIT')"
+                >
+                  <AppIcon name="store" :size="15" />
+                  <span><strong>Retrait en boutique</strong><small>Sans frais, venez récupérer</small></span>
+                </button>
+                <button
+                  type="button"
+                  class="cart-delivery-option"
+                  :class="{ 'is-active': modeLivraison === 'LIVRAISON' }"
+                  role="radio"
+                  :aria-checked="modeLivraison === 'LIVRAISON'"
+                  @click="changerModeLivraison('LIVRAISON')"
+                >
+                  <AppIcon name="truck" :size="15" />
+                  <span><strong>Livraison à domicile</strong><small>Nous vous livrons l’adresse</small></span>
+                </button>
+              </div>
+
+              <div v-if="modeLivraison === 'LIVRAISON'" class="cart-delivery-fields">
+                <div class="cart-notes">
+                  <label for="cart-adresse">Adresse de livraison <span>(obligatoire)</span></label>
+                  <input
+                    id="cart-adresse"
+                    v-model="adresseLivraison"
+                    type="text"
+                    maxlength="255"
+                    placeholder="Quartier, rue, point de repère…"
+                    autocomplete="street-address"
+                  />
+                </div>
+                <div class="cart-notes">
+                  <label for="cart-telephone">Téléphone à joindre <span>(facultatif)</span></label>
+                  <input
+                    id="cart-telephone"
+                    v-model="telephoneLivraison"
+                    type="tel"
+                    inputmode="tel"
+                    maxlength="30"
+                    placeholder="Ex. 07 00 00 00 00"
+                    autocomplete="tel"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="cart-checkout">
@@ -356,6 +419,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 import api from '../../services/api';
 import { useToast } from '../../composables/useToast';
+import { resolveImageUrl } from '../../utils/images';
 import {
   useClientCart,
   dispoProduit as dispo,
@@ -393,8 +457,39 @@ const orderError = ref('');
 const annonce = ref('');
 const pulseId = ref('');
 const clearArmed = ref(false);
+const brokenImages = ref({});
+const modeLivraison = ref('RETRAIT');
+const adresseLivraison = ref('');
+const telephoneLivraison = ref('');
 let pulseTimer = null;
 let clearTimer = null;
+
+function imageProduit(p) {
+  return resolveImageUrl(p?.imageUrl);
+}
+
+/** Pré-remplit l'adresse et le téléphone de livraison depuis le profil client. */
+async function chargerCoordonneesClient() {
+  try {
+    const { data } = await api.get('/auth/profile');
+    const client = data?.client;
+    if (!client) return;
+    if (!telephoneLivraison.value && client.tel) telephoneLivraison.value = client.tel;
+    if (!adresseLivraison.value && (client.adresse || client.quartier || client.commune)) {
+      adresseLivraison.value = [client.adresse, client.quartier, client.commune]
+        .map((v) => String(v || '').trim())
+        .filter(Boolean)
+        .join(', ');
+    }
+  } catch {
+    // Coordonnées facultatives : le client peut saisir son adresse manuellement.
+  }
+}
+
+function changerModeLivraison(mode) {
+  modeLivraison.value = mode;
+  orderError.value = '';
+}
 
 const salutation = computed(() => {
   const prenom = auth.user?.prenom ? String(auth.user.prenom).trim() : '';
@@ -622,13 +717,33 @@ async function submitOrder() {
     }
   }
 
+  if (modeLivraison.value === 'LIVRAISON') {
+    const adresse = String(adresseLivraison.value || '').trim();
+    if (adresse.length < 5) {
+      orderError.value =
+        'Indiquez une adresse de livraison complète (quartier, rue, point de repère) pour une livraison à domicile.';
+      return;
+    }
+    const tel = String(telephoneLivraison.value || '').trim();
+    if (tel && !/^[0-9+\s().-]{6,30}$/.test(tel)) {
+      orderError.value = 'Numéro de téléphone invalide (chiffres, espaces, +, -, parenthèses).';
+      return;
+    }
+  }
+
   submitting.value = true;
   try {
     // Le serveur calcule le client (JWT), les prix, la remise, le total et le statut.
-    await api.post('/commandes', {
+    const payload = {
       lignes: cart.value.map((i) => ({ produitId: i.produitId, qte: i.qte })),
       notes: notes.value,
-    });
+    };
+    if (modeLivraison.value === 'LIVRAISON') {
+      payload.modeLivraison = 'LIVRAISON';
+      payload.adresseLivraison = String(adresseLivraison.value || '').trim();
+      payload.telephoneLivraison = String(telephoneLivraison.value || '').trim();
+    }
+    await api.post('/commandes', payload);
     toast({ type: 'success', message: 'Commande envoyée ! Elle est en attente de validation.' });
     clearCart();
     notes.value = '';
@@ -656,6 +771,7 @@ function onKeydown(event) {
 onMounted(() => {
   window.addEventListener('keydown', onKeydown);
   loadProduits();
+  chargerCoordonneesClient();
   if (route.query?.panier) {
     openCart();
     const query = { ...route.query };
@@ -1024,6 +1140,23 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   border: 18px solid rgba(255, 255, 255, 0.12);
   z-index: -1;
+}
+
+.product-cover.has-photo::after {
+  display: none;
+}
+
+.product-cover.has-photo::before {
+  background: linear-gradient(180deg, rgba(8, 12, 42, 0.12) 0%, rgba(8, 12, 42, 0.34) 100%);
+}
+
+.product-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .product-initials {
@@ -1696,6 +1829,111 @@ onBeforeUnmount(() => {
   font-family: inherit;
   font-size: var(--fs-sm);
   line-height: 1.45;
+}
+
+.cart-notes input {
+  width: 100%;
+  height: 38px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--c-text);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.cart-notes input::placeholder {
+  color: var(--c-text-soft);
+}
+
+.cart-notes input:focus {
+  outline: none;
+  border-color: rgba(143, 166, 255, 0.65);
+  box-shadow: var(--ring);
+}
+
+.cart-delivery {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.cart-delivery-label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+
+.cart-delivery-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cart-delivery-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px 9px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--c-text-muted);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color var(--t-fast), background var(--t-fast), color var(--t-fast);
+}
+
+.cart-delivery-option :deep(.app-icon) {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cart-delivery-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cart-delivery-option strong {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--c-text);
+}
+
+.cart-delivery-option small {
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--c-text-soft);
+}
+
+.cart-delivery-option.is-active {
+  border-color: rgba(143, 166, 255, 0.7);
+  background: rgba(91, 124, 255, 0.18);
+  color: var(--c-accent-2);
+  box-shadow: 0 0 0 1px rgba(143, 166, 255, 0.3);
+}
+
+.cart-delivery-option.is-active strong {
+  color: var(--c-heading);
+}
+
+.cart-delivery-option:focus-visible {
+  outline: 2px solid var(--c-accent-2);
+  outline-offset: 2px;
+}
+
+.cart-delivery-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 2px;
 }
 
 .cart-notes textarea::placeholder {

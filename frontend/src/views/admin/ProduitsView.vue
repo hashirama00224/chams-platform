@@ -26,6 +26,7 @@
         <thead>
           <tr>
             <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'nom' }" @click="toggleSort('nom')">Produit <AppIcon v-if="sortKey === 'nom'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+            <th>Photo</th>
             <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'categorie' }" @click="toggleSort('categorie')">Catégorie <AppIcon v-if="sortKey === 'categorie'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
             <th>Prix achat</th>
             <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'prixVente' }" @click="toggleSort('prixVente')">Prix vente <AppIcon v-if="sortKey === 'prixVente'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
@@ -38,6 +39,18 @@
         <tbody>
           <tr v-for="p in sortedProduits" :key="p.id">
             <td><strong>{{ p.nom }}</strong><br><small style="color:var(--texte-sec);">{{ p.ref }}</small></td>
+            <td>
+              <span class="prod-thumb" :class="{ 'is-empty': !imageProduit(p) || brokenImages[p.id] }">
+                <img
+                  v-if="imageProduit(p) && !brokenImages[p.id]"
+                  :src="imageProduit(p)"
+                  :alt="`Photo de ${p.nom}`"
+                  loading="lazy"
+                  @error="brokenImages[p.id] = true"
+                />
+                <AppIcon v-else name="package" :size="18" />
+              </span>
+            </td>
             <td><span class="badge badge-bleu">{{ p.categorie }}</span></td>
             <td>{{ formatMoney(p.prixAchat) }} FCFA</td>
             <td><strong>{{ formatMoney(p.prixVente) }} FCFA</strong></td>
@@ -56,7 +69,7 @@
             </td>
           </tr>
           <tr v-if="!filteredProduits.length">
-            <td colspan="8">
+            <td colspan="9">
               <BaseEmptyState
                 compact
                 :icon="search ? 'search' : 'package'"
@@ -92,7 +105,39 @@
               </div>
               <div class="form-group"><label>Catégorie</label>
                 <select v-model="form.categorie"><option>Déodorant</option><option>Shampooing</option><option>Lait corps</option><option>Parfum / Eau de cologne</option><option>Gel lubrifiant</option><option>Préservatif</option><option>Soin capillaire</option><option>Hygiène intime</option><option>Bain de Bouche</option><option>Savon</option><option>Gel Douche</option><option>Gamme Baby</option><option>Huile de corps</option><option>Produit BIO</option><option>Test de Grossesse</option><option>Autre</option></select></div>
-              <div class="form-group"><label>Unité</label><input type="text" v-model="form.unite" placeholder="pièce, flacon..."></div>
+              <div class="form-group">
+                <label>Unité</label>
+                <input type="text" v-model="form.unite" placeholder="pièce, flacon...">
+              </div>
+              <div class="form-group" style="grid-column:1/-1;">
+                <label>Photo du produit <span class="photo-optionnel">(facultatif)</span></label>
+                <div class="photo-field">
+                  <div class="photo-preview" :class="{ 'has-photo': !!photoApercu }">
+                    <img v-if="photoApercu" :src="photoApercu" alt="Aperçu de la photo du produit" />
+                    <AppIcon v-else name="upload" :size="24" />
+                  </div>
+                  <div class="photo-actions">
+                    <input
+                      ref="photoInput"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      class="sr-only"
+                      @change="choisirPhoto"
+                    />
+                    <div class="row" style="gap:6px;flex-wrap:wrap;">
+                      <button type="button" class="btn btn-ghost btn-sm" :disabled="compressingPhoto" @click="declencherChoixPhoto">
+                        <AppIcon :name="compressingPhoto ? 'clock' : 'upload'" :size="14" />
+                        {{ compressingPhoto ? 'Compression…' : photoApercu ? 'Changer la photo' : 'Choisir une photo' }}
+                      </button>
+                      <button v-if="photoApercu" type="button" class="btn btn-delete btn-sm" :disabled="compressingPhoto" @click="retirerPhoto">
+                        <AppIcon name="trash" :size="14" /> Retirer
+                      </button>
+                    </div>
+                    <small class="photo-hint">JPEG, PNG ou WebP (8 Mo max.) : la photo est redimensionnée et compressée automatiquement pour la boutique en ligne.</small>
+                    <span v-if="photoError" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ photoError }}</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
           <div class="form-section">
@@ -191,17 +236,57 @@ import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
 import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
 import TableSkeleton from '../../components/common/TableSkeleton.vue';
+import { compresserImage, resolveImageUrl } from '../../utils/images';
 
 const { toast } = useToast();
 const { confirm } = useConfirm();
 
 const produits = ref([]);
+const brokenImages = ref({});
 const alertes = ref({ ruptures: [], faibles: [], total: 0 });
 const loading = ref(true);
 const showForm = ref(false);
 const editing = ref(null);
 const search = ref('');
-const form = ref({ nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '' });
+const form = ref({ nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '', imageUrl: '' });
+const photoInput = ref(null);
+const photoExistante = ref('');
+const photoModifiee = ref(false);
+const compressingPhoto = ref(false);
+const photoError = ref('');
+const photoApercu = computed(() => form.value.imageUrl || photoExistante.value);
+
+function imageProduit(p) {
+  return resolveImageUrl(p?.imageUrl);
+}
+
+function declencherChoixPhoto() {
+  photoError.value = '';
+  photoInput.value?.click();
+}
+
+async function choisirPhoto(event) {
+  const fichier = event.target?.files?.[0];
+  if (event.target) event.target.value = '';
+  if (!fichier) return;
+  photoError.value = '';
+  compressingPhoto.value = true;
+  try {
+    form.value.imageUrl = await compresserImage(fichier);
+    photoModifiee.value = true;
+  } catch (err) {
+    photoError.value = err?.message || 'Impossible de lire cette photo.';
+  } finally {
+    compressingPhoto.value = false;
+  }
+}
+
+function retirerPhoto() {
+  form.value.imageUrl = '';
+  photoExistante.value = '';
+  photoModifiee.value = true;
+  photoError.value = '';
+}
 const stockModal = ref({ show: false, produit: null, delta: 1, qte: 1 });
 const stockApresAjustement = computed(() => {
   const { produit, delta, qte } = stockModal.value;
@@ -286,7 +371,10 @@ function openForm() {
   editing.value = null;
   formError.value = '';
   fieldErrors.value = {};
-  form.value = { nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '' };
+  form.value = { nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '', imageUrl: '' };
+  photoExistante.value = '';
+  photoModifiee.value = false;
+  photoError.value = '';
   showForm.value = true;
 }
 
@@ -294,17 +382,38 @@ function editProduit(p) {
   editing.value = p.id;
   formError.value = '';
   fieldErrors.value = {};
-  form.value = {
-    nom: p.nom || '',
-    categorie: p.categorie || 'Déodorant',
-    prixAchat: p.prixAchat || 0,
-    prixVente: p.prixVente || 0,
-    prixGros: p.prixGros || 0,
-    stock: p.stock || 0,
-    seuilAlerte: p.seuilAlerte || 5,
-    fournisseur: p.fournisseur || '',
-    unite: p.unite || '',
-  };
+  photoError.value = '';
+  photoModifiee.value = false;
+  const image = String(p.imageUrl || '').trim();
+  if (/^https:\/\//i.test(image)) {
+    form.value = {
+      nom: p.nom || '',
+      categorie: p.categorie || 'Déodorant',
+      prixAchat: p.prixAchat || 0,
+      prixVente: p.prixVente || 0,
+      prixGros: p.prixGros || 0,
+      stock: p.stock || 0,
+      seuilAlerte: p.seuilAlerte || 5,
+      fournisseur: p.fournisseur || '',
+      unite: p.unite || '',
+      imageUrl: image,
+    };
+    photoExistante.value = image;
+  } else {
+    form.value = {
+      nom: p.nom || '',
+      categorie: p.categorie || 'Déodorant',
+      prixAchat: p.prixAchat || 0,
+      prixVente: p.prixVente || 0,
+      prixGros: p.prixGros || 0,
+      stock: p.stock || 0,
+      seuilAlerte: p.seuilAlerte || 5,
+      fournisseur: p.fournisseur || '',
+      unite: p.unite || '',
+      imageUrl: '',
+    };
+    photoExistante.value = image ? resolveImageUrl(image) : '';
+  }
   showForm.value = true;
 }
 
@@ -356,8 +465,10 @@ async function saveProduit() {
       airsi: false,
     };
     if (editing.value) {
+      if (photoModifiee.value) data.imageUrl = form.value.imageUrl || '';
       await api.patch(`/produits/${editing.value}`, data);
     } else {
+      if (form.value.imageUrl) data.imageUrl = form.value.imageUrl;
       await api.post('/produits', data);
     }
     closeForm();
@@ -382,3 +493,90 @@ async function updateStock(p, delta) {
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
 </script>
+
+<style scoped>
+.prod-thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.14));
+  color: var(--c-text-muted, #94a3b8);
+}
+
+.prod-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-optionnel {
+  font-weight: 500;
+  font-size: 11.5px;
+  color: var(--c-text-muted, #94a3b8);
+}
+
+.photo-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.photo-preview {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 86px;
+  height: 86px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px dashed var(--glass-border-strong, rgba(255, 255, 255, 0.24));
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--c-text-muted, #94a3b8);
+}
+
+.photo-preview.has-photo {
+  border-style: solid;
+}
+
+.photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-actions {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.photo-hint {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--c-text-muted, #94a3b8);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+</style>

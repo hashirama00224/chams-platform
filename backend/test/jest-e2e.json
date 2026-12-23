@@ -2,6 +2,7 @@
   "moduleFileExtensions": ["js", "json", "ts"],
   "rootDir": ".",
   "testEnvironment": "node",
+  "maxWorkers": 1,
   "testMatch": ["**/*.e2e*.ts"],
   "testTimeout": 60000,
   "setupFiles": ["<rootDir>/setup-env.ts"],

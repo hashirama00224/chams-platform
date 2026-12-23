@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
+import { convertDecimalToNumber } from '../../common/utils/decimal.util';
+import { normaliserImageProduit, presenterProduit } from '../../common/utils/produit-image.util';
 
 @Injectable()
 export class ProduitsService {
@@ -23,19 +24,23 @@ export class ProduitsService {
       this.prisma.produit.count({ where }),
     ]);
 
-    return { data: convertDecimalArray(data), meta: { page, limit, total } };
+    return {
+      data: data.map((produit) => convertDecimalToNumber(presenterProduit(produit))),
+      meta: { page, limit, total },
+    };
   }
 
   async findOne(tenantId: string, id: string) {
     const produit = await this.prisma.produit.findFirst({ where: { id, tenantId } });
     if (!produit) throw new NotFoundException('Produit non trouvé');
-    return convertDecimalToNumber(produit);
+    return convertDecimalToNumber(presenterProduit(produit));
   }
 
   async create(tenantId: string, data: any) {
     const payload = this.preparerCreation(data);
+    payload.imageUrl = normaliserImageProduit(data.imageUrl);
     const produit = await this.prisma.produit.create({ data: { ...payload, tenantId } });
-    return convertDecimalToNumber(produit);
+    return convertDecimalToNumber(presenterProduit(produit));
   }
 
   async update(tenantId: string, id: string, data: any) {
@@ -43,7 +48,7 @@ export class ProduitsService {
     if (!existing) throw new NotFoundException('Produit non trouvé');
     const payload = this.nettoyerMiseAJour(data);
     const updated = await this.prisma.produit.update({ where: { id }, data: payload });
-    return convertDecimalToNumber(updated);
+    return convertDecimalToNumber(presenterProduit(updated));
   }
 
   /**
@@ -116,6 +121,9 @@ export class ProduitsService {
     if (data.datePeremption !== undefined) {
       payload.datePeremption = this.dateOuNull(data.datePeremption);
     }
+    if (data.imageUrl !== undefined) {
+      payload.imageUrl = normaliserImageProduit(data.imageUrl);
+    }
     return payload;
   }
 
@@ -139,7 +147,8 @@ export class ProduitsService {
   async remove(tenantId: string, id: string) {
     const existing = await this.prisma.produit.findFirst({ where: { id, tenantId } });
     if (!existing) throw new NotFoundException('Produit non trouvé');
-    return this.prisma.produit.update({ where: { id }, data: { actif: false } });
+    const produit = await this.prisma.produit.update({ where: { id }, data: { actif: false } });
+    return convertDecimalToNumber(presenterProduit(produit));
   }
 
   async getAlertes(tenantId: string) {
@@ -183,6 +192,6 @@ export class ProduitsService {
     ]);
 
     const updated = await this.prisma.produit.findUnique({ where: { id: produitId } });
-    return updated ? convertDecimalToNumber(updated) : null;
+    return updated ? convertDecimalToNumber(presenterProduit(updated)) : null;
   }
 }

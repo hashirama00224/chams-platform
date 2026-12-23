@@ -41,21 +41,28 @@ async function main() {
     create: { nom, slug, actif: true },
   });
 
-  const passwordHash = await bcrypt.hash(password, 12);
-
-  await prisma.user.upsert({
+  // Ne jamais écraser un compte existant : le mot de passe, le rôle et l'état
+  // de l'administrateur peuvent avoir été modifiés depuis le dernier déploiement.
+  const existant = await prisma.user.findUnique({
     where: { tenantId_email: { tenantId: tenant.id, email } },
-    update: { passwordHash, role: 'ADMIN', actif: true },
-    create: {
-      tenantId: tenant.id,
-      email,
-      passwordHash,
-      nom: 'Admin',
-      prenom: nom,
-      role: 'ADMIN',
-      actif: true,
-    },
   });
+  if (existant) {
+    console.log(`Administrateur existant conservé : ${email}`);
+  } else {
+    const passwordHash = await bcrypt.hash(password, 12);
+    await prisma.user.create({
+      data: {
+        tenantId: tenant.id,
+        email,
+        passwordHash,
+        nom: 'Admin',
+        prenom: nom,
+        role: 'ADMIN',
+        actif: true,
+      },
+    });
+    console.log(`Administrateur créé : ${email}`);
+  }
 
   await prisma.parametresEntreprise.upsert({
     where: { tenantId: tenant.id },

@@ -53,6 +53,17 @@ export class CommandesController {
     return this.commandesService.create(req.user.tenantId, dto, req.user.clientId, req.user.id);
   }
 
+  @Patch(':id/annuler')
+  @Roles('CLIENT')
+  async annuler(@Req() req: any, @Param('id') id: string) {
+    return this.commandesService.annulerParClient(
+      req.user.tenantId,
+      id,
+      req.user.id,
+      req.user.clientId,
+    );
+  }
+
   @Patch(':id/statut')
   @Roles('SUPER_ADMIN', 'ADMIN', 'COMMERCIAL', 'PREPARATEUR', 'LIVREUR')
   async updateStatut(@Req() req: any, @Param('id') id: string, @Body() body: UpdateStatutCommandeDto) {

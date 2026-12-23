@@ -37,13 +37,15 @@ registerRoute(
 );
 
 // API : réseau d'abord avec repli sur le cache (consultation hors ligne).
+// Seules les données publiques du catalogue sont mises en cache (produits et
+// photos) : jamais les commandes, clients, paiements ni réponses authentifiées.
 registerRoute(
-  /^https:\/\/.*\/api\/v1\/.*/i,
+  /\/api\/v1\/(?:catalogue-images\/|produits(?:\?|$)|produits\/[0-9a-fA-F-]{36}(?:\?|$))/i,
   new NetworkFirst({
     cacheName: 'api-cache',
     networkTimeoutSeconds: 5,
     plugins: [
-      new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 }),
+      new ExpirationPlugin({ maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 3 }),
       new CacheableResponsePlugin({ statuses: [0, 200] }),
     ],
   }),

@@ -25,6 +25,8 @@ export class CreateProduitDto {
   @IsOptional() @IsString() @MaxLength(40) unite?: string;
   @IsOptional() @IsString() datePeremption?: string;
   @IsOptional() @IsString() @MaxLength(80) numeroLot?: string;
+  /** Photo : data URL (JPEG/PNG/WebP compressée) ou URL https ; null pour retirer. */
+  @IsOptional() @IsString() @MaxLength(900000) imageUrl?: string | null;
   @IsOptional() @IsBoolean() actif?: boolean;
 }
 

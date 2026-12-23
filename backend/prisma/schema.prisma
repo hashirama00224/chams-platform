@@ -85,6 +85,9 @@ model User {
   client       Client?  @relation(fields: [clientId], references: [id])
   actif        Boolean  @default(true)
   lastLogin    DateTime?
+  // Réinitialisation du mot de passe : seul le hash SHA-256 du jeton est conservé.
+  resetTokenHash      String?   @unique
+  resetTokenExpiresAt DateTime?
   refreshTokens RefreshToken[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -115,7 +118,7 @@ model RefreshToken {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash String   @unique
-  token     String   @db.Text
+  // Le jeton en clair n'est jamais conservé en base (seul son hash SHA-256 sert à la rotation).
   expiresAt DateTime
   createdAt DateTime @default(now())
 
@@ -185,6 +188,9 @@ model Produit {
   stockMax        Int      @default(0)
   fournisseur     String?
   unite           String?
+  // Photo du produit : data URL téléversée depuis l'admin ou URL https externe.
+  // Les data URLs ne sont jamais renvoyées telles quelles par l'API (voir /catalogue/:tenantId/images/:id).
+  imageUrl        String?  @db.Text
   datePeremption  DateTime?
   numeroLot       String?
   actif           Boolean  @default(true)
@@ -249,6 +255,12 @@ model Commande {
   montantPaye    Decimal          @default(0)
   echeance       DateTime?
   notes          String?
+  // Mode de réception choisi par le client : RETRAIT (défaut) ou LIVRAISON.
+  modeLivraison      String?
+  adresseLivraison   String?
+  telephoneLivraison String?
+  // Fin de la réservation de stock pour une commande en attente de validation.
+  reservationExpireAt DateTime?
   version        Int            @default(1)
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
@@ -260,6 +272,7 @@ model Commande {
   @@index([tenantId])
   @@index([tenantId, clientId])
   @@index([tenantId, statut])
+  @@index([tenantId, statut, reservationExpireAt])
   @@index([tenantId, date])
   @@map("commandes")
 }

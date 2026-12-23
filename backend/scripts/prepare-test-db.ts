@@ -36,7 +36,9 @@ const env = { ...process.env, DATABASE_URL: urlAdmin, NODE_ENV: 'test' };
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
 console.log(`Préparation de la base de tests « ${nomBase} »…`);
-execFileSync(npx, ['prisma', 'db', 'push', '--skip-generate'], {
+// La base de test est jetable : on accepte les pertes de données liées aux
+// évolutions de schéma (colonne supprimée, contrainte ajoutée...).
+execFileSync(npx, ['prisma', 'db', 'push', '--skip-generate', '--accept-data-loss'], {
   env,
   stdio: 'inherit',
   shell: process.platform === 'win32',

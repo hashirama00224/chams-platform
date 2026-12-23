@@ -1,5 +1,7 @@
 import {
   Controller,
+  Get,
+  Patch,
   Post,
   Body,
   HttpCode,
@@ -8,13 +10,21 @@ import {
   Req,
   Res,
   Headers,
+  UnauthorizedException,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshTokenDto } from './dto/token.dto';
+import {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+  UpdateProfileDto,
+} from './dto/profile.dto';
 import { Public } from '../../common/decorators/public.decorator';
 
 @Controller('auth')
@@ -24,6 +34,7 @@ export class AuthController {
   @Post('login')
   @Public()
   @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async login(
     @Body() body: LoginDto,
     @Headers('host') host: string,
@@ -48,8 +59,52 @@ export class AuthController {
   @Post('register')
   @Public()
   @HttpCode(HttpStatus.CREATED)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async register(@Body() body: RegisterDto, @Headers('host') host: string) {
     return this.authService.register(body, host);
+  }
+
+  @Get('profile')
+  async getProfile(@Req() req: any) {
+    return this.authService.getProfile(req.user.tenantId, req.user.id);
+  }
+
+  @Patch('profile')
+  async updateProfile(@Req() req: any, @Body() body: UpdateProfileDto) {
+    return this.authService.updateProfile(req.user.tenantId, req.user.id, body);
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async changePassword(@Req() req: any, @Body() body: ChangePasswordDto) {
+    return this.authService.changePassword(
+      req.user.tenantId,
+      req.user.id,
+      body.ancienMotDePasse,
+      body.nouveauMotDePasse,
+    );
+  }
+
+  @Post('forgot-password')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async forgotPassword(@Body() body: ForgotPasswordDto, @Headers('host') host: string) {
+    return this.authService.forgotPassword(body.email, host);
+  }
+
+  @Post('reset-password')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async resetPassword(@Body() body: ResetPasswordDto, @Headers('host') host: string) {
+    return this.authService.resetPassword(
+      body.email,
+      body.code,
+      body.nouveauMotDePasse,
+      host,
+    );
   }
 
   @Post('refresh')
@@ -59,7 +114,7 @@ export class AuthController {
     // Lire le refresh token depuis le cookie (web) ou le body (Android)
     const token = req.cookies?.refresh_token || body?.refreshToken;
     if (!token) {
-      throw new (require('@nestjs/common').UnauthorizedException)('Refresh token manquant');
+      throw new UnauthorizedException('Refresh token manquant');
     }
 
     const result = await this.authService.refreshToken(token);

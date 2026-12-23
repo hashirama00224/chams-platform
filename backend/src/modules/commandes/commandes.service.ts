@@ -1,13 +1,24 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 import { getPrefixe } from '../../common/utils/numerotation.util';
+import { presenterProduit } from '../../common/utils/produit-image.util';
+
+/** Durée par défaut (heures) d'une réservation de stock avant annulation automatique. */
+export function dureeReservationHeures(): number {
+  const brut = Number(process.env.RESERVATION_HEURES);
+  if (!Number.isFinite(brut) || brut <= 0) return 48;
+  return Math.min(168, Math.max(1, Math.floor(brut)));
+}
 
 @Injectable()
 export class CommandesService {
+  private readonly logger = new Logger(CommandesService.name);
+
   constructor(private prisma: PrismaService) {}
 
   async findAll(tenantId: string, page = 1, limit = 50, statut?: string, clientId?: string) {
+    await this.expirerReservations(tenantId);
     const skip = (page - 1) * limit;
     const where: any = { tenantId };
     if (statut) where.statut = statut;
@@ -28,25 +39,127 @@ export class CommandesService {
   }
 
   async findOne(tenantId: string, id: string) {
+    await this.expirerReservations(tenantId);
     const commande = await this.prisma.commande.findFirst({
       where: { id, tenantId },
       include: { lignes: { include: { produit: true } }, paiements: true, historique: true },
     });
     if (!commande) throw new NotFoundException('Commande non trouvée');
-    return convertDecimalToNumber(commande);
+    const lignes = commande.lignes.map((ligne) => ({
+      ...ligne,
+      produit: ligne.produit ? presenterProduit(ligne.produit) : ligne.produit,
+    }));
+    return convertDecimalToNumber({ ...commande, lignes });
+  }
+
+  /**
+   * Annule automatiquement les commandes restées en attente de validation au-delà
+   * de la durée de réservation, et libère le stock réservé correspondant.
+   */
+  async expirerReservations(tenantId: string): Promise<number> {
+    const maintenant = new Date();
+    const expirees = await this.prisma.commande.findMany({
+      where: {
+        tenantId,
+        statut: 'EN_ATTENTE_VALIDATION',
+        reservationExpireAt: { lt: maintenant },
+      },
+      include: { lignes: true },
+      take: 50,
+    });
+    let compteur = 0;
+    for (const commande of expirees) {
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          // Réclamation atomique : une seule requête concurrente annule la commande.
+          const reclamation = await tx.commande.updateMany({
+            where: { id: commande.id, tenantId, statut: 'EN_ATTENTE_VALIDATION' },
+            data: { statut: 'ANNULEE', reservationExpireAt: null, version: { increment: 1 } },
+          });
+          if (reclamation.count === 0) return;
+
+          for (const ligne of commande.lignes) {
+            const produit = await tx.produit.findUnique({ where: { id: ligne.produitId } });
+            if (produit) {
+              const liberation = Math.min(ligne.qte, Number(produit.stockReserve));
+              if (liberation > 0) {
+                await tx.produit.update({
+                  where: { id: ligne.produitId },
+                  data: { stockReserve: { decrement: liberation } },
+                });
+              }
+            }
+            await tx.mouvementStock.create({
+              data: {
+                tenantId,
+                produitId: ligne.produitId,
+                type: 'LIBERATION',
+                quantite: ligne.qte,
+                reference: commande.num,
+                motif: 'Expiration de la réservation de stock',
+              },
+            });
+          }
+
+          if (Number(commande.total) > 0) {
+            await tx.client.update({
+              where: { id: commande.clientId },
+              data: { caTotal: { decrement: commande.total } },
+            });
+          }
+
+          await tx.historiqueCommande.create({
+            data: {
+              commandeId: commande.id,
+              action: 'EXPIRATION',
+              details: `Réservation expirée : commande annulée automatiquement après ${dureeReservationHeures()} h sans validation`,
+            },
+          });
+        });
+        compteur++;
+      } catch (err) {
+        this.logger.error(
+          `Échec de l'expiration de la commande ${commande.num} : ${err instanceof Error ? err.message : err}`,
+        );
+      }
+    }
+    return compteur;
   }
 
   /**
    * Crée une commande client. Le client est déterminé par le JWT (jamais par le corps) ;
    * prix, remise, total et statut sont calculés côté serveur.
    */
-  async create(tenantId: string, dto: { lignes: { produitId: string; qte: number }[]; notes?: string }, clientId: string, utilisateurId?: string) {
+  async create(
+    tenantId: string,
+    dto: {
+      lignes: { produitId: string; qte: number }[];
+      notes?: string;
+      modeLivraison?: 'RETRAIT' | 'LIVRAISON';
+      adresseLivraison?: string;
+      telephoneLivraison?: string;
+    },
+    clientId: string,
+    utilisateurId?: string,
+  ) {
     if (!clientId) {
       throw new BadRequestException('Aucun client associé au compte');
     }
 
     const client = await this.prisma.client.findFirst({ where: { id: clientId, tenantId } });
     if (!client) throw new NotFoundException('Client non trouvé');
+
+    const modeLivraison = dto.modeLivraison === 'LIVRAISON' ? 'LIVRAISON' : 'RETRAIT';
+    const adresseLivraison = modeLivraison === 'LIVRAISON'
+      ? String(dto.adresseLivraison || '').trim()
+      : '';
+    if (modeLivraison === 'LIVRAISON' && adresseLivraison.length < 5) {
+      throw new BadRequestException(
+        "Adresse de livraison requise pour une livraison à domicile (ex. quartier, rue, point de repère).",
+      );
+    }
+    const telephoneLivraison = String(dto.telephoneLivraison || '').trim() || null;
+    const reservationExpireAt = new Date(Date.now() + dureeReservationHeures() * 60 * 60 * 1000);
 
     const estGrossiste = client.type === 'GROSSISTE';
     const lignesCalculees: {
@@ -105,6 +218,10 @@ export class CommandesService {
           paiementStatut: total > 0 ? 'NON_PAYE' : 'PAYE_COMPTANT',
           montantPaye: 0,
           notes: dto.notes,
+          modeLivraison,
+          adresseLivraison: modeLivraison === 'LIVRAISON' ? adresseLivraison : null,
+          telephoneLivraison: modeLivraison === 'LIVRAISON' ? telephoneLivraison : null,
+          reservationExpireAt,
           lignes: { create: lignesCalculees },
         },
         include: { lignes: true },
@@ -153,11 +270,16 @@ export class CommandesService {
   }
 
   async updateStatut(tenantId: string, id: string, statut: string, utilisateurId?: string) {
+    await this.expirerReservations(tenantId);
     const commande = await this.prisma.commande.findFirst({ where: { id, tenantId }, include: { lignes: true } });
     if (!commande) throw new NotFoundException('Commande non trouvée');
 
     const ancienStatut = commande.statut;
     if (ancienStatut === statut) return this.findOne(tenantId, id);
+    const expiration =
+      statut === 'EN_ATTENTE_VALIDATION'
+        ? new Date(Date.now() + dureeReservationHeures() * 60 * 60 * 1000)
+        : null;
 
     // Annulation : libérer le stock réservé (sauf commande déjà livrée)
     // et retirer le montant du cumul d'achats du client.
@@ -182,7 +304,10 @@ export class CommandesService {
           }
         }
 
-        await tx.commande.update({ where: { id }, data: { statut: statut as any, version: { increment: 1 } } });
+        await tx.commande.update({
+          where: { id },
+          data: { statut: statut as any, reservationExpireAt: expiration, version: { increment: 1 } },
+        });
 
         // Retirer le montant annulé du cumul d'achats du client
         if (Number(commande.total) > 0) {
@@ -227,7 +352,10 @@ export class CommandesService {
           });
         }
 
-        await tx.commande.update({ where: { id }, data: { statut: statut as any, version: { increment: 1 } } });
+        await tx.commande.update({
+          where: { id },
+          data: { statut: statut as any, reservationExpireAt: expiration, version: { increment: 1 } },
+        });
 
         await tx.historiqueCommande.create({
           data: {
@@ -266,7 +394,10 @@ export class CommandesService {
           });
         }
 
-        await tx.commande.update({ where: { id }, data: { statut: statut as any, version: { increment: 1 } } });
+        await tx.commande.update({
+          where: { id },
+          data: { statut: statut as any, reservationExpireAt: expiration, version: { increment: 1 } },
+        });
 
         if (Number(commande.total) > 0) {
           await tx.client.update({
@@ -287,7 +418,7 @@ export class CommandesService {
     } else {
       await this.prisma.commande.update({
         where: { id },
-        data: { statut: statut as any, version: { increment: 1 } },
+        data: { statut: statut as any, reservationExpireAt: expiration, version: { increment: 1 } },
       });
 
       await this.prisma.historiqueCommande.create({
@@ -302,6 +433,85 @@ export class CommandesService {
 
     const result = await this.findOne(tenantId, id);
     return result;
+  }
+
+  /**
+   * Annulation par le client de sa propre commande, uniquement tant qu'elle est
+   * en attente de validation. Libère la réservation de stock et le cumul d'achats.
+   */
+  async annulerParClient(tenantId: string, id: string, utilisateurId?: string, clientId?: string) {
+    if (!clientId) {
+      throw new ForbiddenException('Aucun client associé à ce compte');
+    }
+    await this.expirerReservations(tenantId);
+
+    const commande = await this.prisma.commande.findFirst({
+      where: { id, tenantId },
+      include: { lignes: true },
+    });
+    if (!commande) throw new NotFoundException('Commande non trouvée');
+    if (commande.clientId !== clientId) {
+      throw new ForbiddenException('Accès refusé : cette commande ne vous appartient pas');
+    }
+    if (commande.statut !== 'EN_ATTENTE_VALIDATION') {
+      throw new BadRequestException(
+        'Cette commande ne peut plus être annulée : elle est déjà en cours de traitement. Contactez votre distributeur.',
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const reclamation = await tx.commande.updateMany({
+        where: { id, tenantId, statut: 'EN_ATTENTE_VALIDATION' },
+        data: { statut: 'ANNULEE', reservationExpireAt: null, version: { increment: 1 } },
+      });
+      if (reclamation.count === 0) {
+        throw new BadRequestException(
+          'Cette commande ne peut plus être annulée : elle est déjà en cours de traitement.',
+        );
+      }
+
+      for (const ligne of commande.lignes) {
+        const produit = await tx.produit.findUnique({ where: { id: ligne.produitId } });
+        if (produit) {
+          const liberation = Math.min(ligne.qte, Number(produit.stockReserve));
+          if (liberation > 0) {
+            await tx.produit.update({
+              where: { id: ligne.produitId },
+              data: { stockReserve: { decrement: liberation } },
+            });
+          }
+        }
+        await tx.mouvementStock.create({
+          data: {
+            tenantId,
+            produitId: ligne.produitId,
+            type: 'LIBERATION',
+            quantite: ligne.qte,
+            reference: commande.num,
+            motif: 'Annulation par le client',
+            utilisateurId,
+          },
+        });
+      }
+
+      if (Number(commande.total) > 0) {
+        await tx.client.update({
+          where: { id: commande.clientId },
+          data: { caTotal: { decrement: commande.total } },
+        });
+      }
+
+      await tx.historiqueCommande.create({
+        data: {
+          commandeId: id,
+          action: 'ANNULATION_CLIENT',
+          details: 'Commande annulée par le client',
+          utilisateurId,
+        },
+      });
+    });
+
+    return this.findOne(tenantId, id);
   }
 
   async updatePaiement(tenantId: string, id: string, montantPaye: number, paiementStatut: string) {

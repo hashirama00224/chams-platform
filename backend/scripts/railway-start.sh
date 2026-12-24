@@ -1,9 +1,17 @@
 #!/bin/sh
-# Démarrage Railway : migrations + seed admin (idempotent) puis API.
+# Démarrage Railway : migrations (idempotent), puis API.
+# Le seed admin ne s'exécute que si ADMIN_EMAIL et ADMIN_PASSWORD sont fournis ;
+# il ne modifie jamais un compte existant.
 set -e
 ADMIN_URL="${DATABASE_URL_ADMIN:-$DATABASE_URL}"
-DATABASE_URL="$ADMIN_URL" npx prisma migrate deploy
+
+echo "[start] Application des migrations Prisma..."
+DATABASE_URL="$ADMIN_URL" node node_modules/prisma/build/index.js migrate deploy
+
 if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
-  DATABASE_URL="$ADMIN_URL" TENANT_SLUG="${TENANT_SLUG:-$DEFAULT_TENANT_SLUG}" npx ts-node prisma/seed.prod.ts
+  echo "[start] Vérification du compte administrateur..."
+  DATABASE_URL="$ADMIN_URL" TENANT_SLUG="${TENANT_SLUG:-$DEFAULT_TENANT_SLUG}" node dist/prisma/seed.prod.js
 fi
+
+echo "[start] Démarrage de l'API..."
 exec node dist/src/main

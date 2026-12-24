@@ -57,6 +57,15 @@ export class UtilisateursService {
     });
   }
 
+  /** Liste minimale des livreurs actifs, pour l'affectation des tournées. */
+  async findLivreurs(tenantId: string) {
+    return this.prisma.user.findMany({
+      where: { tenantId, role: 'LIVREUR', actif: true },
+      select: { id: true, nom: true, prenom: true },
+      orderBy: [{ nom: 'asc' }, { prenom: 'asc' }],
+    });
+  }
+
   async findOne(tenantId: string, id: string) {
     const user = await this.prisma.user.findFirst({
       where: { id, tenantId },

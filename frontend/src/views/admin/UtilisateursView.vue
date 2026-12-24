@@ -21,7 +21,7 @@
     </div>
 
     <!-- Inscriptions en attente de validation -->
-    <div v-if="peutGerer && inscriptionsEnAttente.length" class="panel" style="margin-bottom:16px;">
+    <div v-if="peutInscriptions && inscriptionsEnAttente.length" class="panel" style="margin-bottom:16px;">
       <div class="panel-head">
         <h3><AppIcon name="clock" :size="16" /> Inscriptions en attente ({{ inscriptionsEnAttente.length }})</h3>
       </div>
@@ -227,6 +227,7 @@ import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import { formatDateCourte } from '../../utils/documents';
 import { useConfirm } from '../../composables/useConfirm';
+import { can } from '../../config/permissions';
 import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
 import TableSkeleton from '../../components/common/TableSkeleton.vue';
 
@@ -273,7 +274,8 @@ const rolesDisponibles = computed(() =>
 
 const actifs = computed(() => utilisateurs.value.filter((u) => u.actif).length);
 const clientsLies = computed(() => utilisateurs.value.filter((u) => u.role === 'CLIENT').length);
-const peutGerer = computed(() => ['SUPER_ADMIN', 'ADMIN'].includes(moi.value?.role));
+const peutGerer = computed(() => can(moi.value?.role, 'utilisateurs.gerer'));
+const peutInscriptions = computed(() => can(moi.value?.role, 'utilisateurs.inscriptions'));
 
 const utilisateursFiltres = computed(() => {
   let liste = utilisateurs.value;
@@ -288,7 +290,9 @@ const utilisateursFiltres = computed(() => {
 });
 
 onMounted(async () => {
-  await Promise.all([chargerUtilisateurs(), chargerClients(), chargerInscriptions()]);
+  const taches = [chargerUtilisateurs(), chargerClients()];
+  if (peutInscriptions.value) taches.push(chargerInscriptions());
+  await Promise.all(taches);
 });
 
 function videForm() {

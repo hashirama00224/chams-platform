@@ -23,15 +23,21 @@ export class CommandesController {
     @Query('limit') limit?: string,
     @Query('statut') statut?: string,
     @Query('clientId') clientId?: string,
+    @Query('search') search?: string,
+    @Query('sort') sort?: string,
+    @Query('order') order?: string,
   ) {
     // Un client ne peut lister que ses propres commandes, quel que soit le clientId demandé.
     const effectiveClientId = req.user.role === 'CLIENT' ? req.user.clientId : clientId;
     return this.commandesService.findAll(
       req.user.tenantId,
-      page ? parseInt(page) : 1,
-      limit ? parseInt(limit) : 50,
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 50,
       statut,
       effectiveClientId,
+      search,
+      sort,
+      order,
     );
   }
 

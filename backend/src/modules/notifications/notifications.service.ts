@@ -1,29 +1,63 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
 export class NotificationsService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(tenantId: string, userId?: string, page = 1, limit = 50) {
-    const skip = (page - 1) * limit;
-    const where: any = { tenantId };
-    if (userId) where.userId = userId;
+  private normaliserPagination(page?: number, limit?: number) {
+    const pageSure = Number.isFinite(page) && (page as number) > 0 ? Math.floor(page as number) : 1;
+    const limiteSure =
+      Number.isFinite(limit) && (limit as number) > 0 ? Math.min(100, Math.floor(limit as number)) : 50;
+    return { page: pageSure, limit: limiteSure };
+  }
+
+  /**
+   * Visibilité des notifications : chacun voit les siennes ; le personnel voit
+   * aussi les notifications diffusées à toute l'entreprise (userId null).
+   */
+  private clauseVisibilite(userId?: string, inclureDiffusees = false) {
+    if (!userId) return {};
+    if (inclureDiffusees) return { OR: [{ userId }, { userId: null }] };
+    return { userId };
+  }
+
+  async findAll(
+    tenantId: string,
+    userId?: string,
+    page = 1,
+    limit = 50,
+    inclureDiffusees = false,
+  ) {
+    const pagination = this.normaliserPagination(page, limit);
+    const skip = (pagination.page - 1) * pagination.limit;
+    const where: any = {
+      tenantId,
+      ...this.clauseVisibilite(userId, inclureDiffusees),
+    };
 
     const [data, total] = await Promise.all([
       this.prisma.notification.findMany({
         where,
         skip,
-        take: limit,
+        take: pagination.limit,
         orderBy: { createdAt: 'desc' },
       }),
       this.prisma.notification.count({ where }),
     ]);
 
-    return { data, meta: { page, limit, total } };
+    return { data, meta: { page: pagination.page, limit: pagination.limit, total } };
   }
 
   async create(tenantId: string, data: any) {
+    if (data.userId) {
+      const destinataire = await this.prisma.user.findFirst({
+        where: { id: data.userId, tenantId },
+        select: { id: true },
+      });
+      if (!destinataire) throw new BadRequestException('Destinataire introuvable');
+    }
+
     return this.prisma.notification.create({
       data: {
         tenantId,
@@ -37,47 +71,73 @@ export class NotificationsService {
     });
   }
 
-  async marquerLue(tenantId: string, id: string) {
-    return this.prisma.notification.update({
-      where: { id },
+  async marquerLue(tenantId: string, id: string, userId?: string, inclureDiffusees = false) {
+    const where: any = {
+      id,
+      tenantId,
+      ...this.clauseVisibilite(userId, inclureDiffusees),
+    };
+    const resultat = await this.prisma.notification.updateMany({
+      where,
       data: { lue: true },
     });
+    if (resultat.count === 0) {
+      throw new NotFoundException('Notification introuvable');
+    }
+    return { success: true, id };
   }
 
-  async getNonLues(tenantId: string, userId?: string) {
-    const where: any = { tenantId, lue: false };
-    if (userId) where.userId = userId;
+  async getNonLues(tenantId: string, userId?: string, inclureDiffusees = false) {
+    const where: any = {
+      tenantId,
+      lue: false,
+      ...this.clauseVisibilite(userId, inclureDiffusees),
+    };
     return this.prisma.notification.count({ where });
   }
 
-  // Générer des notifications automatiques
-  async genererNotificationsAutomatiques(tenantId: string) {
-    const notifications = [];
+  // Générer des notifications automatiques (diffusées à l'entreprise si userId absent)
+  async genererNotificationsAutomatiques(tenantId: string, userId?: string) {
+    const notifications: Array<{
+      tenantId: string;
+      userId: string | null;
+      type: string;
+      titre: string;
+      message: string;
+      canal: string;
+      statut: string;
+    }> = [];
+    const base = {
+      tenantId,
+      userId: userId || null,
+      canal: 'IN_APP',
+      statut: 'EN_ATTENTE',
+    };
 
     // 1. Produits en rupture
     const produits = await this.prisma.produit.findMany({
       where: { tenantId, actif: true },
     });
-    const ruptures = produits.filter((p) => p.stock <= 0);
+    const ruptures = produits.filter((p) => p.stock - Number(p.stockReserve || 0) <= 0);
     if (ruptures.length > 0) {
       notifications.push({
-        tenantId,
+        ...base,
         type: 'RUPTURE_STOCK',
         titre: `${ruptures.length} produit(s) en rupture`,
         message: ruptures.map((p) => p.nom).join(', '),
-        canal: 'IN_APP',
       });
     }
 
     // 2. Stock faible
-    const faibles = produits.filter((p) => p.stock > 0 && p.stock <= p.seuilAlerte);
+    const faibles = produits.filter(
+      (p) => p.stock - Number(p.stockReserve || 0) > 0 && p.stock <= p.seuilAlerte,
+    );
     if (faibles.length > 0) {
       notifications.push({
-        tenantId,
+        ...base,
         type: 'STOCK_FAIBLE',
         titre: `${faibles.length} produit(s) en stock faible`,
         message: faibles.map((p) => `${p.nom} (${p.stock})`).join(', '),
-        canal: 'IN_APP',
       });
     }
 
@@ -85,15 +145,17 @@ export class NotificationsService {
     const commandes = await this.prisma.commande.findMany({
       where: { tenantId, statut: { not: 'ANNULEE' }, paiementStatut: { not: 'PAYE_COMPTANT' } },
     });
-    const enRetard = commandes.filter((c) => c.echeance && new Date(c.echeance) < new Date());
+    const enRetard = commandes.filter((c) => {
+      if (!c.echeance || new Date(c.echeance) >= new Date()) return false;
+      return Number(c.total) - Number(c.montantPaye) > 0;
+    });
     if (enRetard.length > 0) {
       const total = enRetard.reduce((s, c) => s + (Number(c.total) - Number(c.montantPaye)), 0);
       notifications.push({
-        tenantId,
+        ...base,
         type: 'CREANCE_RETARD',
         titre: `${enRetard.length} créance(s) en retard`,
         message: `Total: ${Math.round(total)} FCFA`,
-        canal: 'IN_APP',
       });
     }
 
@@ -106,17 +168,16 @@ export class NotificationsService {
     });
     if (inactifs.length > 0) {
       notifications.push({
-        tenantId,
+        ...base,
         type: 'CLIENT_INACTIF',
         titre: `${inactifs.length} client(s) inactif(s)`,
         message: inactifs.map((c) => c.nom).slice(0, 5).join(', '),
-        canal: 'IN_APP',
       });
     }
 
     // Créer les notifications
-    for (const notif of notifications) {
-      await this.prisma.notification.create({ data: notif });
+    if (notifications.length > 0) {
+      await this.prisma.notification.createMany({ data: notifications });
     }
 
     return { generated: notifications.length, notifications };

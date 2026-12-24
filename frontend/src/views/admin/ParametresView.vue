@@ -86,11 +86,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
+import { can } from '../../config/permissions';
 
 const utilisateur = ref(JSON.parse(localStorage.getItem('user') || 'null'));
-const peutModifier = computed(() =>
-  ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR'].includes(utilisateur.value?.role),
-);
+const peutModifier = computed(() => can(utilisateur.value?.role, 'parametres.modifier'));
 
 const form = ref({
   nomEntreprise: '',

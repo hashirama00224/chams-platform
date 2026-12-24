@@ -8,6 +8,12 @@
       </div>
     </div>
 
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="loadGrandLivre">Réessayer</button>
+    </div>
+
     <div v-if="!ecritures.length && !loading" class="panel">
       <div class="panel-body text-center" style="padding:40px;color:var(--texte-sec);">
         Entrez un numéro de compte et cliquez sur "Charger" pour voir le grand livre.
@@ -65,6 +71,7 @@ import { useToast } from '../../composables/useToast';
 const ecritures = ref([]);
 const compte = ref('');
 const loading = ref(false);
+const erreur = ref('');
 const { toast } = useToast();
 
 const { sortKey, sortDir, toggleSort, sorted: sortedEcrites } = useTableSort(ecritures, { date: (e) => e?.date });
@@ -76,10 +83,14 @@ async function exporterGrandLivre() {
 async function loadGrandLivre() {
   if (!compte.value) { toast({ type: 'warning', message: 'Veuillez entrer un numéro de compte.' }); return; }
   loading.value = true;
+  erreur.value = '';
   try {
     const { data } = await api.get(`/comptabilite/grand-livre/${compte.value}`);
     ecritures.value = data || [];
-  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
+  } catch (err) {
+    ecritures.value = [];
+    erreur.value = err.response?.data?.message || 'Impossible de charger le grand livre.';
+  }
   finally { loading.value = false; }
 }
 
@@ -89,7 +100,7 @@ const totalCredit = computed(() => ecritures.value.reduce((s, e) => s + (e.credi
 function soldeCumule(i) {
   let solde = 0;
   for (let j = 0; j <= i; j++) {
-    solde += (ecritures.value[j].debit || 0) - (ecritures.value[j].credit || 0);
+    solde += (sortedEcrites.value[j]?.debit || 0) - (sortedEcrites.value[j]?.credit || 0);
   }
   return solde;
 }

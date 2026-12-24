@@ -48,7 +48,7 @@
               <td class="gap-8" style="flex-wrap:wrap;">
                 <button class="btn btn-view btn-sm" @click="ouvrir(livraison)"><AppIcon name="eye" :size="15" /> Feuille de tournée</button>
                 <button
-                  v-if="livraison.statut !== 'TERMINEE' && livraison.statut !== 'ANNULEE'"
+                  v-if="livraison.statut !== 'TERMINEE' && livraison.statut !== 'ANNULEE' && peutTerminer"
                   class="btn btn-edit btn-sm"
                   @click="terminer(livraison)"
                 ><AppIcon name="check-circle" :size="16" /> Clôturer</button>
@@ -169,7 +169,11 @@ import {
 } from '../../utils/documents';
 import { useConfirm } from '../../composables/useConfirm';
 import { useTableSort } from '../../composables/useTableSort';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
 
+const auth = useAuthStore();
+const peutTerminer = computed(() => can(auth.user?.role, 'livraisons.terminer'));
 const { confirm } = useConfirm();
 
 const livraisons = ref([]);

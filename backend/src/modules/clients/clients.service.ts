@@ -2,18 +2,50 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
 
+const TRIS_CLIENTS: Record<string, { cle: string; nullable?: boolean }> = {
+  nom: { cle: 'nom' },
+  type: { cle: 'type' },
+  quartier: { cle: 'quartier', nullable: true },
+  caTotal: { cle: 'caTotal' },
+  lastPurchase: { cle: 'lastPurchase', nullable: true },
+  createdAt: { cle: 'createdAt' },
+};
+
 @Injectable()
 export class ClientsService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(tenantId: string, page = 1, limit = 50, search?: string) {
-    const skip = (page - 1) * limit;
+  private construireTri(sortBy?: string, sortDir?: string) {
+    const defaut = [{ createdAt: 'desc' as const }, { id: 'asc' as const }];
+    const tri = TRIS_CLIENTS[String(sortBy || '')];
+    if (!tri) return defaut;
+    const direction = String(sortDir || '').toLowerCase() === 'desc' ? 'desc' : 'asc';
+    if (tri.nullable) {
+      return [{ [tri.cle]: { sort: direction, nulls: 'last' } }, { id: 'asc' }];
+    }
+    return [{ [tri.cle]: direction }, { id: 'asc' }];
+  }
+
+  async findAll(
+    tenantId: string,
+    page = 1,
+    limit = 50,
+    search?: string,
+    sortBy?: string,
+    sortDir?: string,
+  ) {
+    const pageSure = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+    const limiteSure = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 50;
+    const skip = (pageSure - 1) * limiteSure;
     const where: any = { tenantId, actif: true };
-    if (search) {
+    const terme = String(search || '').trim();
+    if (terme) {
       where.OR = [
-        { nom: { contains: search, mode: 'insensitive' } },
-        { tel: { contains: search, mode: 'insensitive' } },
-        { quartier: { contains: search, mode: 'insensitive' } },
+        { nom: { contains: terme, mode: 'insensitive' } },
+        { type: { contains: terme, mode: 'insensitive' } },
+        { tel: { contains: terme, mode: 'insensitive' } },
+        { quartier: { contains: terme, mode: 'insensitive' } },
+        { commune: { contains: terme, mode: 'insensitive' } },
       ];
     }
 
@@ -21,13 +53,13 @@ export class ClientsService {
       this.prisma.client.findMany({
         where,
         skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
+        take: limiteSure,
+        orderBy: this.construireTri(sortBy, sortDir) as any,
       }),
       this.prisma.client.count({ where }),
     ]);
 
-    return { data: convertDecimalArray(data), meta: { page, limit, total } };
+    return { data: convertDecimalArray(data), meta: { page: pageSure, limit: limiteSure, total } };
   }
 
   async findOne(tenantId: string, id: string) {

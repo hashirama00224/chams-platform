@@ -4,7 +4,7 @@
       <input class="search-bar" placeholder="Rechercher un achat..." v-model="search" />
       <div class="row">
         <button class="btn btn-ghost" @click="exporterAchats" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
-        <button class="btn btn-nouveau" @click="openForm()">Nouvel achat</button>
+        <button v-if="peutCreer" class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouvel achat</button>
       </div>
     </div>
     <div class="panel">
@@ -26,7 +26,10 @@
             <td style="font-size:12px;color:var(--texte-sec);">{{ (a.lignes || []).map(l => l.produitNom + ' x' + l.qte).join(', ') }}</td>
             <td><strong>{{ formatMoney(a.total) }} FCFA</strong></td>
             <td><span class="badge badge-bleu">{{ a.modePaiement }}</span></td>
-            <td><button class="btn btn-delete btn-sm" @click="deleteAchat(a.id)">Supprimer</button></td>
+            <td>
+              <button v-if="peutSupprimer" class="btn btn-delete btn-sm" @click="deleteAchat(a.id)">Supprimer</button>
+              <span v-else style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
+            </td>
           </tr>
           <tr v-if="loading">
             <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des achats...</td>
@@ -133,6 +136,13 @@ import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const role = computed(() => auth.user?.role);
+const peutCreer = computed(() => can(role.value, 'achats.create'));
+const peutSupprimer = computed(() => can(role.value, 'achats.delete'));
 
 const achats = ref([]);
 const produits = ref([]);

@@ -283,6 +283,7 @@ import {
   urlLogoAbsolue,
 } from '../../utils/documents';
 import { useConfirm } from '../../composables/useConfirm';
+import { can } from '../../config/permissions';
 import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
 import TableSkeleton from '../../components/common/TableSkeleton.vue';
 
@@ -291,8 +292,8 @@ const { confirm } = useConfirm();
 const proformas = ref([]);
 const loading = ref(true);
 const utilisateur = ref(JSON.parse(localStorage.getItem('user') || 'null'));
-const peutGerer = computed(() => ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL'].includes(utilisateur.value?.role));
-const peutSupprimer = computed(() => ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR'].includes(utilisateur.value?.role));
+const peutGerer = computed(() => can(utilisateur.value?.role, 'proformas.gerer'));
+const peutSupprimer = computed(() => can(utilisateur.value?.role, 'proformas.supprimer'));
 const clients = ref([]);
 const produits = ref([]);
 const entreprise = ref({});

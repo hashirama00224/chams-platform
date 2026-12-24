@@ -113,6 +113,7 @@
                 </button>
               </div>
               <div v-if="loadingNotifs" class="topbar-empty">Chargement…</div>
+              <div v-else-if="notifError" class="topbar-empty">{{ notifError }}</div>
               <div v-else-if="!notifications.length" class="topbar-empty">Aucune notification</div>
               <ul v-else class="topbar-list">
                 <li v-for="n in notifications" :key="n.id">
@@ -158,7 +159,7 @@
                 <button v-if="!isInstalled" class="btn btn-ghost btn-sm" type="button" @click="installAppFromMenu">
                   <AppIcon name="download" :size="14" /> Installer l’application
                 </button>
-                <button class="btn btn-ghost btn-sm" type="button" @click="goSettings">
+                <button v-if="peutParametres" class="btn btn-ghost btn-sm" type="button" @click="goSettings">
                   <AppIcon name="settings" :size="14" /> Paramètres
                 </button>
                 <button class="btn btn-danger btn-sm" type="button" @click="logout">
@@ -202,6 +203,7 @@ import { useAuthStore } from '../stores/auth';
 import api from '../services/api';
 import AppIcon from '../components/common/AppIcon.vue';
 import { usePwaInstall } from '../composables/usePwaInstall';
+import { can } from '../config/permissions';
 
 const { isInstalled, requestInstall } = usePwaInstall();
 
@@ -209,75 +211,73 @@ const router = useRouter();
 const route = useRoute();
 const auth = useAuthStore();
 
-const ADMIN = ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR'];
-
-// Chaque entrée est filtrée selon le rôle : un livreur ne voit que ses tournées,
-// un commercial ne voit pas la comptabilité, etc.
+// Chaque entrée est filtrée selon les permissions d'écran (source unique : config/permissions.js).
 const sections = [
   {
     titre: 'Principal',
     items: [
-      { path: '/admin', icon: 'dashboard', label: 'Tableau de bord', roles: ADMIN },
-      { path: '/admin/clients', icon: 'store', label: 'Points de vente', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'CAISSIER'] },
-      { path: '/admin/produits', icon: 'package', label: 'Produits & Stock', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER'] },
-      { path: '/admin/commandes', icon: 'cart', label: 'Commandes', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR'] },
+      { path: '/admin', icon: 'dashboard', label: 'Tableau de bord', perm: 'screen.dashboard' },
+      { path: '/admin/clients', icon: 'store', label: 'Points de vente', perm: 'screen.clients' },
+      { path: '/admin/produits', icon: 'package', label: 'Produits & Stock', perm: 'screen.produits' },
+      { path: '/admin/commandes', icon: 'cart', label: 'Commandes', perm: 'screen.commandes' },
     ],
   },
   {
     titre: 'Logistique',
     items: [
-      { path: '/admin/fournisseurs', icon: 'factory', label: 'Fournisseurs', roles: [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'] },
-      { path: '/admin/achats', icon: 'clipboard', label: 'Approvisionnements', roles: [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'] },
-      { path: '/admin/commandes-fournisseur', icon: 'truck', label: 'Commandes fournisseur', roles: [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'] },
-      { path: '/admin/livraisons', icon: 'truck', label: 'Livraisons', roles: [...ADMIN, 'COMMERCIAL', 'PREPARATEUR', 'LIVREUR'] },
-      { path: '/admin/tournees', icon: 'map', label: 'Mes tournées', roles: [...ADMIN, 'PREPARATEUR', 'LIVREUR'] },
+      { path: '/admin/fournisseurs', icon: 'factory', label: 'Fournisseurs', perm: 'screen.fournisseurs' },
+      { path: '/admin/achats', icon: 'clipboard', label: 'Approvisionnements', perm: 'screen.achats' },
+      { path: '/admin/commandes-fournisseur', icon: 'truck', label: 'Commandes fournisseur', perm: 'screen.approvisionnements' },
+      { path: '/admin/livraisons', icon: 'truck', label: 'Livraisons', perm: 'screen.livraisons' },
+      { path: '/admin/tournees', icon: 'map', label: 'Mes tournées', perm: 'screen.tournees' },
     ],
   },
   {
     titre: 'Documents',
     items: [
-      { path: '/admin/rapport', icon: 'file-text', label: 'Rapport mensuel', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE'] },
-      { path: '/admin/bons-livraison', icon: 'receipt', label: 'Bons de livraison', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR'] },
-      { path: '/admin/proformas', icon: 'file-stack', label: 'Factures proforma', roles: [...ADMIN, 'COMMERCIAL'] },
-      { path: '/admin/proposition', icon: 'file-text', label: 'Proposition commerciale', roles: [...ADMIN, 'COMMERCIAL'] },
-      { path: '/admin/whatsapp', icon: 'message', label: 'WhatsApp clients', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE'] },
+      { path: '/admin/rapport', icon: 'file-text', label: 'Rapport mensuel', perm: 'screen.rapport' },
+      { path: '/admin/bons-livraison', icon: 'receipt', label: 'Bons de livraison', perm: 'screen.bons-livraison' },
+      { path: '/admin/proformas', icon: 'file-stack', label: 'Factures proforma', perm: 'screen.proformas' },
+      { path: '/admin/proposition', icon: 'file-text', label: 'Proposition commerciale', perm: 'screen.proposition' },
+      { path: '/admin/whatsapp', icon: 'message', label: 'WhatsApp clients', perm: 'screen.whatsapp' },
     ],
   },
   {
     titre: 'Finance',
     items: [
-      { path: '/admin/finances', icon: 'wallet', label: 'Finances', roles: [...ADMIN, 'COMPTABLE'] },
-      { path: '/admin/tresorerie', icon: 'bank', label: 'Trésorerie', roles: [...ADMIN, 'COMPTABLE', 'CAISSIER'] },
-      { path: '/admin/comptabilite', icon: 'book', label: 'Comptabilité', roles: [...ADMIN, 'COMPTABLE'] },
-      { path: '/admin/ecritures', icon: 'pencil', label: 'Écritures', roles: [...ADMIN, 'COMPTABLE'] },
-      { path: '/admin/grand-livre', icon: 'book', label: 'Grand livre', roles: [...ADMIN, 'COMPTABLE'] },
-      { path: '/admin/bilan', icon: 'chart-bar', label: 'Bilan', roles: [...ADMIN, 'COMPTABLE'] },
+      { path: '/admin/finances', icon: 'wallet', label: 'Finances', perm: 'screen.finances' },
+      { path: '/admin/tresorerie', icon: 'bank', label: 'Trésorerie', perm: 'screen.tresorerie' },
+      { path: '/admin/comptabilite', icon: 'book', label: 'Comptabilité', perm: 'screen.comptabilite' },
+      { path: '/admin/ecritures', icon: 'pencil', label: 'Écritures', perm: 'screen.ecritures' },
+      { path: '/admin/grand-livre', icon: 'book', label: 'Grand livre', perm: 'screen.grand-livre' },
+      { path: '/admin/bilan', icon: 'chart-bar', label: 'Bilan', perm: 'screen.bilan' },
     ],
   },
   {
     titre: 'Outils',
     items: [
-      { path: '/admin/alertes', icon: 'bell', label: 'Alertes', roles: [...ADMIN, 'GESTIONNAIRE_STOCK'] },
-      { path: '/admin/notifications', icon: 'inbox', label: 'Notifications', roles: [...ADMIN, 'COMMERCIAL'] },
-      { path: '/admin/suggestions', icon: 'sparkles', label: 'Suggestions', roles: ADMIN },
-      { path: '/admin/recherche', icon: 'search', label: 'Recherche', roles: ADMIN },
-      { path: '/admin/exports', icon: 'upload', label: 'Exports', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK'] },
+      { path: '/admin/alertes', icon: 'bell', label: 'Alertes', perm: 'screen.alertes' },
+      { path: '/admin/notifications', icon: 'inbox', label: 'Notifications', perm: 'screen.notifications' },
+      { path: '/admin/suggestions', icon: 'sparkles', label: 'Suggestions', perm: 'screen.suggestions' },
+      { path: '/admin/recherche', icon: 'search', label: 'Recherche', perm: 'screen.recherche' },
+      { path: '/admin/exports', icon: 'upload', label: 'Exports', perm: 'screen.exports' },
     ],
   },
   {
     titre: 'Pilotage',
     items: [
-      { path: '/admin/score-clients', icon: 'star', label: 'Score Clients', roles: [...ADMIN, 'COMMERCIAL'] },
-      { path: '/admin/prevision-stock', icon: 'sparkles', label: 'Prévision Stock', roles: ADMIN },
-      { path: '/admin/objectif', icon: 'target', label: 'Objectif CA', roles: ADMIN },
-      { path: '/admin/relances', icon: 'phone', label: 'Relances', roles: [...ADMIN, 'COMMERCIAL'] },
+      { path: '/admin/score-clients', icon: 'star', label: 'Score Clients', perm: 'screen.score-clients' },
+      { path: '/admin/prevision-stock', icon: 'sparkles', label: 'Prévision Stock', perm: 'screen.prevision-stock' },
+      { path: '/admin/objectif', icon: 'target', label: 'Objectif CA', perm: 'screen.objectif' },
+      { path: '/admin/relances', icon: 'phone', label: 'Relances', perm: 'screen.relances' },
     ],
   },
   {
     titre: 'Système',
     items: [
-      { path: '/admin/utilisateurs', icon: 'users', label: 'Utilisateurs', roles: ADMIN },
-      { path: '/admin/parametres', icon: 'settings', label: 'Paramètres', roles: [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER', 'PREPARATEUR', 'LIVREUR'] },
+      { path: '/admin/utilisateurs', icon: 'users', label: 'Utilisateurs', perm: 'screen.utilisateurs' },
+      { path: '/admin/parametres', icon: 'settings', label: 'Paramètres', perm: 'screen.parametres' },
+      { path: '/admin/mon-compte', icon: 'user', label: 'Mon compte', perm: 'screen.mon-compte' },
     ],
   },
 ];
@@ -286,10 +286,12 @@ const sectionsVisibles = computed(() =>
   sections
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => item.roles.includes(auth.user?.role)),
+      items: section.items.filter((item) => can(auth.user?.role, item.perm)),
     }))
     .filter((section) => section.items.length),
 );
+
+const peutParametres = computed(() => can(auth.user?.role, 'screen.parametres'));
 
 const openSections = ref(JSON.parse(localStorage.getItem('chams-nav-open') || '{}'));
 
@@ -350,6 +352,7 @@ const pageTitle = computed(() => {
     '/admin/exports': 'Exports de données',
     '/admin/utilisateurs': 'Gestion des utilisateurs',
     '/admin/parametres': 'Paramètres de l’entreprise',
+    '/admin/mon-compte': 'Mon compte',
   };
   return titles[route.path] || 'Administration';
 });
@@ -406,12 +409,12 @@ async function logout() {
 
 function goProfile() {
   profileOpen.value = false;
-  router.push('/admin/parametres');
+  router.push('/admin/mon-compte');
 }
 
 function goSettings() {
   profileOpen.value = false;
-  router.push('/admin/utilisateurs');
+  router.push('/admin/parametres');
 }
 
 function installAppFromMenu() {
@@ -423,6 +426,7 @@ function installAppFromMenu() {
 const notifications = ref([]);
 const notifOpen = ref(false);
 const loadingNotifs = ref(true);
+const notifError = ref('');
 const notifRef = ref(null);
 
 const unreadCount = computed(() => notifications.value.filter((n) => !n.lue).length);
@@ -461,11 +465,13 @@ function formatDateTime(d) {
 
 async function loadNotifications() {
   loadingNotifs.value = true;
+  notifError.value = '';
   try {
     const { data } = await api.get('/notifications?limit=50');
     notifications.value = data.data || [];
-  } catch {
+  } catch (err) {
     notifications.value = [];
+    notifError.value = err.response?.data?.message || 'Impossible de charger les notifications.';
   } finally {
     loadingNotifs.value = false;
   }

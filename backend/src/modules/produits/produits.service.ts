@@ -3,30 +3,65 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber } from '../../common/utils/decimal.util';
 import { normaliserImageProduit, presenterProduit } from '../../common/utils/produit-image.util';
 
+const TRIS_PRODUITS: Record<string, string> = {
+  nom: 'nom',
+  categorie: 'categorie',
+  prixAchat: 'prixAchat',
+  prixVente: 'prixVente',
+  marge: 'marge',
+  stock: 'stock',
+  seuilAlerte: 'seuilAlerte',
+  createdAt: 'createdAt',
+};
+
 @Injectable()
 export class ProduitsService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(tenantId: string, page = 1, limit = 50, search?: string, categorie?: string) {
-    const skip = (page - 1) * limit;
+  private construireTri(sortBy?: string, sortDir?: string) {
+    const champ = TRIS_PRODUITS[String(sortBy || '')];
+    if (!champ) return [{ nom: 'asc' as const }, { id: 'asc' as const }];
+    const direction = String(sortDir || '').toLowerCase() === 'desc' ? 'desc' : 'asc';
+    return [{ [champ]: direction }, { id: 'asc' }];
+  }
+
+  async findAll(
+    tenantId: string,
+    page = 1,
+    limit = 50,
+    search?: string,
+    categorie?: string,
+    sortBy?: string,
+    sortDir?: string,
+  ) {
+    const pageSure = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+    const limiteSure = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 50;
+    const skip = (pageSure - 1) * limiteSure;
     const where: any = { tenantId, actif: true };
-    if (search) {
+    const terme = String(search || '').trim();
+    if (terme) {
       where.OR = [
-        { nom: { contains: search, mode: 'insensitive' } },
-        { ref: { contains: search, mode: 'insensitive' } },
-        { fournisseur: { contains: search, mode: 'insensitive' } },
+        { nom: { contains: terme, mode: 'insensitive' } },
+        { ref: { contains: terme, mode: 'insensitive' } },
+        { categorie: { contains: terme, mode: 'insensitive' } },
+        { fournisseur: { contains: terme, mode: 'insensitive' } },
       ];
     }
     if (categorie) where.categorie = categorie;
 
     const [data, total] = await Promise.all([
-      this.prisma.produit.findMany({ where, skip, take: limit, orderBy: { nom: 'asc' } }),
+      this.prisma.produit.findMany({
+        where,
+        skip,
+        take: limiteSure,
+        orderBy: this.construireTri(sortBy, sortDir) as any,
+      }),
       this.prisma.produit.count({ where }),
     ]);
 
     return {
       data: data.map((produit) => convertDecimalToNumber(presenterProduit(produit))),
-      meta: { page, limit, total },
+      meta: { page: pageSure, limit: limiteSure, total },
     };
   }
 

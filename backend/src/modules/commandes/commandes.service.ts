@@ -17,25 +17,58 @@ export class CommandesService {
 
   constructor(private prisma: PrismaService) {}
 
-  async findAll(tenantId: string, page = 1, limit = 50, statut?: string, clientId?: string) {
+  async findAll(
+    tenantId: string,
+    page = 1,
+    limit = 50,
+    statut?: string,
+    clientId?: string,
+    search?: string,
+    sortBy?: string,
+    sortDir?: string,
+  ) {
     await this.expirerReservations(tenantId);
-    const skip = (page - 1) * limit;
+    const pageSure = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+    const limiteSure = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 50;
+    const skip = (pageSure - 1) * limiteSure;
     const where: any = { tenantId };
     if (statut) where.statut = statut;
     if (clientId) where.clientId = clientId;
+    const terme = String(search || '').trim();
+    if (terme) {
+      where.OR = [
+        { num: { contains: terme, mode: 'insensitive' } },
+        { clientNom: { contains: terme, mode: 'insensitive' } },
+      ];
+    }
+
+    const tris: Record<string, string> = {
+      num: 'num',
+      date: 'date',
+      clientNom: 'clientNom',
+      total: 'total',
+      paiementStatut: 'paiementStatut',
+      statut: 'statut',
+      createdAt: 'createdAt',
+    };
+    const champTri = tris[String(sortBy || '')];
+    const direction = String(sortDir || '').toLowerCase() === 'desc' ? 'desc' : 'asc';
+    const orderBy: any = champTri
+      ? [{ [champTri]: direction }, { id: 'asc' }]
+      : [{ createdAt: 'desc' }, { id: 'asc' }];
 
     const [data, total] = await Promise.all([
       this.prisma.commande.findMany({
         where,
         skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
+        take: limiteSure,
+        orderBy,
         include: { lignes: true },
       }),
       this.prisma.commande.count({ where }),
     ]);
 
-    return { data: convertDecimalArray(data), meta: { page, limit, total } };
+    return { data: convertDecimalArray(data), meta: { page: pageSure, limit: limiteSure, total } };
   }
 
   async findOne(tenantId: string, id: string) {

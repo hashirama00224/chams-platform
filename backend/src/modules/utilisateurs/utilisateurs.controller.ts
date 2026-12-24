@@ -27,6 +27,12 @@ export class UtilisateursController {
     return this.service.findInscriptionsEnAttente(req.user.tenantId);
   }
 
+  @Get('livreurs')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'PREPARATEUR')
+  async findLivreurs(@Req() req: any) {
+    return this.service.findLivreurs(req.user.tenantId);
+  }
+
   @Get(':id')
   @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR')
   async findOne(@Req() req: any, @Param('id') id: string) {

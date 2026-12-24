@@ -4,7 +4,7 @@
       <input class="search-bar" placeholder="Rechercher un fournisseur..." v-model="search" @input="filterFournisseurs">
       <div class="row">
         <button class="btn btn-ghost" @click="exporterFournisseurs" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
-        <button class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouveau fournisseur</button>
+        <button v-if="peutCreer" class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouveau fournisseur</button>
       </div>
     </div>
     <div class="panel">
@@ -28,8 +28,11 @@
             <td>{{ f.email || '—' }}</td>
             <td>{{ f.delaiLivraison ? f.delaiLivraison + ' j' : '—' }}</td>
             <td class="gap-8">
-              <button class="btn btn-edit btn-sm" @click="editFournisseur(f)"><AppIcon name="pencil" :size="15" /> Modifier</button>
-              <button class="btn btn-delete btn-sm" @click="deleteFournisseur(f.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
+              <template v-if="peutModifier || peutSupprimer">
+                <button v-if="peutModifier" class="btn btn-edit btn-sm" @click="editFournisseur(f)"><AppIcon name="pencil" :size="15" /> Modifier</button>
+                <button v-if="peutSupprimer" class="btn btn-delete btn-sm" @click="deleteFournisseur(f.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
+              </template>
+              <span v-else style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
             </td>
           </tr>
           <tr v-if="!sortedFournisseurs.length">
@@ -43,7 +46,7 @@
                 <button v-if="search" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
                   <AppIcon name="x" :size="14" /> Effacer la recherche
                 </button>
-                <button v-else type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
+                <button v-else-if="peutCreer" type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
                   <AppIcon name="plus" :size="14" /> Nouveau fournisseur
                 </button>
               </BaseEmptyState>
@@ -110,6 +113,14 @@ import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
 import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
 import TableSkeleton from '../../components/common/TableSkeleton.vue';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const role = computed(() => auth.user?.role);
+const peutCreer = computed(() => can(role.value, 'fournisseurs.create'));
+const peutModifier = computed(() => can(role.value, 'fournisseurs.edit'));
+const peutSupprimer = computed(() => can(role.value, 'fournisseurs.delete'));
 
 const fournisseurs = ref([]);
 const loading = ref(true);

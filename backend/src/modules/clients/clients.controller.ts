@@ -12,23 +12,27 @@ export class ClientsController {
   constructor(private clientsService: ClientsService) {}
 
   @Get()
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'CAISSIER')
   async findAll(
     @Req() req: any,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('search') search?: string,
+    @Query('sort') sort?: string,
+    @Query('order') order?: string,
   ) {
     return this.clientsService.findAll(
       req.user.tenantId,
-      page ? parseInt(page) : 1,
-      limit ? parseInt(limit) : 50,
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 50,
       search,
+      sort,
+      order,
     );
   }
 
   @Get(':id')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'CLIENT')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'CAISSIER', 'CLIENT')
   async findOne(@Req() req: any, @Param('id') id: string) {
     // Client ne peut voir que sa propre fiche
     if (req.user.role === 'CLIENT' && req.user.clientId !== id) {
@@ -38,7 +42,7 @@ export class ClientsController {
   }
 
   @Get(':id/dashboard')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'CLIENT')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'CAISSIER', 'CLIENT')
   async getDashboard(@Req() req: any, @Param('id') id: string) {
     if (req.user.role === 'CLIENT' && req.user.clientId !== id) {
       throw new ForbiddenException('Accès refusé');

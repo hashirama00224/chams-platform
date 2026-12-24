@@ -2,7 +2,16 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <h2 class="section-title" style="margin:0;"><AppIcon name="bell" :size="20" /> Notifications</h2>
-      <button class="btn btn-nouveau" @click="generer"><AppIcon name="refresh" :size="15" /> Générer les alertes</button>
+      <button v-if="peutGenerer" class="btn btn-nouveau" @click="generer" :disabled="generating">
+        <AppIcon :name="generating ? 'clock' : 'refresh'" :size="15" />
+        {{ generating ? 'Génération…' : 'Générer les alertes' }}
+      </button>
+    </div>
+
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="loadNotifications">Réessayer</button>
     </div>
 
     <div class="panel">
@@ -32,13 +41,21 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
+import AppIcon from '../../components/common/AppIcon.vue';
 import { useTableSort } from '../../composables/useTableSort';
 import { useToast } from '../../composables/useToast';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const peutGenerer = computed(() => can(auth.user?.role, 'notifications.generer'));
 
 const notifications = ref([]);
 const loading = ref(true);
+const generating = ref(false);
+const erreur = ref('');
 const { toast } = useToast();
 
 const notificationsColumns = {
@@ -52,26 +69,41 @@ onMounted(loadNotifications);
 
 async function loadNotifications() {
   loading.value = true;
+  erreur.value = '';
   try {
     const { data } = await api.get('/notifications?limit=50');
     notifications.value = data.data || [];
-  } catch (err) { console.error(err); }
-  finally { loading.value = false; }
+  } catch (err) {
+    notifications.value = [];
+    erreur.value = err.response?.data?.message || 'Impossible de charger les notifications. Vérifiez votre connexion et réessayez.';
+  } finally {
+    loading.value = false;
+  }
 }
 
 async function generer() {
+  if (!peutGenerer.value || generating.value) return;
+  generating.value = true;
   try {
     const { data } = await api.post('/notifications/generer');
     toast({ type: 'success', message: `${data.generated} notification(s) générée(s).` });
-    loadNotifications();
-  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
+    await loadNotifications();
+  } catch (err) {
+    console.error(err);
+    toast({ type: 'danger', message: err.response?.data?.message || 'Erreur lors de la génération des alertes.' });
+  } finally {
+    generating.value = false;
+  }
 }
 
 async function marquerLue(id) {
   try {
     await api.patch(`/notifications/${id}/lue`);
-    loadNotifications();
-  } catch (err) { console.error(err); }
+    await loadNotifications();
+  } catch (err) {
+    console.error(err);
+    toast({ type: 'danger', message: err.response?.data?.message || 'Impossible de marquer la notification comme lue.' });
+  }
 }
 
 function formatDateTime(d) {

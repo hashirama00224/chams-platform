@@ -1,12 +1,19 @@
 <template>
   <div>
     <div class="toolbar">
-      <input class="search-bar" placeholder="Rechercher un point de vente..." v-model="search" @input="filterClients">
+      <input class="search-bar" placeholder="Rechercher un point de vente..." v-model="search" aria-label="Rechercher un point de vente">
       <div class="row">
-        <button class="btn btn-ghost" @click="exporterClients"><AppIcon name="download" :size="15" /> Exporter</button>
-        <button class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouveau point de vente</button>
+        <button class="btn btn-ghost" @click="exporterClients" :disabled="loading || !clients.length"><AppIcon name="download" :size="15" /> Exporter</button>
+        <button v-if="peutCreer" class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouveau point de vente</button>
       </div>
     </div>
+
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="loadClients">Réessayer</button>
+    </div>
+
     <div class="panel">
       <TableSkeleton v-if="loading" :rows="6" :cols="5" label="Chargement des points de vente…" />
       <table v-else id="tbl-clients" v-mobile-cards="['Type', 'Contact', 'CA total']">
@@ -22,7 +29,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="c in pagedClients" :key="c.id">
+          <tr v-for="c in clients" :key="c.id">
             <td><strong>{{ c.nom }}</strong></td>
             <td><span class="badge badge-bleu">{{ c.type }}</span></td>
             <td>{{ c.quartier || '' }} {{ c.commune ? '- ' + c.commune : '' }}</td>
@@ -30,22 +37,25 @@
             <td><strong>{{ formatMoney(c.caTotal) }} FCFA</strong></td>
             <td>{{ c.lastPurchase ? formatDate(c.lastPurchase) : '—' }}</td>
             <td class="gap-8">
-              <button class="btn btn-edit btn-sm" @click="editClient(c)"><AppIcon name="pencil" :size="15" /> Modifier</button>
-              <button class="btn btn-delete btn-sm" @click="deleteClient(c.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
+              <template v-if="peutModifier || peutSupprimer">
+                <button v-if="peutModifier" class="btn btn-edit btn-sm" @click="editClient(c)"><AppIcon name="pencil" :size="15" /> Modifier</button>
+                <button v-if="peutSupprimer" class="btn btn-delete btn-sm" @click="deleteClient(c.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
+              </template>
+              <span v-else style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
             </td>
           </tr>
-          <tr v-if="!filteredClients.length">
+          <tr v-if="!clients.length">
             <td colspan="7">
               <BaseEmptyState
                 compact
-                :icon="search ? 'search' : 'store'"
-                :title="search ? 'Aucun point de vente trouvé' : 'Aucun point de vente enregistré'"
-                :text="search ? 'Aucun résultat pour « ' + search + ' ». Essayez un autre nom, type ou quartier.' : 'Créez votre premier point de vente pour commencer.'"
+                :icon="rechercheActive ? 'search' : 'store'"
+                :title="rechercheActive ? 'Aucun point de vente trouvé' : 'Aucun point de vente enregistré'"
+                :text="rechercheActive ? 'Aucun résultat pour « ' + termeRecherche + ' ». Essayez un autre nom, type ou quartier.' : 'Créez votre premier point de vente pour commencer.'"
               >
-                <button v-if="search" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
+                <button v-if="rechercheActive" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
                   <AppIcon name="x" :size="14" /> Effacer la recherche
                 </button>
-                <button v-else type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
+                <button v-else-if="peutCreer" type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
                   <AppIcon name="plus" :size="14" /> Nouveau point de vente
                 </button>
               </BaseEmptyState>
@@ -54,7 +64,7 @@
         </tbody>
       </table>
       <div v-if="!loading" class="panel-foot">
-        <BasePagination v-if="totalClients > 0" :page="page" :total="totalClients" :totalPages="totalPages" @update:page="page = $event" />
+        <BasePagination v-if="total > 0" :page="page" :total="total" :totalPages="totalPages" :perPage="perPage" @update:page="page = $event" />
       </div>
     </div>
 
@@ -105,23 +115,34 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue';
 import api from '../../services/api';
 import BasePagination from '../../components/common/BasePagination.vue';
-import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
 import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
 import TableSkeleton from '../../components/common/TableSkeleton.vue';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const role = computed(() => auth.user?.role);
+const peutCreer = computed(() => can(role.value, 'clients.create'));
+const peutModifier = computed(() => can(role.value, 'clients.edit'));
+const peutSupprimer = computed(() => can(role.value, 'clients.delete'));
 
 const clients = ref([]);
 const loading = ref(true);
+const erreur = ref('');
 const showForm = ref(false);
 const editing = ref(null);
 const search = ref('');
 const page = ref(1);
-const perPage = ref(10);
+const perPage = 10;
+const total = ref(0);
+const sortKey = ref('nom');
+const sortDir = ref('asc');
 const form = ref({ nom: '', type: 'Pharmacie', quartier: '', commune: 'Cocody', tel: '', responsable: '', adresse: '', notes: '' });
 const saving = ref(false);
 const formError = ref('');
@@ -129,41 +150,66 @@ const fieldErrors = ref({});
 const { toast } = useToast();
 const { confirm } = useConfirm();
 
-const filteredClients = computed(() => {
-  if (!search.value) return clients.value;
-  const q = search.value.toLowerCase();
-  return clients.value.filter(c => (c.nom || '').toLowerCase().includes(q) || (c.type || '').toLowerCase().includes(q) || (c.quartier || '').toLowerCase().includes(q));
-});
+const termeRecherche = computed(() => search.value.trim());
+const rechercheActive = computed(() => termeRecherche.value.length > 0);
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage)));
 
-const columnKeyMap = {
-  nom: (c) => c.nom,
-  type: (c) => c.type,
-  quartier: (c) => c.quartier,
-  caTotal: (c) => c.caTotal,
-  lastPurchase: (c) => c.lastPurchase,
-};
-const { sortKey, sortDir, toggleSort, sorted: sortedClients } = useTableSort(filteredClients, columnKeyMap);
+let searchTimer = null;
+let requeteId = 0;
 
-const pagedClients = computed(() => sortedClients.value.slice((page.value - 1) * perPage.value, page.value * perPage.value));
-const totalClients = computed(() => sortedClients.value.length);
-const totalPages = computed(() => Math.max(1, Math.ceil(totalClients.value / perPage.value)));
+function rechargerDepuisPage1() {
+  if (page.value !== 1) page.value = 1;
+  else loadClients();
+}
 
-watch(() => search.value, () => { page.value = 1; });
+function toggleSort(col) {
+  if (sortKey.value === col) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc';
+  else {
+    sortKey.value = col;
+    sortDir.value = 'asc';
+  }
+  rechargerDepuisPage1();
+}
 
 async function exporterClients() {
-  exporterLignesCSV('clients', sortedClients.value, ['id', 'nom', 'type', 'quartier', 'commune', 'caTotal', 'lastPurchase']);
+  exporterLignesCSV('clients', clients.value, ['id', 'nom', 'type', 'quartier', 'commune', 'caTotal', 'lastPurchase']);
 }
 
 onMounted(loadClients);
 
 async function loadClients() {
+  const id = ++requeteId;
   loading.value = true;
+  erreur.value = '';
   try {
-    const { data } = await api.get('/clients?limit=100');
+    const params = { page: page.value, limit: perPage, sort: sortKey.value, order: sortDir.value };
+    const q = termeRecherche.value;
+    if (q) params.search = q;
+    const { data } = await api.get('/clients', { params });
+    if (id !== requeteId) return;
     clients.value = data.data || [];
-  } catch (err) { console.error(err); }
-  finally { loading.value = false; }
+    total.value = data.meta?.total || 0;
+  } catch (err) {
+    if (id !== requeteId) return;
+    clients.value = [];
+    total.value = 0;
+    erreur.value = err.response?.data?.message || 'Impossible de charger les points de vente. Vérifiez votre connexion et réessayez.';
+  } finally {
+    if (id === requeteId) loading.value = false;
+  }
 }
+
+watch(search, () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => rechargerDepuisPage1(), 300);
+});
+
+watch(page, () => loadClients());
+
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer);
+  requeteId += 1;
+});
 
 function openForm() {
   editing.value = null;
@@ -230,7 +276,8 @@ async function deleteClient(id) {
   if (!ok) return;
   try {
     await api.delete(`/clients/${id}`);
-    loadClients();
+    if (clients.value.length === 1 && page.value > 1) page.value -= 1;
+    else loadClients();
   } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
 

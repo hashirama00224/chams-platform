@@ -1,14 +1,19 @@
 <template>
   <div>
     <div class="toolbar">
-      <input class="search-bar" placeholder="Rechercher une commande..." v-model="search" @input="filterCommandes">
+      <input class="search-bar" placeholder="Rechercher une commande..." v-model="search" aria-label="Rechercher une commande">
       <div class="row">
-        <button class="btn btn-ghost" @click="exporterCommandes" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
+        <button class="btn btn-ghost" @click="exporterCommandes" :disabled="loading || !commandes.length"><AppIcon name="download" :size="15" /> Exporter</button>
         <button class="btn btn-ghost" @click="loadCommandes" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
       </div>
     </div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="loadCommandes">Réessayer</button>
+    </div>
     <div class="panel">
-      <TableSkeleton v-if="loading" :rows="6" :cols="6" label="Chargement des commandes…" />
+      <TableSkeleton v-if="loading" :rows="6" :cols="8" label="Chargement des commandes…" />
       <table v-else id="tbl-cmds" v-mobile-cards="['Client', 'Montant', 'Statut']">
         <thead>
           <tr>
@@ -23,7 +28,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="c in pagedCommandes" :key="c.id">
+          <tr v-for="c in commandes" :key="c.id">
             <td><strong>{{ c.num }}</strong></td>
             <td>{{ formatDate(c.date) }}</td>
             <td>{{ c.clientNom }}</td>
@@ -53,20 +58,23 @@
               </small>
             </td>
             <td class="gap-8">
-              <button class="btn btn-info btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Valider"><AppIcon name="check-circle" :size="15" /> Valider</button>
-              <button class="btn btn-view btn-sm" @click="changeStatut(c.id, 'LIVREE')" title="Livrer"><AppIcon name="truck" :size="15" /> Livrer</button>
-              <button class="btn btn-delete btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler"><AppIcon name="x-circle" :size="15" /> Annuler</button>
+              <template v-if="peutStatut">
+                <button class="btn btn-info btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Valider"><AppIcon name="check-circle" :size="15" /> Valider</button>
+                <button class="btn btn-view btn-sm" @click="changeStatut(c.id, 'LIVREE')" title="Livrer"><AppIcon name="truck" :size="15" /> Livrer</button>
+                <button class="btn btn-delete btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler"><AppIcon name="x-circle" :size="15" /> Annuler</button>
+              </template>
+              <span v-else style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
             </td>
           </tr>
-          <tr v-if="!filteredCommandes.length">
+          <tr v-if="!commandes.length">
             <td colspan="8">
               <BaseEmptyState
                 compact
-                :icon="search ? 'search' : 'clipboard'"
-                :title="search ? 'Aucune commande trouvée' : 'Aucune commande enregistrée'"
-                :text="search ? 'Aucun résultat pour « ' + search + ' ». Essayez un numéro ou un nom de client.' : 'Les commandes créées par votre équipe ou vos clients apparaîtront ici.'"
+                :icon="rechercheActive ? 'search' : 'clipboard'"
+                :title="rechercheActive ? 'Aucune commande trouvée' : 'Aucune commande enregistrée'"
+                :text="rechercheActive ? 'Aucun résultat pour « ' + termeRecherche + ' ». Essayez un numéro ou un nom de client.' : 'Les commandes créées par votre équipe ou vos clients apparaîtront ici.'"
               >
-                <button v-if="search" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
+                <button v-if="rechercheActive" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
                   <AppIcon name="x" :size="14" /> Effacer la recherche
                 </button>
                 <button v-else type="button" class="btn btn-ghost btn-sm" @click="loadCommandes" :disabled="loading">
@@ -78,64 +86,98 @@
         </tbody>
       </table>
       <div v-if="!loading" class="panel-foot">
-        <BasePagination v-if="totalCommandes > 0" :page="page" :total="totalCommandes" :totalPages="totalPages" @update:page="page = $event" />
+        <BasePagination v-if="total > 0" :page="page" :total="total" :totalPages="totalPages" :perPage="perPage" @update:page="page = $event" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue';
 import api from '../../services/api';
 import BasePagination from '../../components/common/BasePagination.vue';
 import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
 import TableSkeleton from '../../components/common/TableSkeleton.vue';
-import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const role = computed(() => auth.user?.role);
+const peutStatut = computed(() => can(role.value, 'commandes.statut'));
 
 const commandes = ref([]);
 const loading = ref(true);
+const erreur = ref('');
 const { toast } = useToast();
 const search = ref('');
 const page = ref(1);
-const perPage = ref(10);
+const perPage = 10;
+const total = ref(0);
+const sortKey = ref('date');
+const sortDir = ref('desc');
 
-const filteredCommandes = computed(() => {
-  if (!search.value) return commandes.value;
-  const q = search.value.toLowerCase();
-  return commandes.value.filter(c => (c.num || '').toLowerCase().includes(q) || (c.clientNom || '').toLowerCase().includes(q));
+const termeRecherche = computed(() => search.value.trim());
+const rechercheActive = computed(() => termeRecherche.value.length > 0);
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage)));
+
+let searchTimer = null;
+let requeteId = 0;
+
+function rechargerDepuisPage1() {
+  if (page.value !== 1) page.value = 1;
+  else loadCommandes();
+}
+
+function toggleSort(col) {
+  if (sortKey.value === col) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc';
+  else {
+    sortKey.value = col;
+    sortDir.value = 'asc';
+  }
+  rechargerDepuisPage1();
+}
+
+watch(search, () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => rechargerDepuisPage1(), 300);
 });
 
-const columnKeyMap = {
-  num: (c) => c.num,
-  date: (c) => c.date,
-  clientNom: (c) => c.clientNom,
-  total: (c) => c.total,
-  paiementStatut: (c) => c.paiementStatut,
-  statut: (c) => c.statut,
-};
-const { sortKey, sortDir, toggleSort, sorted: sortedCommandes } = useTableSort(filteredCommandes, columnKeyMap);
+watch(page, () => loadCommandes());
 
-const pagedCommandes = computed(() => sortedCommandes.value.slice((page.value - 1) * perPage.value, page.value * perPage.value));
-const totalCommandes = computed(() => sortedCommandes.value.length);
-const totalPages = computed(() => Math.max(1, Math.ceil(totalCommandes.value / perPage.value)));
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer);
+  requeteId += 1;
+});
 
-watch(() => search.value, () => { page.value = 1; });
-
-async function exporterCommandes() {
-  exporterLignesCSV('commandes', sortedCommandes.value, ['id', 'num', 'date', 'clientNom', 'total', 'paiementStatut', 'statut']);
+function exporterCommandes() {
+  exporterLignesCSV('commandes', commandes.value, ['id', 'num', 'date', 'clientNom', 'total', 'paiementStatut', 'statut']);
 }
 
 onMounted(loadCommandes);
 
 async function loadCommandes() {
+  const id = ++requeteId;
   loading.value = true;
+  erreur.value = '';
   try {
-    const { data } = await api.get('/commandes?limit=100');
+    const params = { page: page.value, limit: perPage, sort: sortKey.value, order: sortDir.value };
+    const q = termeRecherche.value;
+    if (q) params.search = q;
+    const { data } = await api.get('/commandes', { params });
+    if (id !== requeteId) return;
     commandes.value = data.data || [];
-  } catch (err) { console.error(err); }
-  finally { loading.value = false; }
+    total.value = data.meta?.total || 0;
+  } catch (err) {
+    if (id !== requeteId) return;
+    commandes.value = [];
+    total.value = 0;
+    erreur.value = err.response?.data?.message || 'Impossible de charger les commandes. Vérifiez votre connexion et réessayez.';
+    toast({ type: 'danger', message: erreur.value });
+  } finally {
+    if (id === requeteId) loading.value = false;
+  }
 }
 
 async function changeStatut(id, statut) {

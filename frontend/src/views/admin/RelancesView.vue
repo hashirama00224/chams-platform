@@ -3,6 +3,12 @@
     <h2 class="section-title"><AppIcon name="phone" :size="20" /> Relances clients</h2>
     <p style="color:var(--texte-sec);font-size:13px;margin-bottom:16px;">Clients qui n'ont pas commandé depuis un certain temps. Cliquez sur WhatsApp pour les relancer.</p>
 
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="charger">Réessayer</button>
+    </div>
+
     <div class="stat-row" style="margin-bottom:16px;">
       <div class="stat-item"><div class="val">{{ jamais.length }}</div><div class="lbl">Jamais commandé</div></div>
       <div class="stat-item"><div class="val">{{ inactifs15.length }}</div><div class="lbl">Inactifs 15+ jours</div></div>
@@ -13,7 +19,7 @@
         <button class="btn btn-ghost btn-sm" @click="exporterInactifs" :disabled="loading"><AppIcon name="download" :size="14" /> Exporter</button>
       </div>
       <div class="panel-body" style="padding:0;">
-        <table v-if="!loading">
+        <table>
           <thead><tr><th>Client</th><th>Type</th><th>Dernier achat</th><th>Jours d'inactivité</th><th>CA total</th><th>Action</th></tr></thead>
           <tbody>
             <tr v-for="c in inactifs15" :key="c.id">
@@ -43,7 +49,7 @@
         <button class="btn btn-ghost btn-sm" @click="exporterJamais" :disabled="loading"><AppIcon name="download" :size="14" /> Exporter</button>
       </div>
       <div class="panel-body" style="padding:0;">
-        <table v-if="!loading">
+        <table>
           <thead><tr><th>Client</th><th>Type</th><th>Quartier</th><th>Action</th></tr></thead>
           <tbody>
             <tr v-for="c in jamais" :key="c.id">
@@ -75,6 +81,7 @@ import { exporterLignesCSV } from '../../utils/exports';
 
 const clients = ref([]);
 const loading = ref(true);
+const erreur = ref('');
 
 const jamais = computed(() => clients.value.filter(c => !c.lastPurchase));
 const inactifs15 = computed(() => {
@@ -86,14 +93,19 @@ const inactifs15 = computed(() => {
     .sort((a, b) => b.daysSince - a.daysSince);
 });
 
-onMounted(async () => {
+onMounted(charger);
+
+async function charger() {
   loading.value = true;
+  erreur.value = '';
   try {
     const { data } = await api.get('/clients?limit=200');
     clients.value = data.data || [];
-  } catch (err) { console.error(err); }
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Impossible de charger les relances clients.';
+  }
   finally { loading.value = false; }
-});
+}
 
 async function exporterInactifs() {
   exporterLignesCSV('relances-inactifs', inactifs15.value, ['id', 'nom', 'type', 'lastPurchase', 'daysSince', 'caTotal', 'tel']);

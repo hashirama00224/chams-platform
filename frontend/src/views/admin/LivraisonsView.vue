@@ -5,7 +5,7 @@
       <div class="row">
         <button class="btn btn-ghost" @click="exporterLivraisons" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
         <button class="btn btn-ghost" @click="loadLivraisons" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
-        <button class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouvelle tournée</button>
+        <button v-if="peutCreer" class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouvelle tournée</button>
       </div>
     </div>
     <div class="panel">
@@ -29,7 +29,7 @@
             <td>{{ formatMoney(l.commission) }} FCFA</td>
             <td><span class="badge" :class="statutBadge(l.statut)">{{ l.statut }}</span></td>
             <td class="gap-8">
-              <button v-if="l.statut !== 'TERMINEE'" class="btn btn-view btn-sm" @click="terminer(l.id)"><AppIcon name="check-circle" :size="15" /> Terminer</button>
+              <button v-if="l.statut !== 'TERMINEE' && peutTerminer" class="btn btn-view btn-sm" @click="terminer(l.id)"><AppIcon name="check-circle" :size="15" /> Terminer</button>
             </td>
           </tr>
           <tr v-if="!sortedLivraisons.length">
@@ -43,7 +43,7 @@
                 <button v-if="search" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
                   <AppIcon name="x" :size="14" /> Effacer la recherche
                 </button>
-                <button v-else type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
+                <button v-else-if="peutCreer" type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
                   <AppIcon name="plus" :size="14" /> Nouvelle tournée
                 </button>
               </BaseEmptyState>
@@ -124,6 +124,13 @@ import TableSkeleton from '../../components/common/TableSkeleton.vue';
 import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const role = computed(() => auth.user?.role);
+const peutCreer = computed(() => can(role.value, 'livraisons.create'));
+const peutTerminer = computed(() => can(role.value, 'livraisons.terminer'));
 
 const livraisons = ref([]);
 const commandes = ref([]);
@@ -189,8 +196,8 @@ onMounted(async () => {
     commandes.value = c.data.data || [];
   } catch (err) { console.error(err); }
   try {
-    const { data } = await api.get('/utilisateurs');
-    livreurs.value = (data || []).filter(u => u.role === 'LIVREUR' && u.actif !== false);
+    const { data } = await api.get('/utilisateurs/livreurs');
+    livreurs.value = Array.isArray(data) ? data.filter((u) => u.actif !== false) : [];
   } catch (err) { console.error(err); livreurs.value = []; }
   finally { loading.value = false; }
 });

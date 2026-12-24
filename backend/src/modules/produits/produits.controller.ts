@@ -11,31 +11,35 @@ export class ProduitsController {
   constructor(private produitsService: ProduitsService) {}
 
   @Get()
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CLIENT')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER', 'CLIENT')
   async findAll(
     @Req() req: any,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('search') search?: string,
     @Query('categorie') categorie?: string,
+    @Query('sort') sort?: string,
+    @Query('order') order?: string,
   ) {
     return this.produitsService.findAll(
       req.user.tenantId,
-      page ? parseInt(page) : 1,
-      limit ? parseInt(limit) : 50,
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 50,
       search,
       categorie,
+      sort,
+      order,
     );
   }
 
   @Get('alertes')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER')
   async getAlertes(@Req() req: any) {
     return this.produitsService.getAlertes(req.user.tenantId);
   }
 
   @Get(':id')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CLIENT')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER', 'CLIENT')
   async findOne(@Req() req: any, @Param('id') id: string) {
     return this.produitsService.findOne(req.user.tenantId, id);
   }

@@ -1,6 +1,12 @@
 <template>
   <div>
-    <div class="kpi-grid">
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="charger">Réessayer</button>
+    </div>
+
+    <div v-if="peutSituation" class="kpi-grid">
       <div class="kpi vert">
         <div class="kpi-label">Trésorerie disponible</div>
         <div class="kpi-val">{{ formatMoney(situation.totalDisponible) }} FCFA</div>
@@ -63,16 +69,23 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import AppIcon from '../../components/common/AppIcon.vue';
 import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const role = computed(() => auth.user?.role);
+const peutSituation = computed(() => can(role.value, 'tresorerie.situation'));
 
 const comptes = ref([]);
 const mouvements = ref([]);
 const situation = ref({});
 const loading = ref(true);
+const erreur = ref('');
 
 const mouvementsColumns = {
   date: (m) => m?.date,
@@ -87,20 +100,27 @@ async function exporterMouvements() {
   exporterLignesCSV('tresorerie-mouvements', sortedMouvements.value, ['id', 'date', 'compte', 'type', 'libelle', 'montant']);
 }
 
-onMounted(async () => {
+async function charger() {
   loading.value = true;
+  erreur.value = '';
   try {
-    const [c, m, s] = await Promise.all([
+    const requetes = [
       api.get('/tresorerie/comptes'),
       api.get('/tresorerie/mouvements?limit=20'),
-      api.get('/tresorerie/situation'),
-    ]);
+    ];
+    if (peutSituation.value) requetes.push(api.get('/tresorerie/situation'));
+    const [c, m, s] = await Promise.all(requetes);
     comptes.value = c.data || [];
     mouvements.value = m.data.data || [];
-    situation.value = s.data || {};
-  } catch (err) { console.error(err); }
-  finally { loading.value = false; }
-});
+    if (peutSituation.value && s) situation.value = s.data || {};
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Impossible de charger la trésorerie. Vérifiez votre connexion et réessayez.';
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(charger);
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
 function formatDate(d) {

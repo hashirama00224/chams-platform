@@ -25,6 +25,12 @@
       </div>
     </div>
 
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="charger">Réessayer</button>
+    </div>
+
     <div class="kpi-grid">
       <div class="kpi rouge">
         <div class="kpi-label">Charges (classe 6)</div>
@@ -85,6 +91,7 @@ import { exporterLignesCSV } from '../../utils/exports';
 const balance = ref([]);
 const resultat = ref({});
 const loading = ref(true);
+const erreur = ref('');
 const showHelp = ref(false);
 
 const balanceColumns = { compte: (b) => b?.compte, debit: (b) => b?.debit, credit: (b) => b?.credit, solde: (b) => b?.solde };
@@ -94,8 +101,11 @@ async function exporterBalance() {
   exporterLignesCSV('comptabilite-balance', sortedBalance.value, ['compte', 'debit', 'credit', 'solde']);
 }
 
-onMounted(async () => {
+onMounted(charger);
+
+async function charger() {
   loading.value = true;
+  erreur.value = '';
   try {
     const [b, r] = await Promise.all([
       api.get('/comptabilite/balance'),
@@ -103,9 +113,11 @@ onMounted(async () => {
     ]);
     balance.value = b.data || [];
     resultat.value = r.data || {};
-  } catch (err) { console.error(err); }
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Impossible de charger la comptabilité.';
+  }
   finally { loading.value = false; }
-});
+}
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
 </script>

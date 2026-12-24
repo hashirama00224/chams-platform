@@ -2,8 +2,10 @@
   <div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
       <h2 class="section-title" style="margin:0;"><AppIcon name="book" :size="20" /> Écritures comptables</h2>
-      <button class="btn btn-ghost" @click="exporterEcritures" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
-      <button class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouvelle écriture</button>
+      <div class="gap-8">
+        <button class="btn btn-ghost" @click="exporterEcritures" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
+        <button v-if="peutGerer" class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouvelle écriture</button>
+      </div>
     </div>
 
     <!-- Filtres -->
@@ -45,7 +47,8 @@
               <span class="badge" :class="e.validee ? 'badge-vert' : 'badge-or'"><AppIcon :name="e.validee ? 'check-circle' : 'clock'" :size="12" /> {{ e.validee ? 'Validée' : 'Brouillon' }}</span>
             </td>
             <td class="gap-8">
-              <button v-if="!e.validee" class="btn btn-view btn-sm" @click="valider(e.id)"><AppIcon name="check-circle" :size="15" /> Valider</button>
+              <button v-if="!e.validee && peutGerer" class="btn btn-view btn-sm" @click="valider(e.id)"><AppIcon name="check-circle" :size="15" /> Valider</button>
+              <span v-else-if="!peutGerer" style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
             </td>
           </tr>
           <tr v-if="loading">
@@ -89,13 +92,18 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import AppIcon from '../../components/common/AppIcon.vue';
 import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const peutGerer = computed(() => can(auth.user?.role, 'ecritures.gerer'));
 
 const ecritures = ref([]);
 const loading = ref(true);

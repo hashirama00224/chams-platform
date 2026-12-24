@@ -5,21 +5,46 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { CreateNotificationDto } from './dto/notification.dto';
 
+const ROLES_STAFF = [
+  'SUPER_ADMIN',
+  'ADMIN',
+  'DIRECTEUR',
+  'COMMERCIAL',
+  'COMPTABLE',
+  'GESTIONNAIRE_STOCK',
+  'CAISSIER',
+  'PREPARATEUR',
+  'LIVREUR',
+];
+
+// Tous les rôles (personnel + client) peuvent consulter et marquer leurs notifications.
+const ROLES_LECTURE = [...ROLES_STAFF, 'CLIENT'];
+
 @Controller('notifications')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class NotificationsController {
   constructor(private service: NotificationsService) {}
 
   @Get()
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL')
+  @Roles(...ROLES_LECTURE)
   async findAll(@Req() req: any, @Query('page') page?: string, @Query('limit') limit?: string) {
-    return this.service.findAll(req.user.tenantId, req.user.id, page ? parseInt(page) : 1, limit ? parseInt(limit) : 50);
+    const estClient = req.user.role === 'CLIENT';
+    return this.service.findAll(
+      req.user.tenantId,
+      req.user.id,
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 50,
+      !estClient,
+    );
   }
 
   @Get('non-lues')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'CLIENT')
+  @Roles(...ROLES_LECTURE)
   async getNonLues(@Req() req: any) {
-    return { count: await this.service.getNonLues(req.user.tenantId, req.user.id) };
+    const estClient = req.user.role === 'CLIENT';
+    return {
+      count: await this.service.getNonLues(req.user.tenantId, req.user.id, !estClient),
+    };
   }
 
   @Post()
@@ -29,14 +54,16 @@ export class NotificationsController {
   }
 
   @Patch(':id/lue')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'CLIENT')
+  @Roles(...ROLES_LECTURE)
   async marquerLue(@Req() req: any, @Param('id') id: string) {
-    return this.service.marquerLue(req.user.tenantId, id);
+    const estClient = req.user.role === 'CLIENT';
+    return this.service.marquerLue(req.user.tenantId, id, req.user.id, !estClient);
   }
 
   @Post('generer')
   @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR')
   async generer(@Req() req: any) {
+    // Diffusion à toute l'entreprise (userId null) : visible par tout le personnel.
     return this.service.genererNotificationsAutomatiques(req.user.tenantId);
   }
 

@@ -9,7 +9,7 @@
       </div>
       <div class="gap-8">
         <button class="btn btn-ghost" @click="charger" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
-        <button class="btn btn-nouveau" @click="generer" :disabled="!nbSelectionnes || saving">
+        <button v-if="peutGenerer" class="btn btn-nouveau" @click="generer" :disabled="!nbSelectionnes || saving">
           <AppIcon :name="saving ? 'clock' : 'truck'" :size="15" />
           {{ saving ? 'Génération…' : `Générer ${nbSelectionnes} commande(s)` }}
         </button>
@@ -37,7 +37,7 @@
     <div v-for="groupe in groupes" :key="groupe.cle" class="panel">
       <div class="panel-head">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <input type="checkbox" :checked="groupe.selectionne" :aria-label="'Sélectionner le fournisseur ' + groupe.nom" @change="basculerGroupe(groupe)">
+          <input type="checkbox" :checked="groupe.selectionne" :disabled="!peutGenerer" :aria-label="'Sélectionner le fournisseur ' + groupe.nom" @change="basculerGroupe(groupe)">
           <h3 style="margin:0;"><AppIcon name="factory" :size="16" /> {{ groupe.nom }}</h3>
           <span class="badge" :class="groupe.fournisseurId ? 'badge-vert' : 'badge-gris'">
             {{ groupe.fournisseurId ? 'Fournisseur enregistré' : 'Nom libre' }}
@@ -66,7 +66,7 @@
           </thead>
           <tbody>
             <tr v-for="produit in groupe.produits" :key="produit.produitId">
-              <td><input type="checkbox" v-model="produit.selectionne" :aria-label="'Sélectionner ' + produit.nom"></td>
+              <td><input type="checkbox" v-model="produit.selectionne" :disabled="!peutGenerer" :aria-label="'Sélectionner ' + produit.nom"></td>
               <td>
                 <strong>{{ produit.nom }}</strong>
                 <div style="font-size:11px;color:var(--texte-sec);">{{ produit.categorie }}</div>
@@ -86,7 +86,7 @@
                   v-model.number="produit.qte"
                   :aria-label="'Quantité à commander pour ' + produit.nom"
                   style="width:88px;text-align:right;padding:6px;"
-                  :disabled="!produit.selectionne"
+                  :disabled="!produit.selectionne || !peutGenerer"
                 >
               </td>
               <td class="text-right">{{ formatMontant(produit.prixAchat) }}</td>
@@ -138,6 +138,12 @@ import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import { formatMontant, formatDateCourte } from '../../utils/documents';
 import { useTableSort } from '../../composables/useTableSort';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const role = computed(() => auth.user?.role);
+const peutGenerer = computed(() => can(role.value, 'approvisionnements.generer'));
 
 const groupes = ref([]);
 const resume = ref({ nbProduits: 0, nbFournisseurs: 0, coutTotal: 0 });
@@ -212,6 +218,7 @@ function coutGroupe(groupe) {
 }
 
 async function generer() {
+  if (!peutGenerer.value) return;
   message.value = '';
   erreur.value = '';
   const commandes = groupes.value

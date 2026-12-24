@@ -3,6 +3,12 @@
     <h2 class="section-title"><AppIcon name="star" :size="20" /> Score & Classement Clients</h2>
     <p style="color:var(--texte-sec);font-size:13px;margin-bottom:16px;">Chaque client reçoit un score automatique basé sur son CA, sa fréquence de commande et sa récence.</p>
 
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="loadScores">Réessayer</button>
+    </div>
+
     <div class="stat-row" style="margin-bottom:20px;">
       <div class="stat-item"><div class="val">{{ counts.VIP }}</div><div class="lbl"><AppIcon name="trophy" :size="16" /> Clients VIP</div></div>
       <div class="stat-item"><div class="val">{{ counts.Actif }}</div><div class="lbl"><AppIcon name="check-circle" :size="16" /> Clients actifs</div></div>
@@ -74,6 +80,7 @@ import { useTableSort } from '../../composables/useTableSort';
 const clients = ref([]);
 const filtre = ref('');
 const loading = ref(true);
+const erreur = ref('');
 
 const counts = computed(() => {
   const c = { VIP: 0, Actif: 0, Tiede: 0, Endormi: 0, Nouveau: 0 };
@@ -108,10 +115,13 @@ onMounted(loadScores);
 
 async function loadScores() {
   loading.value = true;
+  erreur.value = '';
   try {
     const { data } = await api.get('/clients?limit=200');
     clients.value = data.data || [];
-  } catch (err) { console.error(err); }
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Impossible de charger les scores clients.';
+  }
   finally { loading.value = false; }
 }
 

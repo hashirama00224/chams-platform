@@ -1,169 +1,286 @@
 <template>
   <div>
-    <!-- KPIs -->
-    <div class="kpi-grid">
-      <div class="kpi bleu">
-        <div class="kpi-label">Clients</div>
-        <div class="kpi-val">{{ stats.clients }}</div>
-        <div class="kpi-sub">Points de vente actifs</div>
-        <div class="kpi-icon"><AppIcon name="store" :size="30" /></div>
-      </div>
-      <div class="kpi vert">
-        <div class="kpi-label">Produits</div>
-        <div class="kpi-val">{{ stats.produits }}</div>
-        <div class="kpi-sub">En catalogue</div>
-        <div class="kpi-icon"><AppIcon name="package" :size="30" /></div>
-      </div>
-      <div class="kpi or">
-        <div class="kpi-label">Commandes</div>
-        <div class="kpi-val">{{ stats.commandes }}</div>
-        <div class="kpi-sub">Total enregistrées</div>
-        <div class="kpi-icon"><AppIcon name="cart" :size="30" /></div>
-      </div>
-      <div class="kpi rouge">
-        <div class="kpi-label">Alertes stock</div>
-        <div class="kpi-val" style="color:var(--rouge);">{{ stats.alertes }}</div>
-        <div class="kpi-sub">Ruptures + stock faible</div>
-        <div class="kpi-icon"><AppIcon name="alert-triangle" :size="30" /></div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button class="btn btn-ghost btn-sm" type="button" @click="charger">Réessayer</button>
+    </div>
+
+    <div v-if="loading" class="panel">
+      <div class="panel-body text-center" style="padding:36px;color:var(--texte-sec);">
+        <AppIcon name="clock" :size="16" /> Chargement du tableau de bord…
       </div>
     </div>
 
-    <!-- État de santé de l'entreprise -->
-    <div class="panel" style="margin-bottom:16px;">
-      <div class="panel-head"><h3><AppIcon name="activity" :size="16" /> État de santé de l'entreprise</h3></div>
-      <div class="panel-body">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;">
-          <div v-for="indicator in healthIndicators" :key="indicator.label" style="text-align:center;padding:16px;background:var(--gris-bg);border-radius:10px;">
-            <div style="margin-bottom:8px;"><AppIcon :name="indicator.icon" :size="28" /></div>
-            <div style="font-size:14px;font-weight:700;" :style="{ color: indicator.color }">{{ indicator.value }}</div>
-            <div style="font-size:11px;color:var(--texte-sec);margin-top:4px;">{{ indicator.label }}</div>
-            <div style="font-size:10px;color:var(--texte-sec);margin-top:2px;">{{ indicator.status }}</div>
-          </div>
+    <template v-else-if="!erreur">
+      <!-- KPIs cliquables -->
+      <div class="kpi-grid">
+        <div
+          class="kpi bleu"
+          :class="{ 'kpi-click': peutFinances }"
+          :role="peutFinances ? 'link' : undefined"
+          :tabindex="peutFinances ? 0 : undefined"
+          :title="peutFinances ? 'Voir les finances' : undefined"
+          @click="allerVers('/admin/finances', peutFinances)"
+          @keydown.enter.prevent="allerVers('/admin/finances', peutFinances)"
+        >
+          <div class="kpi-label">CA du jour</div>
+          <div class="kpi-val">{{ formatMoney(dashboard.caJour) }} <small>FCFA</small></div>
+          <div class="kpi-sub">{{ dashboard.nbCommandesJour || 0 }} commande(s) livrée(s) aujourd'hui</div>
+          <div class="kpi-icon"><AppIcon name="trending-up" :size="30" /></div>
         </div>
-      </div>
-    </div>
 
-    <div class="grid-2">
-      <!-- Actions rapides -->
-      <div class="panel">
-        <div class="panel-head"><h3><AppIcon name="clipboard" :size="16" /> Actions rapides</h3></div>
-        <div class="panel-body" style="display:flex;flex-wrap:wrap;gap:10px;">
-          <button class="btn btn-ghost" @click="$router.push('/admin/clients')"><AppIcon name="store" :size="15" /> Gérer les clients</button>
-          <button class="btn btn-ghost" @click="$router.push('/admin/produits')"><AppIcon name="package" :size="15" /> Gérer le stock</button>
-          <button class="btn btn-nouveau" @click="$router.push('/admin/commandes')"><AppIcon name="cart" :size="15" /> Gérer les commandes</button>
-          <button class="btn btn-delete" @click="$router.push('/admin/alertes')"><AppIcon name="alert-triangle" :size="15" /> Voir les alertes</button>
+        <div
+          class="kpi vert"
+          :class="{ 'kpi-click': peutFinances }"
+          :role="peutFinances ? 'link' : undefined"
+          :tabindex="peutFinances ? 0 : undefined"
+          :title="peutFinances ? 'Voir les finances' : undefined"
+          @click="allerVers('/admin/finances', peutFinances)"
+          @keydown.enter.prevent="allerVers('/admin/finances', peutFinances)"
+        >
+          <div class="kpi-label">CA du mois</div>
+          <div class="kpi-val">{{ formatMoney(dashboard.caMois) }} <small>FCFA</small></div>
+          <div class="kpi-sub">{{ dashboard.nbCommandesMois || 0 }} commande(s) sur le mois</div>
+          <div class="kpi-icon"><AppIcon name="wallet" :size="30" /></div>
+        </div>
+
+        <div
+          class="kpi or"
+          :class="{ 'kpi-click': peutTresorerie }"
+          :role="peutTresorerie ? 'link' : undefined"
+          :tabindex="peutTresorerie ? 0 : undefined"
+          :title="peutTresorerie ? 'Voir la trésorerie' : undefined"
+          @click="allerVers('/admin/tresorerie', peutTresorerie)"
+          @keydown.enter.prevent="allerVers('/admin/tresorerie', peutTresorerie)"
+        >
+          <div class="kpi-label">Encaissements du mois</div>
+          <div class="kpi-val">{{ formatMoney(dashboard.encaissementsMois) }} <small>FCFA</small></div>
+          <div class="kpi-sub">dont {{ formatMoney(dashboard.encaissementsJour) }} aujourd'hui</div>
+          <div class="kpi-icon"><AppIcon name="bank" :size="30" /></div>
+        </div>
+
+        <div
+          class="kpi rouge"
+          :class="{ 'kpi-click': peutFinances }"
+          :role="peutFinances ? 'link' : undefined"
+          :tabindex="peutFinances ? 0 : undefined"
+          :title="peutFinances ? 'Voir les créances' : undefined"
+          @click="allerVers('/admin/finances', peutFinances)"
+          @keydown.enter.prevent="allerVers('/admin/finances', peutFinances)"
+        >
+          <div class="kpi-label">Créances clients</div>
+          <div class="kpi-val" style="color:var(--rouge);">{{ formatMoney(dashboard.creances) }} <small>FCFA</small></div>
+          <div class="kpi-sub">
+            dont {{ formatMoney(dashboard.creancesEchues) }} échues ({{ dashboard.nbCreancesEchues || 0 }})
+          </div>
+          <div class="kpi-icon"><AppIcon name="credit-card" :size="30" /></div>
         </div>
       </div>
 
-      <!-- Résumé de la situation -->
-      <div class="panel">
-        <div class="panel-head"><h3><AppIcon name="chart-bar" :size="16" /> Résumé de la situation</h3></div>
-        <div class="panel-body" style="font-size:13px;line-height:1.8;">
-          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--gris-clair);">
-            <span style="color:var(--texte-sec);">Clients actifs</span>
-            <strong>{{ stats.clients }}</strong>
-          </div>
-          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--gris-clair);">
-            <span style="color:var(--texte-sec);">Produits en catalogue</span>
-            <strong>{{ stats.produits }}</strong>
-          </div>
-          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--gris-clair);">
-            <span style="color:var(--texte-sec);">Commandes totales</span>
-            <strong>{{ stats.commandes }}</strong>
-          </div>
-          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--gris-clair);">
-            <span style="color:var(--texte-sec);">Alertes stock</span>
-            <strong :style="{ color: stats.alertes > 0 ? 'var(--rouge)' : 'var(--vert)' }">{{ stats.alertes }}</strong>
-          </div>
-          <div style="display:flex;justify-content:space-between;padding:6px 0;">
-            <span style="color:var(--texte-sec);">Base de données</span>
-            <strong style="color:var(--c-text);"><AppIcon name="check-circle" :size="16" style="color:var(--c-success);" /> Connectée</strong>
+      <!-- À traiter -->
+      <div class="panel" style="margin-bottom:16px;">
+        <div class="panel-head"><h3><AppIcon name="clipboard" :size="16" /> À traiter</h3></div>
+        <div class="panel-body">
+          <div class="task-grid">
+            <button
+              type="button"
+              class="task-tile"
+              :disabled="!peutCommandes"
+              @click="allerVers('/admin/commandes', peutCommandes)"
+            >
+              <span class="task-val">{{ dashboard.commandesAValider || 0 }}</span>
+              <span class="task-lbl">Commandes à valider</span>
+            </button>
+            <button
+              type="button"
+              class="task-tile"
+              :disabled="!peutCommandes"
+              @click="allerVers('/admin/commandes', peutCommandes)"
+            >
+              <span class="task-val">{{ dashboard.commandesAPreparer || 0 }}</span>
+              <span class="task-lbl">Commandes à préparer</span>
+            </button>
+            <button
+              type="button"
+              class="task-tile"
+              :disabled="!peutCommandes"
+              @click="allerVers('/admin/commandes', peutCommandes)"
+            >
+              <span class="task-val">{{ dashboard.commandesALivrer || 0 }}</span>
+              <span class="task-lbl">Commandes à livrer</span>
+            </button>
+            <button
+              type="button"
+              class="task-tile"
+              :class="{ 'task-danger': (dashboard.nbProduitsRupture || 0) > 0 }"
+              :disabled="!routeStock"
+              @click="allerVers(routeStock, !!routeStock)"
+            >
+              <span class="task-val">{{ dashboard.nbProduitsRupture || 0 }}</span>
+              <span class="task-lbl">Produits en rupture</span>
+            </button>
+            <button
+              type="button"
+              class="task-tile"
+              :class="{ 'task-warn': (dashboard.nbProduitsStockFaible || 0) > 0 }"
+              :disabled="!routeStock"
+              @click="allerVers(routeStock, !!routeStock)"
+            >
+              <span class="task-val">{{ dashboard.nbProduitsStockFaible || 0 }}</span>
+              <span class="task-lbl">Produits en stock faible</span>
+            </button>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Graphique d'activité -->
-    <div class="panel">
-      <div class="panel-head"><h3><AppIcon name="trending-up" :size="16" /> Activité récente</h3></div>
-      <div class="panel-body">
-        <div style="display:flex;align-items:flex-end;gap:8px;height:120px;padding:0 4px;">
-          <div v-for="(bar, i) in chartBars" :key="i" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;">
-            <div style="font-size:10px;font-weight:700;color:var(--bleu-fonce);">{{ bar.val > 0 ? bar.val : '' }}</div>
-            <div :style="{ width: '100%', height: Math.max(4, (bar.val / maxBar) * 100) + 'px', background: bar.val > 0 ? 'linear-gradient(180deg, var(--c-blue), var(--c-blue-700))' : 'var(--gris-bord)', borderRadius: '4px 4px 0 0', transition: 'height 0.5s' }"></div>
-            <div style="font-size:10px;color:var(--texte-sec);">{{ bar.label }}</div>
+      <div class="grid-2">
+        <!-- Activité 7 jours (réelle, basée sur les commandes livrées) -->
+        <div class="panel">
+          <div class="panel-head"><h3><AppIcon name="chart-bar" :size="16" /> Activité des 7 derniers jours (CA livré)</h3></div>
+          <div class="panel-body">
+            <div v-if="activite.length" class="chart-bars">
+              <div
+                v-for="jour in activite"
+                :key="jour.date"
+                class="chart-col"
+                :title="`${jour.label} : ${formatMoney(jour.ca)} FCFA — ${jour.nb} commande(s) livrée(s)`"
+              >
+                <div class="chart-val">{{ jour.ca > 0 ? formatCourt(jour.ca) : '' }}</div>
+                <div class="chart-track">
+                  <div class="chart-bar" :style="{ height: hauteurBar(jour.ca) + '%' }"></div>
+                </div>
+                <div class="chart-label">{{ jour.label }}</div>
+              </div>
+            </div>
+            <div v-else class="text-center" style="color:var(--texte-sec);padding:24px;">Aucune activité sur les 7 derniers jours</div>
+          </div>
+        </div>
+
+        <!-- Performance cumulée -->
+        <div class="panel">
+          <div class="panel-head"><h3><AppIcon name="activity" :size="16" /> Performance cumulée</h3></div>
+          <div class="panel-body" style="font-size:13px;line-height:1.8;">
+            <div class="perf-row">
+              <span>Chiffre d'affaires livré</span>
+              <strong>{{ formatMoney(dashboard.ca) }} FCFA</strong>
+            </div>
+            <div class="perf-row">
+              <span>Coût d'achat</span>
+              <strong>{{ formatMoney(dashboard.coutAchat) }} FCFA</strong>
+            </div>
+            <div class="perf-row">
+              <span>Commissions & carburant</span>
+              <strong>{{ formatMoney(dashboard.commissions) }} FCFA</strong>
+            </div>
+            <div class="perf-row">
+              <span>Bénéfice</span>
+              <strong :style="{ color: (dashboard.benefice || 0) >= 0 ? 'var(--vert)' : 'var(--rouge)' }">
+                {{ formatMoney(dashboard.benefice) }} FCFA ({{ dashboard.tauxMarge || 0 }}%)
+              </strong>
+            </div>
+            <div class="perf-row">
+              <span>Valeur du stock</span>
+              <strong>{{ formatMoney(dashboard.valeurStock) }} FCFA</strong>
+            </div>
+            <div class="perf-row" style="border-bottom:0;">
+              <span>Produits au catalogue</span>
+              <strong>{{ dashboard.nbProduits || 0 }}</strong>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Dernières commandes -->
-    <div class="panel">
-      <div class="panel-head">
-        <h3><AppIcon name="clipboard" :size="15" /> Dernières commandes</h3>
-        <div class="row">
-          <button class="btn btn-ghost btn-sm" @click="exporterCommandes"><AppIcon name="download" :size="14" /> Exporter</button>
-          <button class="btn btn-ghost btn-sm" @click="$router.push('/admin/commandes')">Voir tout</button>
+      <!-- Dernières commandes -->
+      <div class="panel" style="margin-top:16px;">
+        <div class="panel-head">
+          <h3><AppIcon name="clipboard" :size="15" /> Dernières commandes</h3>
+          <div class="row">
+            <button v-if="recentCommandes.length" class="btn btn-ghost btn-sm" type="button" @click="exporterCommandes">
+              <AppIcon name="download" :size="14" /> Exporter
+            </button>
+            <button v-if="peutCommandes" class="btn btn-ghost btn-sm" type="button" @click="allerVers('/admin/commandes', peutCommandes)">
+              Voir tout
+            </button>
+          </div>
+        </div>
+        <div class="panel-body" style="padding:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'clientNom' }" @click="toggleSort('clientNom')">Client <AppIcon v-if="sortKey === 'clientNom'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'total' }" @click="toggleSort('total')">Montant <AppIcon v-if="sortKey === 'total'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'statut' }" @click="toggleSort('statut')">Statut <AppIcon v-if="sortKey === 'statut'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'paiementStatut' }" @click="toggleSort('paiementStatut')">Paiement <AppIcon v-if="sortKey === 'paiementStatut'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in sortedCommandes" :key="c.id">
+                <td><strong>{{ c.num }}</strong></td>
+                <td>{{ c.clientNom }}</td>
+                <td><strong>{{ formatMoney(c.total) }} FCFA</strong></td>
+                <td><span class="badge" :class="statutBadge(c.statut)">{{ c.statut }}</span></td>
+                <td><span class="badge" :class="paiementBadge(c.paiementStatut)">{{ c.paiementStatut }}</span></td>
+              </tr>
+              <tr v-if="!sortedCommandes.length">
+                <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:20px;">Aucune commande enregistrée</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
-      <div class="panel-body" style="padding:0;">
-        <table v-if="!loading">
-          <thead>
-            <tr>
-              <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'clientNom' }" @click="toggleSort('clientNom')">Client <AppIcon v-if="sortKey === 'clientNom'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
-              <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'total' }" @click="toggleSort('total')">Montant <AppIcon v-if="sortKey === 'total'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
-              <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'statut' }" @click="toggleSort('statut')">Statut <AppIcon v-if="sortKey === 'statut'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
-              <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'paiementStatut' }" @click="toggleSort('paiementStatut')">Paiement <AppIcon v-if="sortKey === 'paiementStatut'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="c in sortedCommandes" :key="c.id">
-              <td>{{ c.clientNom }}</td>
-              <td><strong>{{ formatMoney(c.total) }} FCFA</strong></td>
-              <td><span class="badge" :class="statutBadge(c.statut)">{{ c.statut }}</span></td>
-              <td><span class="badge" :class="paiementBadge(c.paiementStatut)">{{ c.paiementStatut }}</span></td>
-            </tr>
-            <tr v-if="!sortedCommandes.length">
-              <td colspan="4" class="text-center" style="color:var(--texte-sec);padding:20px;">Aucune commande enregistrée</td>
-            </tr>
-          </tbody>
-        </table>
-        <div v-else class="text-center" style="padding:40px;color:var(--texte-sec);">Chargement des commandes…</div>
-      </div>
-    </div>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '../../services/api';
+import AppIcon from '../../components/common/AppIcon.vue';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
 import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 
 const router = useRouter();
-const stats = ref({ clients: 0, produits: 0, commandes: 0, alertes: 0 });
+const auth = useAuthStore();
+
+const dashboard = ref({});
 const recentCommandes = ref([]);
 const loading = ref(true);
-const healthIndicators = ref([
-  { icon: 'store', label: 'Clients', value: '0', color: 'var(--c-heading)', status: 'Actifs' },
-  { icon: 'package', label: 'Stock', value: '0', color: 'var(--c-heading)', status: 'Produits' },
-  { icon: 'cart', label: 'Commandes', value: '0', color: 'var(--c-heading)', status: 'Total' },
-  { icon: 'alert-triangle', label: 'Alertes', value: '0', color: 'var(--c-heading)', status: 'À traiter' },
-]);
-const chartBars = ref([
-  { label: 'Lun', val: 0 },
-  { label: 'Mar', val: 0 },
-  { label: 'Mer', val: 0 },
-  { label: 'Jeu', val: 0 },
-  { label: 'Ven', val: 0 },
-  { label: 'Sam', val: 0 },
-  { label: 'Dim', val: 0 },
-]);
+const erreur = ref('');
 
-const maxBar = computed(() => Math.max(...chartBars.value.map(b => b.val), 1));
+const role = computed(() => auth.user?.role);
+const peutFinances = computed(() => can(role.value, 'screen.finances'));
+const peutTresorerie = computed(() => can(role.value, 'screen.tresorerie'));
+const peutCommandes = computed(() => can(role.value, 'screen.commandes'));
+const peutProduits = computed(() => can(role.value, 'screen.produits'));
+const peutAlertes = computed(() => can(role.value, 'screen.alertes'));
 
-// Phase 4 — tri + export du tableau « Dernières commandes »
+const routeStock = computed(() => {
+  if (peutProduits.value) return '/admin/produits';
+  if (peutAlertes.value) return '/admin/alertes';
+  return '';
+});
+
+const activite = computed(() => dashboard.value.activite7Jours || []);
+const maxCa = computed(() => Math.max(...activite.value.map((j) => Number(j.ca || 0)), 1));
+
+function hauteurBar(ca) {
+  const valeur = Number(ca || 0);
+  if (valeur <= 0) return 0;
+  return Math.max(4, Math.round((valeur / maxCa.value) * 100));
+}
+
+function formatCourt(n) {
+  const v = Number(n || 0);
+  if (v >= 1000000) return `${(v / 1000000).toFixed(1).replace('.', ',')}M`;
+  if (v >= 1000) return `${Math.round(v / 1000)}k`;
+  return String(Math.round(v));
+}
+
 const columnKeyMap = {
   clientNom: (c) => c.clientNom,
   total: (c) => c.total,
@@ -172,60 +289,171 @@ const columnKeyMap = {
 };
 const { sortKey, sortDir, toggleSort, sorted: sortedCommandes } = useTableSort(recentCommandes, columnKeyMap);
 
-async function exporterCommandes() {
-  exporterLignesCSV('dashboard-commandes', sortedCommandes.value, ['id', 'clientNom', 'total', 'statut', 'paiementStatut']);
+function exporterCommandes() {
+  exporterLignesCSV('dashboard-commandes', sortedCommandes.value, ['id', 'num', 'clientNom', 'total', 'statut', 'paiementStatut']);
 }
 
-onMounted(async () => {
+function allerVers(path, autorise) {
+  if (autorise && path) router.push(path);
+}
+
+async function charger() {
+  loading.value = true;
+  erreur.value = '';
   try {
-    const [clients, produits, commandes, alertes, recentCmds] = await Promise.all([
-      api.get('/clients?limit=1'),
-      api.get('/produits?limit=1'),
-      api.get('/commandes?limit=1'),
-      api.get('/produits/alertes'),
-      api.get('/commandes?limit=5'),
-    ]);
-    stats.value.clients = clients.data.meta?.total || 0;
-    stats.value.produits = produits.data.meta?.total || 0;
-    stats.value.commandes = commandes.data.meta?.total || 0;
-    stats.value.alertes = alertes.data.total || 0;
-    recentCommandes.value = recentCmds.data.data || [];
-
-    // Update health indicators
-    healthIndicators.value[0].value = stats.value.clients;
-    healthIndicators.value[1].value = stats.value.produits;
-    healthIndicators.value[2].value = stats.value.commandes;
-    healthIndicators.value[3].value = stats.value.alertes;
-    healthIndicators.value[3].color = 'var(--c-heading)';
-    healthIndicators.value[3].status = stats.value.alertes > 0 ? 'À traiter' : 'OK';
-
-    // Simulate chart data from recent commands
-    const days = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-    const today = new Date();
-    const weekData = {};
-    days.forEach(d => weekData[d] = 0);
-    recentCommandes.value.forEach(c => {
-      const d = new Date(c.date);
-      const dayName = days[d.getDay()];
-      weekData[dayName] = (weekData[dayName] || 0) + (c.total || 0);
-    });
-    chartBars.value = days.map(d => ({ label: d, val: weekData[d] || 0 }));
-
+    const requetes = [api.get('/finances/dashboard')];
+    if (peutCommandes.value) requetes.push(api.get('/commandes?limit=5'));
+    const [finRes, cmdRes] = await Promise.all(requetes);
+    dashboard.value = finRes.data || {};
+    recentCommandes.value = cmdRes?.data?.data || [];
   } catch (err) {
-    console.error(err);
+    dashboard.value = {};
+    recentCommandes.value = [];
+    erreur.value = err.response?.data?.message || 'Impossible de charger le tableau de bord. Vérifiez votre connexion et réessayez.';
   } finally {
     loading.value = false;
   }
-});
+}
 
-function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
+onMounted(charger);
+
+function formatMoney(n) { return Math.round(Number(n || 0)).toLocaleString('fr-FR'); }
 function statutBadge(s) {
   const map = { 'BROUILLON': 'badge-gris', 'EN_ATTENTE_VALIDATION': 'badge-or', 'VALIDEE': 'badge-bleu', 'EN_PREPARATION': 'badge-or', 'PRETE': 'badge-bleu', 'EXPEDIEE': 'badge-bleu', 'LIVREE': 'badge-vert', 'ANNULEE': 'badge-rouge' };
   return map[s] || 'badge-gris';
 }
 function paiementBadge(s) {
-  if (s === 'PAYE_COMPTANT') return 'badge-vert';
-  if (s === 'PARTIELLEMENT_PAYE') return 'badge-or';
+  if (s === 'PAYE_COMPTANT' || s === 'PAYE') return 'badge-vert';
+  if (s === 'PARTIELLEMENT_PAYE' || s === 'PARTIEL') return 'badge-or';
   return 'badge-rouge';
 }
 </script>
+
+<style scoped>
+.kpi-val small {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.kpi-click {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpi-click:hover,
+.kpi-click:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+  outline: none;
+}
+
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.task-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--gris-bord, rgba(148, 163, 184, 0.25));
+  background: var(--gris-bg, rgba(148, 163, 184, 0.08));
+  color: var(--c-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.task-tile:hover:not(:disabled),
+.task-tile:focus-visible:not(:disabled) {
+  border-color: var(--bleu, #3d5afe);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.task-tile:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.task-val {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.task-lbl {
+  font-size: 12px;
+  color: var(--texte-sec, #94a3b8);
+}
+
+.task-danger .task-val { color: var(--rouge, #ef4444); }
+.task-warn .task-val { color: var(--orange, #f59e0b); }
+
+.chart-bars {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 150px;
+  padding: 0 4px;
+}
+
+.chart-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+.chart-val {
+  height: 16px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--bleu-fonce, #1e3a8a);
+  white-space: nowrap;
+}
+
+.chart-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.chart-bar {
+  width: 70%;
+  max-width: 42px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--c-blue, #3d5afe), var(--c-blue-700, #1e3a8a));
+  transition: height 0.4s ease;
+  min-height: 0;
+}
+
+.chart-label {
+  font-size: 10px;
+  color: var(--texte-sec, #94a3b8);
+  white-space: nowrap;
+}
+
+.perf-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--gris-clair, rgba(148, 163, 184, 0.2));
+}
+
+.perf-row span {
+  color: var(--texte-sec, #94a3b8);
+}
+</style>

@@ -1,11 +1,16 @@
 <template>
   <div>
     <div class="toolbar">
-      <input class="search-bar" placeholder="Rechercher un produit..." v-model="search" @input="filterProduits">
+      <input class="search-bar" placeholder="Rechercher un produit..." v-model="search" aria-label="Rechercher un produit">
       <div class="row">
-        <button class="btn btn-ghost" @click="exporterProduits" :disabled="loading"><AppIcon name="download" :size="15" /> Exporter</button>
-        <button class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouveau produit</button>
+        <button class="btn btn-ghost" @click="exporterProduits" :disabled="loading || !produits.length"><AppIcon name="download" :size="15" /> Exporter</button>
+        <button v-if="peutCreer" class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouveau produit</button>
       </div>
+    </div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="loadProduits">Réessayer</button>
     </div>
     <div v-if="alertes.ruptures.length || alertes.faibles.length" id="stock-alerts-box" class="alert alert-stock" style="align-items:flex-start;">
       <AppIcon name="alert-triangle" :size="16" style="margin-top:2px;" />
@@ -37,7 +42,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="p in sortedProduits" :key="p.id">
+          <tr v-for="p in produits" :key="p.id">
             <td><strong>{{ p.nom }}</strong><br><small style="color:var(--texte-sec);">{{ p.ref }}</small></td>
             <td>
               <span class="prod-thumb" :class="{ 'is-empty': !imageProduit(p) || brokenImages[p.id] }">
@@ -57,29 +62,32 @@
             <td><span style="font-weight:700;color:var(--c-text);">{{ p.marge }}%</span></td>
             <td>
               <span style="font-weight:700;" :style="{ color: p.stock <= p.seuilAlerte ? 'var(--rouge)' : 'var(--c-text)' }">{{ p.stock }}</span>
-              <div style="display:flex;gap:4px;margin-top:4px;">
+              <div v-if="peutStock" style="display:flex;gap:4px;margin-top:4px;">
                 <button class="btn btn-ghost btn-sm" @click="updateStock(p, -1)" title="Retirer"><AppIcon name="minus" :size="14" /></button>
                 <button class="btn btn-success btn-sm" @click="updateStock(p, 1)" title="Ajouter"><AppIcon name="plus" :size="14" /></button>
               </div>
             </td>
             <td>{{ p.seuilAlerte }}</td>
             <td class="gap-8">
-              <button class="btn btn-edit btn-sm" @click="editProduit(p)"><AppIcon name="pencil" :size="15" /> Modifier</button>
-              <button class="btn btn-delete btn-sm" @click="deleteProduit(p.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
+              <template v-if="peutModifier || peutSupprimer">
+                <button v-if="peutModifier" class="btn btn-edit btn-sm" @click="editProduit(p)"><AppIcon name="pencil" :size="15" /> Modifier</button>
+                <button v-if="peutSupprimer" class="btn btn-delete btn-sm" @click="deleteProduit(p.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
+              </template>
+              <span v-else style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
             </td>
           </tr>
-          <tr v-if="!filteredProduits.length">
+          <tr v-if="!produits.length">
             <td colspan="9">
               <BaseEmptyState
                 compact
-                :icon="search ? 'search' : 'package'"
-                :title="search ? 'Aucun produit trouvé' : 'Aucun produit enregistré'"
-                :text="search ? 'Aucun résultat pour « ' + search + ' ». Essayez un autre mot-clé.' : 'Ajoutez votre premier produit pour suivre vos prix et votre stock.'"
+                :icon="rechercheActive ? 'search' : 'package'"
+                :title="rechercheActive ? 'Aucun produit trouvé' : 'Aucun produit enregistré'"
+                :text="rechercheActive ? 'Aucun résultat pour « ' + termeRecherche + ' ». Essayez un autre mot-clé.' : 'Ajoutez votre premier produit pour suivre vos prix et votre stock.'"
               >
-                <button v-if="search" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
+                <button v-if="rechercheActive" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
                   <AppIcon name="x" :size="14" /> Effacer la recherche
                 </button>
-                <button v-else type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
+                <button v-else-if="peutCreer" type="button" class="btn btn-nouveau btn-sm" @click="openForm()">
                   <AppIcon name="plus" :size="14" /> Nouveau produit
                 </button>
               </BaseEmptyState>
@@ -87,6 +95,9 @@
           </tr>
         </tbody>
       </table>
+      <div v-if="!loading" class="panel-foot">
+        <BasePagination v-if="total > 0" :page="page" :total="total" :totalPages="totalPages" :perPage="perPage" @update:page="page = $event" />
+      </div>
     </div>
 
     <!-- Modal produit -->
@@ -228,15 +239,25 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue';
 import api from '../../services/api';
-import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
 import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
+import BasePagination from '../../components/common/BasePagination.vue';
 import TableSkeleton from '../../components/common/TableSkeleton.vue';
 import { compresserImage, resolveImageUrl } from '../../utils/images';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const role = computed(() => auth.user?.role);
+const peutCreer = computed(() => can(role.value, 'produits.create'));
+const peutModifier = computed(() => can(role.value, 'produits.edit'));
+const peutSupprimer = computed(() => can(role.value, 'produits.delete'));
+const peutStock = computed(() => can(role.value, 'produits.stock'));
+const peutAlertes = computed(() => can(role.value, 'produits.alertes'));
 
 const { toast } = useToast();
 const { confirm } = useConfirm();
@@ -245,9 +266,15 @@ const produits = ref([]);
 const brokenImages = ref({});
 const alertes = ref({ ruptures: [], faibles: [], total: 0 });
 const loading = ref(true);
+const erreur = ref('');
 const showForm = ref(false);
 const editing = ref(null);
 const search = ref('');
+const page = ref(1);
+const perPage = 10;
+const total = ref(0);
+const sortKey = ref('nom');
+const sortDir = ref('asc');
 const form = ref({ nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '', imageUrl: '' });
 const photoInput = ref(null);
 const photoExistante = ref('');
@@ -332,39 +359,82 @@ async function confirmerAjustementStock() {
   }
 }
 
-const filteredProduits = computed(() => {
-  if (!search.value) return produits.value;
-  const q = search.value.toLowerCase();
-  return produits.value.filter(p => (p.nom || '').toLowerCase().includes(q) || (p.categorie || '').toLowerCase().includes(q) || (p.ref || '').toLowerCase().includes(q));
-});
+const termeRecherche = computed(() => search.value.trim());
+const rechercheActive = computed(() => termeRecherche.value.length > 0);
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage)));
 
-const columnKeyMap = {
-  nom: (p) => p.nom,
-  categorie: (p) => p.categorie,
-  prixVente: (p) => p.prixVente,
-  marge: (p) => p.marge,
-  stock: (p) => p.stock,
-  seuilAlerte: (p) => p.seuilAlerte,
-};
-const { sortKey, sortDir, toggleSort, sorted: sortedProduits } = useTableSort(filteredProduits, columnKeyMap);
+let searchTimer = null;
+let requeteId = 0;
 
-async function exporterProduits() {
-  exporterLignesCSV('produits', sortedProduits.value, ['id', 'nom', 'ref', 'categorie', 'prixAchat', 'prixVente', 'marge', 'stock', 'seuilAlerte']);
+function rechargerDepuisPage1() {
+  if (page.value !== 1) page.value = 1;
+  else loadProduits();
 }
 
-onMounted(loadProduits);
+function toggleSort(col) {
+  if (sortKey.value === col) sortDir.value = sortDir.value === 'asc' ? 'desc' : 'asc';
+  else {
+    sortKey.value = col;
+    sortDir.value = 'asc';
+  }
+  rechargerDepuisPage1();
+}
+
+async function exporterProduits() {
+  exporterLignesCSV('produits', produits.value, ['id', 'nom', 'ref', 'categorie', 'prixAchat', 'prixVente', 'marge', 'stock', 'seuilAlerte']);
+}
+
+onMounted(() => {
+  loadProduits();
+  if (peutAlertes.value) chargerAlertes();
+});
+
+watch(search, () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => rechargerDepuisPage1(), 300);
+});
+
+watch(page, () => loadProduits());
+
+onBeforeUnmount(() => {
+  clearTimeout(searchTimer);
+  requeteId += 1;
+});
+
+async function chargerAlertes() {
+  if (!peutAlertes.value) return;
+  try {
+    const { data } = await api.get('/produits/alertes');
+    alertes.value = {
+      ruptures: Array.isArray(data?.ruptures) ? data.ruptures : [],
+      faibles: Array.isArray(data?.faibles) ? data.faibles : [],
+      total: data?.total || 0,
+    };
+  } catch {
+    // Les alertes sont secondaires : on n'empêche pas l'affichage de la liste.
+  }
+}
 
 async function loadProduits() {
+  const id = ++requeteId;
   loading.value = true;
+  erreur.value = '';
   try {
-    const [prodRes, alertRes] = await Promise.all([
-      api.get('/produits?limit=200'),
-      api.get('/produits/alertes'),
-    ]);
-    produits.value = prodRes.data.data || [];
-    alertes.value = alertRes.data || { ruptures: [], faibles: [], total: 0 };
-  } catch (err) { console.error(err); }
-  finally { loading.value = false; }
+    const params = { page: page.value, limit: perPage, sort: sortKey.value, order: sortDir.value };
+    const q = termeRecherche.value;
+    if (q) params.search = q;
+    const { data } = await api.get('/produits', { params });
+    if (id !== requeteId) return;
+    produits.value = data.data || [];
+    total.value = data.meta?.total || 0;
+  } catch (err) {
+    if (id !== requeteId) return;
+    produits.value = [];
+    total.value = 0;
+    erreur.value = err.response?.data?.message || 'Impossible de charger les produits. Vérifiez votre connexion et réessayez.';
+  } finally {
+    if (id === requeteId) loading.value = false;
+  }
 }
 
 function openForm() {
@@ -484,7 +554,11 @@ async function saveProduit() {
 async function deleteProduit(id) {
   const ok = await confirm({ message: 'Supprimer ce produit ?', danger: true });
   if (!ok) return;
-  try { await api.delete(`/produits/${id}`); loadProduits(); } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
+  try {
+    await api.delete(`/produits/${id}`);
+    if (produits.value.length === 1 && page.value > 1) page.value -= 1;
+    else loadProduits();
+  } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
 
 async function updateStock(p, delta) {

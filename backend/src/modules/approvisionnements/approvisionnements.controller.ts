@@ -11,7 +11,7 @@ export class ApprovisionnementsController {
   constructor(private service: ApprovisionnementsService) {}
 
   @Get('suggestions')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK', 'COMPTABLE')
   getSuggestions(@Req() req: any) {
     return this.service.getSuggestions(req.user.tenantId);
   }

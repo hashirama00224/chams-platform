@@ -10,6 +10,12 @@
       <button class="btn btn-ghost" @click="charger" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
     </div>
 
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="charger">Réessayer</button>
+    </div>
+
     <div class="stat-row" style="margin-bottom:16px;">
       <div class="stat-item"><div class="val">{{ clients.length }}</div><div class="lbl">Clients actifs</div></div>
       <div class="stat-item"><div class="val">{{ joignables }}</div><div class="lbl">Avec numéro WhatsApp</div></div>
@@ -155,6 +161,7 @@ const message = ref('');
 const lien = ref(null);
 const loading = ref(false);
 const retour = ref('');
+const erreur = ref('');
 
 const joignables = computed(() => clients.value.filter((c) => !!c.tel).length);
 const clientsAvecSolde = computed(() => clients.value.filter((c) => c.solde > 0).length);
@@ -186,6 +193,7 @@ watch(
 
 async function charger() {
   loading.value = true;
+  erreur.value = '';
   try {
     const [clientsRes, modelesRes, historiqueRes] = await Promise.all([
       api.get('/whatsapp/clients'),
@@ -196,7 +204,7 @@ async function charger() {
     modeles.value = modelesRes.data || [];
     historique.value = historiqueRes.data || [];
   } catch (err) {
-    retour.value = '';
+    erreur.value = err.response?.data?.message || 'Impossible de charger WhatsApp.';
   } finally {
     loading.value = false;
   }

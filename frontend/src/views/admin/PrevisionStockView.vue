@@ -3,6 +3,12 @@
     <h2 class="section-title"><AppIcon name="sparkles" :size="20" /> Prévision de Stock</h2>
     <p style="color:var(--texte-sec);font-size:13px;margin-bottom:16px;">Basé sur la cadence de vente réelle des 30 derniers jours.</p>
 
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="charger">Réessayer</button>
+    </div>
+
     <div class="stat-row" style="margin-bottom:20px;">
       <div class="stat-item"><div class="val">{{ counts.critique }}</div><div class="lbl">Rupture dans -7 jours</div></div>
       <div class="stat-item"><div class="val">{{ counts.alerte }}</div><div class="lbl">Rupture dans 8-15 jours</div></div>
@@ -23,6 +29,9 @@
           </tr>
         </thead>
         <tbody>
+          <tr v-if="loading">
+            <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement de la prévision…</td>
+          </tr>
           <tr v-for="l in sortedPrevision" :key="l.p.id">
             <td>
               <AppIcon
@@ -38,7 +47,7 @@
             <td style="text-align:center;">{{ l.dateAffiche }}</td>
             <td style="text-align:center;">{{ l.qteRecommandee > 0 ? l.qteRecommandee : '—' }}</td>
           </tr>
-          <tr v-if="!sortedPrevision.length">
+          <tr v-if="!loading && !sortedPrevision.length">
             <td colspan="6" class="text-center" style="color:var(--texte-sec);padding:24px;">Aucun produit enregistré</td>
           </tr>
         </tbody>
@@ -55,6 +64,7 @@ import { useTableSort } from '../../composables/useTableSort';
 const produits = ref([]);
 const ventesParProduit = ref({});
 const loading = ref(true);
+const erreur = ref('');
 
 const prevision = computed(() => {
   const now = new Date();
@@ -110,8 +120,11 @@ const counts = computed(() => {
   return { critique, alerte, warning, ok };
 });
 
-onMounted(async () => {
+onMounted(charger);
+
+async function charger() {
   loading.value = true;
+  erreur.value = '';
   try {
     const [prodRes, cmdRes] = await Promise.all([
       api.get('/produits?limit=200'),
@@ -129,9 +142,11 @@ onMounted(async () => {
       });
     });
     ventesParProduit.value = vp;
-  } catch (err) { console.error(err); }
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Impossible de charger la prévision de stock.';
+  }
   finally { loading.value = false; }
-});
+}
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }
 function formatDate(d) {

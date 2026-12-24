@@ -1,5 +1,11 @@
 <template>
   <div>
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:16px;align-items:center;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+      <button type="button" class="btn btn-ghost btn-sm" @click="charger">Réessayer</button>
+    </div>
+
     <div class="kpi-grid">
       <div class="kpi bleu">
         <div class="kpi-label">CA total</div>
@@ -126,6 +132,7 @@ const synthese = ref([]);
 const creances = ref([]);
 const topClients = ref([]);
 const loading = ref(true);
+const erreur = ref('');
 
 const syntheseColumns = {
   mois: (m) => m?.mois,
@@ -150,8 +157,11 @@ const topClientsColumns = {
 };
 const { sortKey: sortKeyTopClients, sortDir: sortDirTopClients, toggleSort: toggleSortTopClients, sorted: sortedTopClients } = useTableSort(topClients, topClientsColumns);
 
-onMounted(async () => {
+onMounted(charger);
+
+async function charger() {
   loading.value = true;
+  erreur.value = '';
   try {
     const [d, s, c, t] = await Promise.all([
       api.get('/finances/dashboard'),
@@ -163,9 +173,11 @@ onMounted(async () => {
     synthese.value = s.data || [];
     creances.value = c.data || [];
     topClients.value = t.data || [];
-  } catch (err) { console.error(err); }
+  } catch (err) {
+    erreur.value = err.response?.data?.message || 'Impossible de charger les données financières.';
+  }
   finally { loading.value = false; }
-});
+}
 
 async function exporterSynthese() {
   exporterLignesCSV('finances-synthese', sortedSynthese.value, ['mois', 'ca', 'achats', 'benefice', 'marge']);

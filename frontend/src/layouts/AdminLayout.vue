@@ -40,8 +40,8 @@
               :key="item.path"
               type="button"
               class="nav-item"
-              :class="{ active: $route.path === item.path }"
-              :aria-current="$route.path === item.path ? 'page' : undefined"
+              :class="{ active: estActif(item) }"
+              :aria-current="estActif(item) ? 'page' : undefined"
               :data-tip="item.label"
               @click="navigate(item.path)"
             >
@@ -212,6 +212,7 @@ const route = useRoute();
 const auth = useAuthStore();
 
 // Chaque entrée est filtrée selon les permissions d'écran (source unique : config/permissions.js).
+// Les espaces regroupés (prefix: true) restent actifs sur tous leurs onglets.
 const sections = [
   {
     titre: 'Principal',
@@ -223,23 +224,17 @@ const sections = [
     ],
   },
   {
-    titre: 'Logistique',
+    titre: 'Commercial',
     items: [
-      { path: '/admin/fournisseurs', icon: 'factory', label: 'Fournisseurs', perm: 'screen.fournisseurs' },
-      { path: '/admin/achats', icon: 'clipboard', label: 'Approvisionnements', perm: 'screen.achats' },
-      { path: '/admin/commandes-fournisseur', icon: 'truck', label: 'Commandes fournisseur', perm: 'screen.approvisionnements' },
-      { path: '/admin/livraisons', icon: 'truck', label: 'Livraisons', perm: 'screen.livraisons' },
-      { path: '/admin/tournees', icon: 'map', label: 'Mes tournées', perm: 'screen.tournees' },
+      { path: '/admin/relation-client', icon: 'users', label: 'Relation client', perm: 'screen.relation-client', prefix: true },
+      { path: '/admin/documents', icon: 'file-text', label: 'Documents', perm: 'screen.documents', prefix: true },
     ],
   },
   {
-    titre: 'Documents',
+    titre: 'Logistique',
     items: [
-      { path: '/admin/rapport', icon: 'file-text', label: 'Rapport mensuel', perm: 'screen.rapport' },
-      { path: '/admin/bons-livraison', icon: 'receipt', label: 'Bons de livraison', perm: 'screen.bons-livraison' },
-      { path: '/admin/proformas', icon: 'file-stack', label: 'Factures proforma', perm: 'screen.proformas' },
-      { path: '/admin/proposition', icon: 'file-text', label: 'Proposition commerciale', perm: 'screen.proposition' },
-      { path: '/admin/whatsapp', icon: 'message', label: 'WhatsApp clients', perm: 'screen.whatsapp' },
+      { path: '/admin/livraisons', icon: 'truck', label: 'Livraisons & tournées', perm: 'screen.livraisons', prefix: true },
+      { path: '/admin/achats', icon: 'clipboard', label: 'Achats & fournisseurs', perm: 'screen.achats', prefix: true },
     ],
   },
   {
@@ -247,40 +242,33 @@ const sections = [
     items: [
       { path: '/admin/finances', icon: 'wallet', label: 'Finances', perm: 'screen.finances' },
       { path: '/admin/tresorerie', icon: 'bank', label: 'Trésorerie', perm: 'screen.tresorerie' },
-      { path: '/admin/comptabilite', icon: 'book', label: 'Comptabilité', perm: 'screen.comptabilite' },
-      { path: '/admin/ecritures', icon: 'pencil', label: 'Écritures', perm: 'screen.ecritures' },
-      { path: '/admin/grand-livre', icon: 'book', label: 'Grand livre', perm: 'screen.grand-livre' },
-      { path: '/admin/bilan', icon: 'chart-bar', label: 'Bilan', perm: 'screen.bilan' },
-    ],
-  },
-  {
-    titre: 'Outils',
-    items: [
-      { path: '/admin/alertes', icon: 'bell', label: 'Alertes', perm: 'screen.alertes' },
-      { path: '/admin/notifications', icon: 'inbox', label: 'Notifications', perm: 'screen.notifications' },
-      { path: '/admin/suggestions', icon: 'sparkles', label: 'Suggestions', perm: 'screen.suggestions' },
-      { path: '/admin/recherche', icon: 'search', label: 'Recherche', perm: 'screen.recherche' },
-      { path: '/admin/exports', icon: 'upload', label: 'Exports', perm: 'screen.exports' },
+      { path: '/admin/comptabilite', icon: 'book', label: 'Comptabilité', perm: 'screen.comptabilite', prefix: true },
     ],
   },
   {
     titre: 'Pilotage',
     items: [
-      { path: '/admin/score-clients', icon: 'star', label: 'Score Clients', perm: 'screen.score-clients' },
-      { path: '/admin/prevision-stock', icon: 'sparkles', label: 'Prévision Stock', perm: 'screen.prevision-stock' },
       { path: '/admin/objectif', icon: 'target', label: 'Objectif CA', perm: 'screen.objectif' },
-      { path: '/admin/relances', icon: 'phone', label: 'Relances', perm: 'screen.relances' },
+      { path: '/admin/suggestions', icon: 'sparkles', label: 'Suggestions', perm: 'screen.suggestions' },
+      { path: '/admin/alertes', icon: 'bell', label: 'Alertes', perm: 'screen.alertes' },
+      { path: '/admin/notifications', icon: 'inbox', label: 'Notifications', perm: 'screen.notifications' },
     ],
   },
   {
     titre: 'Système',
     items: [
+      { path: '/admin/recherche', icon: 'search', label: 'Recherche', perm: 'screen.recherche' },
+      { path: '/admin/exports', icon: 'upload', label: 'Exports', perm: 'screen.exports' },
       { path: '/admin/utilisateurs', icon: 'users', label: 'Utilisateurs', perm: 'screen.utilisateurs' },
       { path: '/admin/parametres', icon: 'settings', label: 'Paramètres', perm: 'screen.parametres' },
       { path: '/admin/mon-compte', icon: 'user', label: 'Mon compte', perm: 'screen.mon-compte' },
     ],
   },
 ];
+
+function estActif(item, path = route.path) {
+  return path === item.path || (item.prefix && path.startsWith(`${item.path}/`));
+}
 
 const sectionsVisibles = computed(() =>
   sections
@@ -299,7 +287,7 @@ function isSectionOpen(titre) {
   if (openSections.value[titre] !== undefined) return !!openSections.value[titre];
   // Par d?faut : ouverte si elle contient la route active, sinon ouverte
   const section = sectionsVisibles.value.find((s) => s.titre === titre);
-  return section ? section.items.some((i) => i.path === route.path) || true : true;
+  return section ? section.items.some((i) => estActif(i)) || true : true;
 }
 
 function toggleSection(titre) {
@@ -311,7 +299,7 @@ function toggleSection(titre) {
 watch(
   () => route.path,
   (path) => {
-    const active = sectionsVisibles.value.find((s) => s.items.some((i) => i.path === path));
+    const active = sectionsVisibles.value.find((s) => s.items.some((i) => estActif(i, path)));
     if (active && openSections.value[active.titre] === false) {
       openSections.value = { ...openSections.value, [active.titre]: true };
       localStorage.setItem('chams-nav-open', JSON.stringify(openSections.value));
@@ -326,29 +314,32 @@ const pageTitle = computed(() => {
     '/admin/clients': 'Points de vente',
     '/admin/produits': 'Produits & Stock',
     '/admin/commandes': 'Commandes',
-    '/admin/fournisseurs': 'Fournisseurs',
-    '/admin/achats': 'Approvisionnements',
+    '/admin/relation-client': 'Relation client',
+    '/admin/relation-client/score-clients': 'Score & classement clients',
+    '/admin/relation-client/relances': 'Relances clients',
+    '/admin/relation-client/whatsapp': 'WhatsApp clients',
+    '/admin/relation-client/proposition': 'Proposition commerciale',
+    '/admin/documents': 'Documents commerciaux',
+    '/admin/documents/proformas': 'Factures proforma',
+    '/admin/documents/bons-livraison': 'Bons de livraison',
+    '/admin/documents/rapport': 'Rapport mensuel',
     '/admin/livraisons': 'Livraisons',
+    '/admin/livraisons/tournees': 'Feuilles de tournée',
+    '/admin/achats': 'Achats',
+    '/admin/achats/fournisseurs': 'Fournisseurs',
+    '/admin/achats/commandes-fournisseur': 'Commandes fournisseur',
+    '/admin/achats/prevision-stock': 'Prévision de stock',
     '/admin/finances': 'Finances',
     '/admin/tresorerie': 'Trésorerie',
     '/admin/comptabilite': 'Comptabilité',
-    '/admin/ecritures': 'Écritures comptables',
-    '/admin/grand-livre': 'Grand livre',
-    '/admin/bilan': 'Bilan comptable',
+    '/admin/comptabilite/ecritures': 'Écritures comptables',
+    '/admin/comptabilite/grand-livre': 'Grand livre',
+    '/admin/comptabilite/bilan': 'Bilan comptable',
     '/admin/alertes': 'Alertes',
+    '/admin/notifications': 'Notifications',
     '/admin/suggestions': 'Suggestions intelligentes',
     '/admin/recherche': 'Recherche universelle',
-    '/admin/score-clients': 'Score & Classement Clients',
-    '/admin/prevision-stock': 'Prévision de Stock',
     '/admin/objectif': 'Objectif CA mensuel',
-    '/admin/relances': 'Relances clients',
-    '/admin/rapport': 'Rapport mensuel',
-    '/admin/bons-livraison': 'Bons de livraison',
-    '/admin/proformas': 'Factures proforma',
-    '/admin/proposition': 'Proposition commerciale',
-    '/admin/whatsapp': 'WhatsApp clients',
-    '/admin/commandes-fournisseur': 'Commandes fournisseur',
-    '/admin/tournees': 'Feuilles de tournée',
     '/admin/exports': 'Exports de données',
     '/admin/utilisateurs': 'Gestion des utilisateurs',
     '/admin/parametres': 'Paramètres de l’entreprise',

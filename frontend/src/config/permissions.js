@@ -62,6 +62,9 @@ export const PERMISSIONS = {
     'LIVREUR',
   ],
   'screen.mon-compte': [...STAFF],
+  // Espaces regroupés (menu à onglets — Chantier 2) : union des rôles des onglets.
+  'screen.relation-client': [...ADMIN, 'COMMERCIAL', 'COMPTABLE'],
+  'screen.documents': [...ADMIN, 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR'],
 
   // ---------- Actions métier ----------
   'clients.create': ['SUPER_ADMIN', 'ADMIN', 'COMMERCIAL'],

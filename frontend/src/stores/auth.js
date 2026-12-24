@@ -30,7 +30,7 @@ export const useAuthStore = defineStore('auth', {
     homePath: (state) => {
       const role = state.user?.role;
       if (['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR'].includes(role)) return '/admin';
-      if (role === 'LIVREUR' || role === 'PREPARATEUR') return '/admin/tournees';
+      if (role === 'LIVREUR' || role === 'PREPARATEUR') return '/admin/livraisons/tournees';
       if (role === 'COMMERCIAL') return '/admin/commandes';
       if (role === 'COMPTABLE') return '/admin/finances';
       if (role === 'GESTIONNAIRE_STOCK') return '/admin/produits';

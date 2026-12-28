@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="toolbar">
-      <input class="search-bar" placeholder="Rechercher un produit..." v-model="search" aria-label="Rechercher un produit">
+      <input class="search-bar" placeholder="Rechercher (nom, référence, code-barres…)" v-model="search" aria-label="Rechercher un produit">
       <div class="row">
         <button class="btn btn-ghost" @click="exporterProduits" :disabled="loading || !produits.length"><AppIcon name="download" :size="15" /> Exporter</button>
         <button v-if="peutCreer" class="btn btn-nouveau" @click="openForm()"><AppIcon name="plus" :size="15" /> Nouveau produit</button>

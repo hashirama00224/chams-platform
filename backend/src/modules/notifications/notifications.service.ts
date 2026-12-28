@@ -175,12 +175,35 @@ export class NotificationsService {
       });
     }
 
-    // Créer les notifications
+    // Déduplication quotidienne : une même alerte n'est créée qu'une fois par jour.
+    const destinataire = userId || null;
+    let nouvelles = notifications;
     if (notifications.length > 0) {
-      await this.prisma.notification.createMany({ data: notifications });
+      const debutJour = new Date();
+      debutJour.setHours(0, 0, 0, 0);
+      const dejaCreees = await this.prisma.notification.findMany({
+        where: {
+          tenantId,
+          userId: destinataire,
+          type: { in: notifications.map((n) => n.type) },
+          createdAt: { gte: debutJour },
+        },
+        select: { type: true },
+      });
+      const typesDeja = new Set(dejaCreees.map((n) => n.type));
+      nouvelles = notifications.filter((n) => !typesDeja.has(n.type));
     }
 
-    return { generated: notifications.length, notifications };
+    // Créer les notifications
+    if (nouvelles.length > 0) {
+      await this.prisma.notification.createMany({ data: nouvelles });
+    }
+
+    return {
+      generated: nouvelles.length,
+      skipped: notifications.length - nouvelles.length,
+      notifications: nouvelles,
+    };
   }
 
   // Templates de messages WhatsApp

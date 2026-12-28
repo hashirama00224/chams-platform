@@ -108,6 +108,7 @@
               <th class="text-right">Lignes</th>
               <th class="text-right"><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'total' }" @click="toggleSort('total')">Total <AppIcon v-if="sortKey === 'total'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
               <th>Statut</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
@@ -116,13 +117,25 @@
               <td>{{ commande.fournisseur?.nom || '—' }}</td>
               <td class="text-right">{{ commande.lignes?.length || 0 }}</td>
               <td class="text-right"><strong>{{ formatMontant(commande.total) }} FCFA</strong></td>
-              <td><span class="badge badge-or">À réceptionner</span></td>
+              <td><span class="badge" :class="classeStatut(commande)">{{ libelleStatut(commande) }}</span></td>
+              <td>
+                <button
+                  v-if="peutRecevoir && statutDe(commande) !== 'RECEPTIONNEE'"
+                  class="btn btn-nouveau btn-sm"
+                  @click="openReception(commande)"
+                >
+                  <AppIcon name="truck" :size="14" /> Réceptionner
+                </button>
+                <span v-else style="font-size:12px;color:var(--texte-sec);">
+                  {{ statutDe(commande) === 'RECEPTIONNEE' ? 'Terminée' : 'Lecture seule' }}
+                </span>
+              </td>
             </tr>
             <tr v-if="loading">
-              <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:18px;">Chargement des commandes…</td>
+              <td colspan="7" class="text-center" style="color:var(--texte-sec);padding:18px;">Chargement des commandes…</td>
             </tr>
             <tr v-else-if="!sortedCommandes.length">
-              <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:18px;">
+              <td colspan="7" class="text-center" style="color:var(--texte-sec);padding:18px;">
                 Aucune commande fournisseur générée pour l'instant.
               </td>
             </tr>
@@ -130,11 +143,91 @@
         </table>
       </div>
     </div>
+
+    <!-- Réception fournisseur + scan code-barres -->
+    <div class="modal-overlay" :class="{ show: showReception }">
+      <div class="modal">
+        <div class="modal-head">
+          <h3><AppIcon name="truck" :size="16" /> Réceptionner la commande</h3>
+          <button class="close-btn" aria-label="Fermer" @click="fermerReception"><AppIcon name="x" :size="18" /></button>
+        </div>
+        <div class="modal-body">
+          <p v-if="receptionCommande" style="margin:0 0 12px;color:var(--texte-sec);font-size:13px;">
+            {{ receptionCommande.fournisseur?.nom || 'Fournisseur non renseigné' }} ·
+            {{ formatDateCourte(receptionCommande.date) }} ·
+            {{ formatMontant(receptionCommande.total) }} FCFA
+          </p>
+          <div v-if="receptionErreur" class="alert alert-rouge" style="margin-bottom:12px;">
+            <AppIcon name="alert-triangle" :size="16" /> {{ receptionErreur }}
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>Scanner un code-barres (douchette ou saisie)</label>
+            <div class="row" style="gap:8px;">
+              <input
+                ref="scanInput"
+                v-model="scanCode"
+                placeholder="Ex: 6001234567890"
+                aria-label="Code-barres du produit reçu"
+                style="flex:1;"
+                @keyup.enter="scannerCode"
+              >
+              <button type="button" class="btn btn-ghost btn-sm" @click="scannerCode" :disabled="!scanCode || scanEnCours">
+                <AppIcon :name="scanEnCours ? 'clock' : 'search'" :size="15" /> Rechercher
+              </button>
+            </div>
+            <span v-if="scanMessage" style="font-size:12px;color:var(--vert);">
+              <AppIcon name="check-circle" :size="13" /> {{ scanMessage }}
+            </span>
+            <span v-if="scanErreur" class="field-error">
+              <AppIcon name="alert-triangle" :size="13" /> {{ scanErreur }}
+            </span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Produit</th>
+                <th class="text-right">Commandé</th>
+                <th class="text-right">Déjà reçu</th>
+                <th class="text-right">Restant</th>
+                <th class="text-right" style="width:120px;">À recevoir</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="ligne in lignesReception" :key="ligne.ligneId" :class="{ 'ligne-scannee': ligne.scaneee }">
+                <td><strong>{{ ligne.produitNom }}</strong></td>
+                <td class="text-right">{{ ligne.qte }}</td>
+                <td class="text-right">{{ ligne.qteRecue }}</td>
+                <td class="text-right">{{ ligne.restant }}</td>
+                <td class="text-right">
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    :max="ligne.restant"
+                    v-model.number="ligne.aRecevoir"
+                    :disabled="ligne.restant <= 0"
+                    :aria-label="'Quantité reçue pour ' + ligne.produitNom"
+                    style="width:88px;text-align:right;padding:6px;"
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost" @click="fermerReception" :disabled="savingReception">Annuler</button>
+          <button class="btn btn-nouveau" @click="validerReception" :disabled="savingReception || !totalARecevoir">
+            <AppIcon :name="savingReception ? 'clock' : 'check-circle'" :size="15" />
+            {{ savingReception ? 'Réception…' : 'Valider la réception' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, nextTick } from 'vue';
 import api from '../../services/api';
 import { formatMontant, formatDateCourte } from '../../utils/documents';
 import { useTableSort } from '../../composables/useTableSort';
@@ -144,6 +237,7 @@ import { can } from '../../config/permissions';
 const auth = useAuthStore();
 const role = computed(() => auth.user?.role);
 const peutGenerer = computed(() => can(role.value, 'approvisionnements.generer'));
+const peutRecevoir = computed(() => can(role.value, 'approvisionnements.recevoir'));
 
 const groupes = ref([]);
 const resume = ref({ nbProduits: 0, nbFournisseurs: 0, coutTotal: 0 });
@@ -152,6 +246,45 @@ const loading = ref(true);
 const saving = ref(false);
 const message = ref('');
 const erreur = ref('');
+
+// --- Réception fournisseur + scan code-barres ---
+const showReception = ref(false);
+const receptionCommande = ref(null);
+const lignesReception = ref([]);
+const scanCode = ref('');
+const scanInput = ref(null);
+const scanMessage = ref('');
+const scanErreur = ref('');
+const scanEnCours = ref(false);
+const savingReception = ref(false);
+const receptionErreur = ref('');
+
+const totalARecevoir = computed(() =>
+  lignesReception.value.reduce((s, l) => s + Math.max(0, Math.floor(Number(l.aRecevoir) || 0)), 0),
+);
+
+function statutDe(commande) {
+  if (commande?.statutReception) return commande.statutReception;
+  const lignes = commande?.lignes || [];
+  if (!lignes.length) return 'EN_ATTENTE';
+  if (lignes.every((l) => (l.qteRecue || 0) >= l.qte)) return 'RECEPTIONNEE';
+  if (lignes.some((l) => (l.qteRecue || 0) > 0)) return 'PARTIELLE';
+  return 'EN_ATTENTE';
+}
+
+function libelleStatut(commande) {
+  return (
+    {
+      RECEPTIONNEE: 'Réceptionnée',
+      PARTIELLE: 'Partiellement reçue',
+      EN_ATTENTE: 'À réceptionner',
+    }[statutDe(commande)] || 'À réceptionner'
+  );
+}
+
+function classeStatut(commande) {
+  return statutDe(commande) === 'RECEPTIONNEE' ? 'badge-vert' : 'badge-or';
+}
 
 const commandesColumns = {
   date: (c) => c?.date,
@@ -253,4 +386,111 @@ async function generer() {
     saving.value = false;
   }
 }
+
+function openReception(commande) {
+  if (!peutRecevoir.value) return;
+  receptionCommande.value = commande;
+  receptionErreur.value = '';
+  scanCode.value = '';
+  scanMessage.value = '';
+  scanErreur.value = '';
+  lignesReception.value = (commande.lignes || []).map((l) => {
+    const qteRecue = l.qteRecue || 0;
+    const restant = Math.max(0, l.qte - qteRecue);
+    return {
+      ligneId: l.id,
+      produitId: l.produitId,
+      produitNom: l.produitNom,
+      qte: l.qte,
+      qteRecue,
+      restant,
+      aRecevoir: restant,
+      scannee: false,
+    };
+  });
+  showReception.value = true;
+  nextTick(() => scanInput.value?.focus());
+}
+
+function fermerReception() {
+  if (savingReception.value) return;
+  showReception.value = false;
+  receptionCommande.value = null;
+}
+
+async function scannerCode() {
+  const code = String(scanCode.value || '').trim();
+  if (!code || scanEnCours.value) return;
+  scanMessage.value = '';
+  scanErreur.value = '';
+  scanEnCours.value = true;
+  try {
+    const { data } = await api.get(`/produits/code-barres/${encodeURIComponent(code)}`);
+    const ligne = lignesReception.value.find((l) => l.produitId === data.id);
+    if (!ligne) {
+      scanErreur.value = `« ${data.nom} » ne fait pas partie de cette commande.`;
+    } else if (ligne.restant <= 0) {
+      scanErreur.value = `« ${data.nom} » est déjà entièrement reçu.`;
+    } else {
+      const actuel = Math.max(0, Math.floor(Number(ligne.aRecevoir) || 0));
+      ligne.aRecevoir = Math.min(ligne.restant, actuel + 1);
+      ligne.scaneee = true;
+      scanMessage.value = `« ${data.nom} » pointé (${ligne.aRecevoir}/${ligne.restant}).`;
+      setTimeout(() => { ligne.scaneee = false; }, 1500);
+    }
+  } catch (err) {
+    scanErreur.value =
+      err.response?.status === 404
+        ? 'Code-barres inconnu — aucun produit ne correspond.'
+        : err.response?.data?.message || 'Erreur lors du scan.';
+  } finally {
+    scanEnCours.value = false;
+    scanCode.value = '';
+    nextTick(() => scanInput.value?.focus());
+  }
+}
+
+async function validerReception() {
+  if (!receptionCommande.value || savingReception.value) return;
+  receptionErreur.value = '';
+  const qtes = {};
+  for (const l of lignesReception.value) {
+    const q = Math.floor(Number(l.aRecevoir) || 0);
+    if (q < 0 || q > l.restant) {
+      receptionErreur.value = `Quantité invalide pour ${l.produitNom} (max ${l.restant}).`;
+      return;
+    }
+    if (q > 0) qtes[l.produitId] = q;
+  }
+  if (!Object.keys(qtes).length) {
+    receptionErreur.value = 'Indiquez au moins une quantité reçue.';
+    return;
+  }
+  savingReception.value = true;
+  try {
+    const { data } = await api.post('/approvisionnements/recevoir', {
+      achatId: receptionCommande.value.id,
+      qtes,
+    });
+    message.value =
+      data.statut === 'RECEPTIONNEE'
+        ? `Commande entièrement réceptionnée (${data.quantiteRecue} article(s) reçu(s)).`
+        : `Réception partielle enregistrée : ${data.quantiteRecue} article(s) reçu(s), ${data.lignesRecues}/${data.totalLignes} ligne(s) complète(s).`;
+    showReception.value = false;
+    receptionCommande.value = null;
+    await charger();
+    setTimeout(() => { message.value = ''; }, 6000);
+  } catch (err) {
+    receptionErreur.value = err.response?.data?.message || 'Erreur lors de la réception.';
+  } finally {
+    savingReception.value = false;
+  }
+}
 </script>
+
+<style scoped>
+.ligne-scannee {
+  background: rgba(74, 222, 128, 0.14);
+  transition: background 0.2s ease;
+}
+</style>

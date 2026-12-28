@@ -3,7 +3,7 @@ import { ApprovisionnementsService } from './approvisionnements.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { GenererApproDto } from './dto/approvisionnement.dto';
+import { GenererApproDto, RecevoirApproDto } from './dto/approvisionnement.dto';
 
 @Controller('approvisionnements')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -26,5 +26,11 @@ export class ApprovisionnementsController {
   @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK')
   generer(@Req() req: any, @Body() dto: GenererApproDto) {
     return this.service.generer(req.user.tenantId, dto, req.user.id);
+  }
+
+  @Post('recevoir')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK')
+  async recevoir(@Req() req: any, @Body() dto: RecevoirApproDto) {
+    return this.service.recevoir(req.user.tenantId, dto.achatId, dto.qtes, req.user.id);
   }
 }

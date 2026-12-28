@@ -258,7 +258,7 @@ const sections = [
     titre: 'Système',
     items: [
       { path: '/admin/recherche', icon: 'search', label: 'Recherche', perm: 'screen.recherche' },
-      { path: '/admin/exports', icon: 'upload', label: 'Exports', perm: 'screen.exports' },
+      { path: '/admin/exports', icon: 'upload', label: 'Exports & imports', perm: 'screen.exports' },
       { path: '/admin/utilisateurs', icon: 'users', label: 'Utilisateurs', perm: 'screen.utilisateurs' },
       { path: '/admin/parametres', icon: 'settings', label: 'Paramètres', perm: 'screen.parametres' },
       { path: '/admin/mon-compte', icon: 'user', label: 'Mon compte', perm: 'screen.mon-compte' },
@@ -340,7 +340,7 @@ const pageTitle = computed(() => {
     '/admin/suggestions': 'Suggestions intelligentes',
     '/admin/recherche': 'Recherche universelle',
     '/admin/objectif': 'Objectif CA mensuel',
-    '/admin/exports': 'Exports de données',
+    '/admin/exports': 'Exports & imports de données',
     '/admin/utilisateurs': 'Gestion des utilisateurs',
     '/admin/parametres': 'Paramètres de l’entreprise',
     '/admin/mon-compte': 'Mon compte',

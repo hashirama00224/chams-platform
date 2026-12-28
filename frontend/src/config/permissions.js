@@ -88,6 +88,8 @@ export const PERMISSIONS = {
   'achats.create': ['SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK'],
   'achats.delete': ['SUPER_ADMIN', 'ADMIN'],
   'approvisionnements.generer': ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK'],
+  'approvisionnements.recevoir': ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK'],
+  'imports.csv': [...ADMIN],
 
   'livraisons.create': ['SUPER_ADMIN', 'ADMIN', 'PREPARATEUR'],
   'livraisons.terminer': ['SUPER_ADMIN', 'ADMIN', 'LIVREUR'],

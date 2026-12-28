@@ -4,6 +4,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Min,
@@ -40,4 +41,11 @@ export class GenererApproDto {
   @ValidateNested({ each: true })
   @Type(() => LigneApproDto)
   lignes?: LigneApproDto[];
+}
+
+export class RecevoirApproDto {
+  @IsString() @IsNotEmpty() achatId: string;
+
+  // Quantités reçues par produitId : { "<produitId>": 5 }
+  @IsObject() qtes: Record<string, number>;
 }

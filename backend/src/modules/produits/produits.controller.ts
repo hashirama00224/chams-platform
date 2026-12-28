@@ -38,6 +38,13 @@ export class ProduitsController {
     return this.produitsService.getAlertes(req.user.tenantId);
   }
 
+  // Scan code-barres (doit rester avant @Get(':id')).
+  @Get('code-barres/:code')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER', 'PREPARATEUR')
+  async findByCodeBarres(@Req() req: any, @Param('code') code: string) {
+    return this.produitsService.findByCodeBarres(req.user.tenantId, code);
+  }
+
   @Get(':id')
   @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER', 'CLIENT')
   async findOne(@Req() req: any, @Param('id') id: string) {

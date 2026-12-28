@@ -43,6 +43,7 @@ export class ProduitsService {
       where.OR = [
         { nom: { contains: terme, mode: 'insensitive' } },
         { ref: { contains: terme, mode: 'insensitive' } },
+        { codeBarres: { contains: terme, mode: 'insensitive' } },
         { categorie: { contains: terme, mode: 'insensitive' } },
         { fournisseur: { contains: terme, mode: 'insensitive' } },
       ];
@@ -68,6 +69,24 @@ export class ProduitsService {
   async findOne(tenantId: string, id: string) {
     const produit = await this.prisma.produit.findFirst({ where: { id, tenantId } });
     if (!produit) throw new NotFoundException('Produit non trouvé');
+    return convertDecimalToNumber(presenterProduit(produit));
+  }
+
+  /** Scan code-barres : retrouve un produit par codeBarres (ou référence en secours). */
+  async findByCodeBarres(tenantId: string, code: string) {
+    const valeur = String(code || '').trim();
+    if (!valeur) throw new NotFoundException('Code-barres manquant');
+    const produit = await this.prisma.produit.findFirst({
+      where: {
+        tenantId,
+        actif: true,
+        OR: [
+          { codeBarres: { equals: valeur, mode: 'insensitive' } },
+          { ref: { equals: valeur, mode: 'insensitive' } },
+        ],
+      },
+    });
+    if (!produit) throw new NotFoundException('Aucun produit trouvé pour ce code-barres');
     return convertDecimalToNumber(presenterProduit(produit));
   }
 

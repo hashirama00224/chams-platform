@@ -1,6 +1,7 @@
 import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthModule } from './modules/auth/auth.module';
@@ -26,6 +27,7 @@ import { ExportsModule } from './modules/exports/exports.module';
 import { PaiementsModule } from './modules/paiements/paiements.module';
 import { ObjectifsModule } from './modules/objectifs/objectifs.module';
 import { RechercheModule } from './modules/recherche/recherche.module';
+import { ImportsModule } from './modules/imports/imports.module';
 import { PrismaService } from './prisma/prisma.service';
 import { HealthController } from './common/health.controller';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
@@ -43,6 +45,8 @@ import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
         limit: Number(process.env.THROTTLE_LIMIT) || 300,
       },
     ]),
+    // Alertes automatiques quotidiennes (Chantier 3).
+    ScheduleModule.forRoot(),
     PassportModule,
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'dev-secret',
@@ -71,6 +75,7 @@ import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
     PaiementsModule,
     ObjectifsModule,
     RechercheModule,
+    ImportsModule,
   ],
   controllers: [HealthController],
   providers: [

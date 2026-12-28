@@ -156,6 +156,7 @@ export class ApprovisionnementsService {
           fournisseurId: commande.fournisseurId || null,
           total,
           modePaiement: 'CREDIT',
+          estApprovisionnement: true,
           notes:
             commande.notes ||
             'Commande fournisseur générée automatiquement (non réceptionnée)',
@@ -191,11 +192,107 @@ export class ApprovisionnementsService {
 
   async getCommandesGenerees(tenantId: string, limit = 20) {
     const achats = await this.prisma.achat.findMany({
-      where: { tenantId, notes: { contains: 'générée automatiquement' } },
+      where: {
+        tenantId,
+        OR: [
+          { estApprovisionnement: true },
+          // Compatibilité avec les commandes générées avant le marqueur dédié.
+          { notes: { contains: 'générée automatiquement' } },
+        ],
+      },
       include: { fournisseur: true, lignes: true },
       orderBy: { createdAt: 'desc' },
       take: Math.min(Math.max(limit, 1), 100),
     });
-    return convertDecimalArray(achats);
+    return convertDecimalArray(achats).map((achat: any) => ({
+      ...achat,
+      statutReception: this.statutReception(achat.lignes || []),
+    }));
+  }
+
+  private statutReception(lignes: Array<{ qte: number; qteRecue: number }>) {
+    if (!lignes.length) return 'EN_ATTENTE';
+    if (lignes.every((l) => l.qteRecue >= l.qte)) return 'RECEPTIONNEE';
+    if (lignes.some((l) => l.qteRecue > 0)) return 'PARTIELLE';
+    return 'EN_ATTENTE';
+  }
+
+  async recevoir(
+    tenantId: string,
+    achatId: string,
+    qtes: Record<string, number>,
+    utilisateurId?: string,
+  ) {
+    const achat = await this.prisma.achat.findFirst({
+      where: { id: achatId, tenantId },
+      include: { lignes: true },
+    });
+    if (!achat) throw new NotFoundException('Achat non trouvé');
+
+    const plan: Array<{ ligneId: string; produitId: string; quantite: number }> = [];
+    for (const ligne of achat.lignes) {
+      const demandee = Number(qtes?.[ligne.produitId] ?? 0);
+      if (!Number.isFinite(demandee) || demandee < 0) {
+        throw new BadRequestException(`Quantité invalide pour ${ligne.produitNom}`);
+      }
+      const quantite = Math.floor(demandee);
+      if (quantite === 0) continue;
+
+      const restante = ligne.qte - ligne.qteRecue;
+      if (restante <= 0) {
+        throw new BadRequestException(`${ligne.produitNom} est déjà entièrement reçu`);
+      }
+      if (quantite > restante) {
+        throw new BadRequestException(
+          `Quantité reçue supérieure au restant pour ${ligne.produitNom} (max ${restante})`,
+        );
+      }
+      plan.push({ ligneId: ligne.id, produitId: ligne.produitId, quantite });
+    }
+
+    if (!plan.length) throw new BadRequestException('Aucune quantité à réceptionner');
+
+    await this.prisma.$transaction(async (tx) => {
+      for (const { ligneId, produitId, quantite } of plan) {
+        await tx.ligneAchat.update({
+          where: { id: ligneId },
+          data: { qteRecue: { increment: quantite } },
+        });
+        await tx.produit.update({
+          where: { id: produitId },
+          data: { stock: { increment: quantite } },
+        });
+        await tx.mouvementStock.create({
+          data: {
+            tenantId,
+            produitId,
+            type: 'ENTREE',
+            quantite,
+            motif: `Réception achat ${achat.id}`,
+            reference: achat.id,
+            utilisateurId,
+          },
+        });
+      }
+    });
+
+    const lignes = await this.prisma.ligneAchat.findMany({ where: { achatId } });
+    const totalLignes = lignes.length;
+    const lignesRecues = lignes.filter((l) => l.qteRecue >= l.qte).length;
+    const statut = this.statutReception(lignes);
+    const quantiteRecue = plan.reduce((s, p) => s + p.quantite, 0);
+
+    await this.prisma.auditLog.create({
+      data: {
+        tenantId,
+        userId: utilisateurId || null,
+        action: 'RECEPTION_FOURNISSEUR',
+        entite: 'Achat',
+        entiteId: achatId,
+        details: { quantiteRecue, lignesRecues, totalLignes, statut },
+      },
+    });
+
+    return { achatId, lignesRecues, totalLignes, statut, quantiteRecue };
   }
 }

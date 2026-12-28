@@ -328,6 +328,7 @@ const pageTitle = computed(() => {
     '/admin/achats': 'Achats',
     '/admin/achats/fournisseurs': 'Fournisseurs',
     '/admin/achats/commandes-fournisseur': 'Commandes fournisseur',
+    '/admin/achats/mouvements-stock': 'Mouvements de stock',
     '/admin/achats/prevision-stock': 'Prévision de stock',
     '/admin/finances': 'Finances',
     '/admin/tresorerie': 'Trésorerie',

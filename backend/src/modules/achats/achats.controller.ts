@@ -31,6 +31,6 @@ export class AchatsController {
   @Delete(':id')
   @Roles('SUPER_ADMIN', 'ADMIN')
   async remove(@Req() req: any, @Param('id') id: string) {
-    return this.service.remove(req.user.tenantId, id);
+    return this.service.remove(req.user.tenantId, id, req.user.id);
   }
 }

@@ -27,8 +27,16 @@
             <td><strong>{{ formatMoney(a.total) }} FCFA</strong></td>
             <td><span class="badge badge-bleu">{{ a.modePaiement }}</span></td>
             <td>
-              <button v-if="peutSupprimer" class="btn btn-delete btn-sm" @click="deleteAchat(a.id)">Supprimer</button>
-              <span v-else style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
+              <div class="gap-8">
+                <button
+                  class="btn btn-ghost btn-sm"
+                  title="Imprimer le bon (réception ou commande fournisseur)"
+                  @click="imprimerAchat(a)"
+                >
+                  <AppIcon name="printer" :size="15" /> Imprimer
+                </button>
+                <button v-if="peutSupprimer" class="btn btn-delete btn-sm" @click="deleteAchat(a.id)">Supprimer</button>
+              </div>
             </td>
           </tr>
           <tr v-if="loading">
@@ -134,6 +142,8 @@ import api from '../../services/api';
 import AppIcon from '../../components/common/AppIcon.vue';
 import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
+import { imprimerDocument } from '../../utils/documents';
+import { construireDocumentAchat, titreDocumentAchat } from '../../utils/documentsAchat';
 import { useToast } from '../../composables/useToast';
 import { useConfirm } from '../../composables/useConfirm';
 import { useAuthStore } from '../../stores/auth';
@@ -147,6 +157,7 @@ const peutSupprimer = computed(() => can(role.value, 'achats.delete'));
 const achats = ref([]);
 const produits = ref([]);
 const fournisseurs = ref([]);
+const entreprise = ref({});
 const loading = ref(true);
 const { toast } = useToast();
 const { confirm } = useConfirm();
@@ -190,7 +201,26 @@ onMounted(async () => {
     fournisseurs.value = f.data.data || [];
   } catch (err) { console.error(err); }
   finally { loading.value = false; }
+  try {
+    const { data } = await api.get('/parametres');
+    entreprise.value = data || {};
+  } catch {
+    /* paramètres optionnels pour l'en-tête des documents */
+  }
 });
+
+// L'ouverture de la fenêtre d'impression doit rester synchrone avec le clic
+// (sinon le navigateur peut bloquer le pop-up). L'achat de la liste contient
+// déjà les lignes et le fournisseur nécessaires au document.
+function imprimerAchat(a) {
+  if (!a?.id) return;
+  try {
+    imprimerDocument(construireDocumentAchat(a, entreprise.value), titreDocumentAchat(a));
+  } catch (err) {
+    console.error(err);
+    toast({ type: 'danger', message: "Impossible de préparer le document d'achat." });
+  }
+}
 
 function openForm() {
   formError.value = '';

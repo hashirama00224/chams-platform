@@ -119,16 +119,23 @@
               <td class="text-right"><strong>{{ formatMontant(commande.total) }} FCFA</strong></td>
               <td><span class="badge" :class="classeStatut(commande)">{{ libelleStatut(commande) }}</span></td>
               <td>
-                <button
-                  v-if="peutRecevoir && statutDe(commande) !== 'RECEPTIONNEE'"
-                  class="btn btn-nouveau btn-sm"
-                  @click="openReception(commande)"
-                >
-                  <AppIcon name="truck" :size="14" /> Réceptionner
-                </button>
-                <span v-else style="font-size:12px;color:var(--texte-sec);">
-                  {{ statutDe(commande) === 'RECEPTIONNEE' ? 'Terminée' : 'Lecture seule' }}
-                </span>
+                <div class="gap-8">
+                  <button
+                    class="btn btn-ghost btn-sm"
+                    title="Imprimer le bon de commande fournisseur"
+                    @click="imprimerCommande(commande)"
+                  >
+                    <AppIcon name="printer" :size="14" /> Imprimer
+                  </button>
+                  <button
+                    v-if="peutRecevoir && statutDe(commande) !== 'RECEPTIONNEE'"
+                    class="btn btn-nouveau btn-sm"
+                    @click="openReception(commande)"
+                  >
+                    <AppIcon name="truck" :size="14" /> Réceptionner
+                  </button>
+                  <span v-else-if="peutRecevoir" style="font-size:12px;color:var(--texte-sec);">Terminée</span>
+                </div>
               </td>
             </tr>
             <tr v-if="loading">
@@ -229,15 +236,20 @@
 <script setup>
 import { ref, computed, onMounted, nextTick } from 'vue';
 import api from '../../services/api';
-import { formatMontant, formatDateCourte } from '../../utils/documents';
+import { formatMontant, formatDateCourte, imprimerDocument } from '../../utils/documents';
+import { construireDocumentAchat, titreDocumentAchat } from '../../utils/documentsAchat';
 import { useTableSort } from '../../composables/useTableSort';
+import { useToast } from '../../composables/useToast';
 import { useAuthStore } from '../../stores/auth';
 import { can } from '../../config/permissions';
 
 const auth = useAuthStore();
+const { toast } = useToast();
 const role = computed(() => auth.user?.role);
 const peutGenerer = computed(() => can(role.value, 'approvisionnements.generer'));
 const peutRecevoir = computed(() => can(role.value, 'approvisionnements.recevoir'));
+
+const entreprise = ref({});
 
 const groupes = ref([]);
 const resume = ref({ nbProduits: 0, nbFournisseurs: 0, coutTotal: 0 });
@@ -310,7 +322,31 @@ const coutSelectionne = computed(() =>
   }, 0),
 );
 
-onMounted(charger);
+onMounted(async () => {
+  chargerParametres();
+  await charger();
+});
+
+async function chargerParametres() {
+  try {
+    const { data } = await api.get('/parametres');
+    entreprise.value = data || {};
+  } catch {
+    /* paramètres optionnels pour l'en-tête des documents */
+  }
+}
+
+// Impression synchrone avec le clic (évite le blocage des pop-ups) : la
+// commande chargée contient déjà ses lignes, leurs quantités reçues et le fournisseur.
+function imprimerCommande(commande) {
+  if (!commande?.id) return;
+  try {
+    imprimerDocument(construireDocumentAchat(commande, entreprise.value), titreDocumentAchat(commande));
+  } catch (err) {
+    console.error(err);
+    toast({ type: 'danger', message: 'Impossible de préparer le bon de commande.' });
+  }
+}
 
 async function charger() {
   loading.value = true;

@@ -104,7 +104,7 @@ export class ImportsService {
       const ligne = i + 2; // +1 en-tête, +1 index 0
       try {
         if (type === 'produits') {
-          await this.importerProduit(tenantId, records[i], dryRun, resultat);
+          await this.importerProduit(tenantId, records[i], dryRun, resultat, utilisateurId);
         } else {
           await this.importerFournisseur(tenantId, records[i], dryRun, resultat);
         }
@@ -159,6 +159,7 @@ export class ImportsService {
     record: any,
     dryRun: boolean,
     resultat: { crees: number; misAJour: number; ignores: number },
+    utilisateurId?: string,
   ) {
     const nom = this.texte(record, 'nom');
     if (!nom) throw new Error('Nom du produit manquant');
@@ -214,44 +215,75 @@ export class ImportsService {
           const vente = prixVenteFourni ? prixVente : Number(existant.prixVente);
           data.marge = vente > 0 ? ((vente - achat) / vente) * 100 : 0;
         }
-        await this.prisma.produit.update({ where: { id: existant.id }, data });
+        const differenceStock = stockFourni && stock !== existant.stock ? stock - existant.stock : 0;
+        await this.prisma.$transaction(async (tx) => {
+          await tx.produit.update({ where: { id: existant.id }, data });
+          if (differenceStock !== 0) {
+            await tx.mouvementStock.create({
+              data: {
+                tenantId,
+                produitId: existant.id,
+                type: 'AJUSTEMENT',
+                quantite: differenceStock,
+                motif: 'Import CSV',
+                reference: 'import-csv',
+                utilisateurId,
+              },
+            });
+          }
+        });
       }
       resultat.misAJour++;
       return;
     }
 
     if (!dryRun) {
-      if (fournisseur) await this.assurerFournisseur(tenantId, fournisseur);
-      await this.prisma.produit.create({
-        data: {
-          tenantId,
-          nom,
-          categorie,
-          codeBarres: codeBarres || null,
-          ref: ref || null,
-          fournisseur: fournisseur || null,
-          unite: unite || null,
-          prixAchat,
-          prixAchatHT: prixAchat,
-          prixAchatFacture: prixAchat,
-          prixVente,
-          prixVenteHT: prixVente,
-          marge: prixVente > 0 ? ((prixVente - prixAchat) / prixVente) * 100 : 0,
-          stock,
-          seuilAlerte,
-          actif: true,
-        },
+      await this.prisma.$transaction(async (tx) => {
+        if (fournisseur) await this.assurerFournisseur(tenantId, fournisseur, tx);
+        const cree = await tx.produit.create({
+          data: {
+            tenantId,
+            nom,
+            categorie,
+            codeBarres: codeBarres || null,
+            ref: ref || null,
+            fournisseur: fournisseur || null,
+            unite: unite || null,
+            prixAchat,
+            prixAchatHT: prixAchat,
+            prixAchatFacture: prixAchat,
+            prixVente,
+            prixVenteHT: prixVente,
+            marge: prixVente > 0 ? ((prixVente - prixAchat) / prixVente) * 100 : 0,
+            stock,
+            seuilAlerte,
+            actif: true,
+          },
+        });
+        if (cree.stock > 0) {
+          await tx.mouvementStock.create({
+            data: {
+              tenantId,
+              produitId: cree.id,
+              type: 'ENTREE',
+              quantite: cree.stock,
+              motif: 'Stock initial (import CSV)',
+              reference: 'import-csv',
+              utilisateurId,
+            },
+          });
+        }
       });
     }
     resultat.crees++;
   }
 
-  private async assurerFournisseur(tenantId: string, nom: string) {
-    const existant = await this.prisma.fournisseur.findFirst({
+  private async assurerFournisseur(tenantId: string, nom: string, client: any = this.prisma) {
+    const existant = await client.fournisseur.findFirst({
       where: { tenantId, nom: { equals: nom, mode: 'insensitive' } },
     });
     if (existant) return existant;
-    return this.prisma.fournisseur.create({ data: { tenantId, nom, actif: true } });
+    return client.fournisseur.create({ data: { tenantId, nom, actif: true } });
   }
 
   private async importerFournisseur(

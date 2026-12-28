@@ -54,13 +54,13 @@ export class ProduitsController {
   @Post()
   @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK')
   async create(@Req() req: any, @Body() data: CreateProduitDto) {
-    return this.produitsService.create(req.user.tenantId, data);
+    return this.produitsService.create(req.user.tenantId, data, req.user.id);
   }
 
   @Patch(':id')
   @Roles('SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK')
   async update(@Req() req: any, @Param('id') id: string, @Body() data: UpdateProduitDto) {
-    return this.produitsService.update(req.user.tenantId, id, data);
+    return this.produitsService.update(req.user.tenantId, id, data, req.user.id);
   }
 
   @Delete(':id')

@@ -28,6 +28,7 @@ import { PaiementsModule } from './modules/paiements/paiements.module';
 import { ObjectifsModule } from './modules/objectifs/objectifs.module';
 import { RechercheModule } from './modules/recherche/recherche.module';
 import { ImportsModule } from './modules/imports/imports.module';
+import { StockModule } from './modules/stock/stock.module';
 import { PrismaService } from './prisma/prisma.service';
 import { HealthController } from './common/health.controller';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
@@ -76,6 +77,7 @@ import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
     ObjectifsModule,
     RechercheModule,
     ImportsModule,
+    StockModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -69,11 +69,17 @@
             </td>
             <td>{{ p.seuilAlerte }}</td>
             <td class="gap-8">
-              <template v-if="peutModifier || peutSupprimer">
-                <button v-if="peutModifier" class="btn btn-edit btn-sm" @click="editProduit(p)"><AppIcon name="pencil" :size="15" /> Modifier</button>
-                <button v-if="peutSupprimer" class="btn btn-delete btn-sm" @click="deleteProduit(p.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
-              </template>
-              <span v-else style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
+              <button
+                v-if="peutVoirMouvements"
+                class="btn btn-ghost btn-sm"
+                title="Voir l'historique des mouvements de stock de ce produit"
+                @click="ouvrirHistorique(p)"
+              >
+                <AppIcon name="activity" :size="15" /> Historique
+              </button>
+              <button v-if="peutModifier" class="btn btn-edit btn-sm" @click="editProduit(p)"><AppIcon name="pencil" :size="15" /> Modifier</button>
+              <button v-if="peutSupprimer" class="btn btn-delete btn-sm" @click="deleteProduit(p.id)"><AppIcon name="trash" :size="15" /> Supprimer</button>
+              <span v-if="!peutModifier && !peutSupprimer && !peutVoirMouvements" style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
             </td>
           </tr>
           <tr v-if="!produits.length">
@@ -240,6 +246,7 @@
 
 <script setup>
 import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue';
+import { useRouter } from 'vue-router';
 import api from '../../services/api';
 import { exporterLignesCSV } from '../../utils/exports';
 import { useToast } from '../../composables/useToast';
@@ -251,6 +258,7 @@ import { compresserImage, resolveImageUrl } from '../../utils/images';
 import { useAuthStore } from '../../stores/auth';
 import { can } from '../../config/permissions';
 
+const routeur = useRouter();
 const auth = useAuthStore();
 const role = computed(() => auth.user?.role);
 const peutCreer = computed(() => can(role.value, 'produits.create'));
@@ -258,6 +266,12 @@ const peutModifier = computed(() => can(role.value, 'produits.edit'));
 const peutSupprimer = computed(() => can(role.value, 'produits.delete'));
 const peutStock = computed(() => can(role.value, 'produits.stock'));
 const peutAlertes = computed(() => can(role.value, 'produits.alertes'));
+const peutVoirMouvements = computed(() => can(role.value, 'screen.mouvements-stock'));
+
+function ouvrirHistorique(produit) {
+  if (!produit?.id) return;
+  routeur.push({ path: '/admin/achats/mouvements-stock', query: { produitId: produit.id } });
+}
 
 const { toast } = useToast();
 const { confirm } = useConfirm();

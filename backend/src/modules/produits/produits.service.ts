@@ -90,19 +90,55 @@ export class ProduitsService {
     return convertDecimalToNumber(presenterProduit(produit));
   }
 
-  async create(tenantId: string, data: any) {
+  async create(tenantId: string, data: any, utilisateurId?: string) {
     const payload = this.preparerCreation(data);
     payload.imageUrl = normaliserImageProduit(data.imageUrl);
-    const produit = await this.prisma.produit.create({ data: { ...payload, tenantId } });
-    return convertDecimalToNumber(presenterProduit(produit));
+    return this.prisma.$transaction(async (tx) => {
+      const produit = await tx.produit.create({ data: { ...payload, tenantId } });
+      // Stock initial tracé : l'historique part du premier mouvement.
+      if (produit.stock > 0) {
+        await tx.mouvementStock.create({
+          data: {
+            tenantId,
+            produitId: produit.id,
+            type: 'ENTREE',
+            quantite: produit.stock,
+            motif: 'Stock initial (création produit)',
+            reference: produit.id,
+            utilisateurId,
+          },
+        });
+      }
+      return convertDecimalToNumber(presenterProduit(produit));
+    });
   }
 
-  async update(tenantId: string, id: string, data: any) {
+  async update(tenantId: string, id: string, data: any, utilisateurId?: string) {
     const existing = await this.prisma.produit.findFirst({ where: { id, tenantId } });
     if (!existing) throw new NotFoundException('Produit non trouvé');
     const payload = this.nettoyerMiseAJour(data);
-    const updated = await this.prisma.produit.update({ where: { id }, data: payload });
-    return convertDecimalToNumber(presenterProduit(updated));
+    const differenceStock =
+      payload.stock !== undefined && payload.stock !== existing.stock
+        ? payload.stock - existing.stock
+        : 0;
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.produit.update({ where: { id }, data: payload });
+      // Toute variation de stock saisie dans la fiche produit est historisée.
+      if (differenceStock !== 0) {
+        await tx.mouvementStock.create({
+          data: {
+            tenantId,
+            produitId: id,
+            type: 'AJUSTEMENT',
+            quantite: differenceStock,
+            motif: 'Modification fiche produit',
+            reference: id,
+            utilisateurId,
+          },
+        });
+      }
+      return convertDecimalToNumber(presenterProduit(updated));
+    });
   }
 
   /**

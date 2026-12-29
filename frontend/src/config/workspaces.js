@@ -30,6 +30,7 @@ export const WORKSPACES = {
       { to: '/admin/achats/fournisseurs', label: 'Fournisseurs', icon: 'factory', perm: 'screen.fournisseurs' },
       { to: '/admin/achats/commandes-fournisseur', label: 'Commandes fournisseur', icon: 'truck', perm: 'screen.approvisionnements' },
       { to: '/admin/achats/mouvements-stock', label: 'Mouvements de stock', icon: 'activity', perm: 'screen.mouvements-stock' },
+      { to: '/admin/achats/inventaires', label: 'Inventaires', icon: 'clipboard', perm: 'screen.inventaires' },
       { to: '/admin/achats/prevision-stock', label: 'Prévision de stock', icon: 'sparkles', perm: 'screen.prevision-stock' },
     ],
   },

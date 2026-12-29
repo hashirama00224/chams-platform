@@ -998,6 +998,7 @@ describe('Sprint 0 — sécurité et intégrité (e2e)', () => {
       'audit_logs',
       'sync_operations',
       'objectifs',
+      'inventaires',
     ];
 
     beforeAll(async () => {

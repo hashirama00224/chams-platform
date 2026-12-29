@@ -30,6 +30,7 @@ export const PERMISSIONS = {
   'screen.achats': [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'],
   'screen.approvisionnements': [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'],
   'screen.mouvements-stock': [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'],
+  'screen.inventaires': [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'],
   'screen.livraisons': [...ADMIN, 'COMMERCIAL', 'PREPARATEUR', 'LIVREUR'],
   'screen.tournees': [...ADMIN, 'PREPARATEUR', 'LIVREUR'],
   'screen.rapport': [...ADMIN, 'COMMERCIAL', 'COMPTABLE'],
@@ -88,6 +89,7 @@ export const PERMISSIONS = {
 
   'achats.create': ['SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK'],
   'achats.delete': ['SUPER_ADMIN', 'ADMIN'],
+  'inventaires.gerer': ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK'],
   'approvisionnements.generer': ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK'],
   'approvisionnements.recevoir': ['SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'GESTIONNAIRE_STOCK'],
   'imports.csv': [...ADMIN],

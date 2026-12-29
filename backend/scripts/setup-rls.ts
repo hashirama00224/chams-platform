@@ -32,6 +32,7 @@ const TABLES_TENANT = [
   'audit_logs',
   'sync_operations',
   'objectifs',
+  'inventaires',
 ];
 
 const urlAdmin = process.env.DATABASE_URL_ADMIN || process.env.DATABASE_URL;

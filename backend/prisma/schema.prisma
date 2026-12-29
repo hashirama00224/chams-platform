@@ -33,6 +33,7 @@ model Tenant {
   ecrituresComptables EcritureComptable[]
   notifications Notification[]
   auditLogs AuditLog[]
+  inventaires Inventaire[]
   parametres ParametresEntreprise?
 
   @@map("tenants")
@@ -201,6 +202,7 @@ model Produit {
   lignesCommande  LigneCommande[]
   lignesAchat     LigneAchat[]
   lignesProforma  LigneProforma[]
+  lignesInventaire LigneInventaire[]
 
   @@index([tenantId])
   @@index([tenantId, categorie])
@@ -619,6 +621,63 @@ model SyncOperation {
 
   @@index([tenantId, deviceId])
   @@map("sync_operations")
+}
+
+// ==============================
+// INVENTAIRE PHYSIQUE (Chantier 5)
+// ==============================
+enum StatutInventaire {
+  EN_COURS
+  VALIDE
+  ANNULE
+}
+
+model Inventaire {
+  id            String           @id @default(uuid())
+  tenantId      String
+  tenant        Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  num           String
+  libelle       String?
+  // Catégorie ciblée ; null = tous les produits actifs de l'établissement.
+  categorie     String?
+  statut        StatutInventaire @default(EN_COURS)
+  notes         String?
+  utilisateurId String?
+  valideParId   String?
+  valideAt      DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  lignes        LigneInventaire[]
+
+  @@unique([tenantId, num])
+  @@index([tenantId, statut])
+  @@index([tenantId, createdAt])
+  @@map("inventaires")
+}
+
+model LigneInventaire {
+  id             String     @id @default(uuid())
+  inventaireId   String
+  inventaire     Inventaire @relation(fields: [inventaireId], references: [id], onDelete: Cascade)
+  produitId      String
+  produit        Produit    @relation(fields: [produitId], references: [id], onDelete: Cascade)
+  // Instantané du produit au moment de l'ouverture de l'inventaire.
+  produitNom     String
+  produitRef     String?
+  codeBarres     String?
+  categorie      String?
+  unite          String?
+  prixAchat      Decimal    @default(0)
+  stockTheorique Int
+  stockCompte    Int?
+  ecart          Int?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@unique([inventaireId, produitId])
+  @@index([inventaireId])
+  @@map("lignes_inventaire")
 }
 
 // ==============================

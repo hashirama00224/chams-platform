@@ -2,6 +2,14 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber } from '../../common/utils/decimal.util';
 import { normaliserImageProduit, presenterProduit } from '../../common/utils/produit-image.util';
+import {
+  SEUIL_PEREMPTION_JOURS,
+  STATUTS_PEREMPTION,
+  StatutPeremption,
+  joursAvantPeremption,
+  normaliserSeuilPeremption,
+  statutPeremption,
+} from '../../common/utils/peremption.util';
 
 const TRIS_PRODUITS: Record<string, string> = {
   nom: 'nom',
@@ -173,6 +181,7 @@ export class ProduitsService {
       stockMin: this.entier(data.stockMin, 0),
       stockMax: this.entier(data.stockMax, 0),
       datePeremption,
+      numeroLot: String(data.numeroLot || '').trim() || null,
       actif: data.actif !== false,
     };
   }
@@ -244,13 +253,172 @@ export class ProduitsService {
   async getAlertes(tenantId: string) {
     const produits = await this.prisma.produit.findMany({
       where: { tenantId, actif: true },
-      select: { id: true, nom: true, categorie: true, stock: true, stockReserve: true, seuilAlerte: true },
+      select: {
+        id: true,
+        nom: true,
+        categorie: true,
+        stock: true,
+        stockReserve: true,
+        seuilAlerte: true,
+        numeroLot: true,
+        datePeremption: true,
+        prixAchat: true,
+        unite: true,
+        fournisseur: true,
+      },
     });
 
     const ruptures = produits.filter((p) => p.stock - p.stockReserve <= 0);
     const faibles = produits.filter((p) => p.stock - p.stockReserve > 0 && p.stock - p.stockReserve <= p.seuilAlerte);
 
-    return { ruptures, faibles, total: ruptures.length + faibles.length };
+    // Péremption : on n'alerte que sur les produits encore en stock.
+    const maintenant = new Date();
+    const avecDate = produits
+      .filter((p) => p.stock > 0 && p.datePeremption)
+      .map((p) => ({
+        id: p.id,
+        nom: p.nom,
+        categorie: p.categorie,
+        stock: p.stock,
+        stockReserve: p.stockReserve,
+        seuilAlerte: p.seuilAlerte,
+        numeroLot: p.numeroLot || null,
+        datePeremption: p.datePeremption,
+        prixAchat: Number(p.prixAchat || 0),
+        unite: p.unite || null,
+        fournisseur: p.fournisseur || null,
+        joursAvantPeremption: joursAvantPeremption(p.datePeremption, maintenant),
+        statutPeremption: statutPeremption(p.datePeremption, SEUIL_PEREMPTION_JOURS, maintenant),
+      }));
+    const perimes = avecDate
+      .filter((p) => p.statutPeremption === 'PERIME')
+      .sort((a, b) => (a.joursAvantPeremption ?? 0) - (b.joursAvantPeremption ?? 0));
+    const bientotPerimes = avecDate
+      .filter((p) => p.statutPeremption === 'PROCHE')
+      .sort((a, b) => (a.joursAvantPeremption ?? 0) - (b.joursAvantPeremption ?? 0));
+
+    return {
+      ruptures,
+      faibles,
+      perimes,
+      bientotPerimes,
+      total: ruptures.length + faibles.length,
+      totalPeremption: perimes.length + bientotPerimes.length,
+      seuilPeremptionJours: SEUIL_PEREMPTION_JOURS,
+    };
+  }
+
+  /**
+   * Écran « Péremption » : état des lots et dates de péremption des produits
+   * actifs, avec filtres (statut, recherche), pagination et statistiques
+   * calculées sur l'ensemble du catalogue (indépendamment des filtres).
+   */
+  async getPeremption(
+    tenantId: string,
+    query: { statut?: string; search?: string; jours?: number; page?: number; limit?: number } = {},
+  ) {
+    const seuilJours = normaliserSeuilPeremption(query.jours);
+    const maintenant = new Date();
+    const produits = await this.prisma.produit.findMany({
+      where: { tenantId, actif: true },
+      select: {
+        id: true,
+        nom: true,
+        categorie: true,
+        ref: true,
+        codeBarres: true,
+        stock: true,
+        stockReserve: true,
+        unite: true,
+        fournisseur: true,
+        prixAchat: true,
+        numeroLot: true,
+        datePeremption: true,
+      },
+    });
+
+    const tous = produits.map((p) => {
+      const prixAchat = Number(p.prixAchat || 0);
+      return {
+        id: p.id,
+        nom: p.nom,
+        categorie: p.categorie,
+        ref: p.ref,
+        codeBarres: p.codeBarres,
+        numeroLot: p.numeroLot || null,
+        datePeremption: p.datePeremption ? p.datePeremption.toISOString() : null,
+        joursAvantPeremption: joursAvantPeremption(p.datePeremption, maintenant),
+        statutPeremption: statutPeremption(p.datePeremption, seuilJours, maintenant),
+        stock: p.stock,
+        stockReserve: p.stockReserve,
+        unite: p.unite || null,
+        fournisseur: p.fournisseur || null,
+        prixAchat,
+        valeurStock: Math.round(prixAchat * p.stock * 100) / 100,
+      };
+    });
+
+    const stats = {
+      total: tous.length,
+      perimes: 0,
+      proches: 0,
+      ok: 0,
+      sansDate: 0,
+      valeurPerimee: 0,
+      valeurProche: 0,
+      valeurTotale: 0,
+      seuilJours,
+    };
+    for (const p of tous) {
+      stats.valeurTotale += p.valeurStock;
+      if (p.statutPeremption === 'PERIME') {
+        stats.perimes += 1;
+        stats.valeurPerimee += p.valeurStock;
+      } else if (p.statutPeremption === 'PROCHE') {
+        stats.proches += 1;
+        stats.valeurProche += p.valeurStock;
+      } else if (p.statutPeremption === 'OK') {
+        stats.ok += 1;
+      } else {
+        stats.sansDate += 1;
+      }
+    }
+    stats.valeurPerimee = Math.round(stats.valeurPerimee * 100) / 100;
+    stats.valeurProche = Math.round(stats.valeurProche * 100) / 100;
+    stats.valeurTotale = Math.round(stats.valeurTotale * 100) / 100;
+
+    const statutFiltre = String(query.statut || '').trim().toUpperCase() as StatutPeremption;
+    const terme = String(query.search || '').trim().toLowerCase();
+    const filtres = tous
+      .filter((p) => {
+        if (STATUTS_PEREMPTION.includes(statutFiltre) && p.statutPeremption !== statutFiltre) return false;
+        if (!terme) return true;
+        return [p.nom, p.categorie, p.ref, p.numeroLot, p.fournisseur, p.codeBarres].some((champ) =>
+          String(champ || '').toLowerCase().includes(terme),
+        );
+      })
+      // Les dates les plus urgentes d'abord, produits sans date en dernier.
+      .sort((a, b) => {
+        const da = a.datePeremption ? new Date(a.datePeremption).getTime() : Number.POSITIVE_INFINITY;
+        const db = b.datePeremption ? new Date(b.datePeremption).getTime() : Number.POSITIVE_INFINITY;
+        if (da !== db) return da - db;
+        return a.nom.localeCompare(b.nom, 'fr');
+      });
+
+    const limite =
+      Number.isFinite(query.limit) && (query.limit as number) > 0
+        ? Math.min(200, Math.floor(query.limit as number))
+        : 20;
+    const page =
+      Number.isFinite(query.page) && (query.page as number) > 0 ? Math.floor(query.page as number) : 1;
+    const total = filtres.length;
+    const data = filtres.slice((page - 1) * limite, page * limite);
+
+    return {
+      data,
+      meta: { page, limit: limite, total, totalPages: Math.max(1, Math.ceil(total / limite)) },
+      stats,
+    };
   }
 
   async updateStock(tenantId: string, produitId: string, quantite: number, type: string, motif?: string, utilisateurId?: string) {

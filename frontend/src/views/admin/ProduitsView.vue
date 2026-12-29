@@ -43,7 +43,20 @@
         </thead>
         <tbody>
           <tr v-for="p in produits" :key="p.id">
-            <td><strong>{{ p.nom }}</strong><br><small style="color:var(--texte-sec);">{{ p.ref }}</small></td>
+            <td>
+              <strong>{{ p.nom }}</strong><br><small style="color:var(--texte-sec);">{{ p.ref }}</small>
+              <div v-if="p.numeroLot || p.datePeremption" style="font-size:11px;color:var(--texte-sec);margin-top:2px;">
+                <span v-if="p.numeroLot">Lot {{ p.numeroLot }}</span>
+                <span v-if="p.numeroLot && p.datePeremption"> · </span>
+                <span v-if="p.datePeremption">{{ formaterDatePeremption(p.datePeremption) }}</span>
+                <span
+                  v-if="badgePeremption(p)"
+                  class="badge"
+                  :class="classeStatutPeremption(badgePeremption(p))"
+                  style="margin-left:4px;"
+                >{{ libelleCourtStatutPeremption(badgePeremption(p)) }}</span>
+              </div>
+            </td>
             <td>
               <span class="prod-thumb" :class="{ 'is-empty': !imageProduit(p) || brokenImages[p.id] }">
                 <img
@@ -175,12 +188,15 @@
             </div>
           </div>
           <div class="form-section">
-            <div class="form-section-title"><span class="form-section-step">3</span> Stock & fournisseur</div>
+            <div class="form-section-title"><span class="form-section-step">3</span> Stock, lot & fournisseur</div>
             <div class="form-grid form-grid-2">
               <div class="form-group"><label>Stock actuel</label><input type="number" v-model="form.stock" min="0"></div>
               <div class="form-group"><label>Seuil d'alerte</label><input type="number" v-model="form.seuilAlerte" min="0"></div>
+              <div class="form-group"><label>Numéro de lot</label><input type="text" v-model="form.numeroLot" maxlength="80" placeholder="Ex: LOT-2026-12"></div>
+              <div class="form-group"><label>Date de péremption</label><input type="date" v-model="form.datePeremption"></div>
               <div class="form-group" style="grid-column:1/-1;"><label>Fournisseur</label><input type="text" v-model="form.fournisseur" placeholder="Grossiste CI"></div>
             </div>
+            <p class="form-section-desc" style="margin:8px 0 0;">Le lot et la date de péremption sont facultatifs ; ils alimentent les alertes et l'écran Péremption.</p>
           </div>
         </div>
         <div class="modal-foot">
@@ -255,6 +271,13 @@ import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
 import BasePagination from '../../components/common/BasePagination.vue';
 import TableSkeleton from '../../components/common/TableSkeleton.vue';
 import { compresserImage, resolveImageUrl } from '../../utils/images';
+import {
+  statutPeremption,
+  libelleCourtStatutPeremption,
+  classeStatutPeremption,
+  formaterDatePeremption,
+  datePourInput,
+} from '../../utils/peremption';
 import { useAuthStore } from '../../stores/auth';
 import { can } from '../../config/permissions';
 
@@ -289,7 +312,7 @@ const perPage = 10;
 const total = ref(0);
 const sortKey = ref('nom');
 const sortDir = ref('asc');
-const form = ref({ nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '', imageUrl: '' });
+const form = ref({ nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '', numeroLot: '', datePeremption: '', imageUrl: '' });
 const photoInput = ref(null);
 const photoExistante = ref('');
 const photoModifiee = ref(false);
@@ -395,7 +418,20 @@ function toggleSort(col) {
 }
 
 async function exporterProduits() {
-  exporterLignesCSV('produits', produits.value, ['id', 'nom', 'ref', 'categorie', 'prixAchat', 'prixVente', 'marge', 'stock', 'seuilAlerte']);
+  const lignes = produits.value.map((p) => ({
+    ...p,
+    datePeremption: datePourInput(p.datePeremption),
+  }));
+  exporterLignesCSV('produits', lignes, [
+    'id', 'nom', 'ref', 'categorie', 'prixAchat', 'prixVente', 'marge', 'stock', 'seuilAlerte',
+    'numeroLot', 'datePeremption',
+  ]);
+}
+
+function badgePeremption(produit) {
+  if (!produit?.datePeremption || Number(produit.stock || 0) <= 0) return '';
+  const statut = statutPeremption(produit.datePeremption);
+  return statut === 'PERIME' || statut === 'PROCHE' ? statut : '';
 }
 
 onMounted(() => {
@@ -455,7 +491,7 @@ function openForm() {
   editing.value = null;
   formError.value = '';
   fieldErrors.value = {};
-  form.value = { nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '', imageUrl: '' };
+  form.value = { nom: '', categorie: 'Déodorant', prixAchat: 0, prixVente: 0, prixGros: 0, stock: 0, seuilAlerte: 5, fournisseur: '', unite: '', numeroLot: '', datePeremption: '', imageUrl: '' };
   photoExistante.value = '';
   photoModifiee.value = false;
   photoError.value = '';
@@ -480,6 +516,8 @@ function editProduit(p) {
       seuilAlerte: p.seuilAlerte || 5,
       fournisseur: p.fournisseur || '',
       unite: p.unite || '',
+      numeroLot: p.numeroLot || '',
+      datePeremption: datePourInput(p.datePeremption),
       imageUrl: image,
     };
     photoExistante.value = image;
@@ -494,6 +532,8 @@ function editProduit(p) {
       seuilAlerte: p.seuilAlerte || 5,
       fournisseur: p.fournisseur || '',
       unite: p.unite || '',
+      numeroLot: p.numeroLot || '',
+      datePeremption: datePourInput(p.datePeremption),
       imageUrl: '',
     };
     photoExistante.value = image ? resolveImageUrl(image) : '';
@@ -544,6 +584,8 @@ async function saveProduit() {
       seuilAlerte: parseInt(form.value.seuilAlerte) || 5,
       fournisseur: form.value.fournisseur,
       unite: form.value.unite,
+      numeroLot: form.value.numeroLot,
+      datePeremption: form.value.datePeremption,
       tvaAchat: false,
       tvaVente: false,
       airsi: false,

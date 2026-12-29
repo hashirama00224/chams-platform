@@ -38,6 +38,26 @@ export class ProduitsController {
     return this.produitsService.getAlertes(req.user.tenantId);
   }
 
+  // Écran Péremption (doit rester avant @Get(':id')).
+  @Get('peremption')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMPTABLE', 'GESTIONNAIRE_STOCK')
+  async getPeremption(
+    @Req() req: any,
+    @Query('statut') statut?: string,
+    @Query('search') search?: string,
+    @Query('jours') jours?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.produitsService.getPeremption(req.user.tenantId, {
+      statut,
+      search,
+      jours: jours ? parseInt(jours, 10) : undefined,
+      page: page ? parseInt(page, 10) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined,
+    });
+  }
+
   // Scan code-barres (doit rester avant @Get(':id')).
   @Get('code-barres/:code')
   @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'GESTIONNAIRE_STOCK', 'CAISSIER', 'PREPARATEUR')

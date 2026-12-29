@@ -130,6 +130,26 @@
               <span class="task-val">{{ dashboard.nbProduitsStockFaible || 0 }}</span>
               <span class="task-lbl">Produits en stock faible</span>
             </button>
+            <button
+              type="button"
+              class="task-tile"
+              :class="{ 'task-danger': (dashboard.nbProduitsPerimes || 0) > 0 }"
+              :disabled="!routePeremption"
+              @click="allerVers(routePeremption, !!routePeremption)"
+            >
+              <span class="task-val">{{ dashboard.nbProduitsPerimes || 0 }}</span>
+              <span class="task-lbl">Produits périmés</span>
+            </button>
+            <button
+              type="button"
+              class="task-tile"
+              :class="{ 'task-warn': (dashboard.nbProduitsPeremptionProche || 0) > 0 }"
+              :disabled="!routePeremption"
+              @click="allerVers(routePeremption, !!routePeremption)"
+            >
+              <span class="task-val">{{ dashboard.nbProduitsPeremptionProche || 0 }}</span>
+              <span class="task-lbl">Péremption proche (30 j)</span>
+            </button>
           </div>
         </div>
       </div>
@@ -264,6 +284,9 @@ const routeStock = computed(() => {
   if (peutAlertes.value) return '/admin/alertes';
   return '';
 });
+
+const peutPeremption = computed(() => can(role.value, 'screen.peremption'));
+const routePeremption = computed(() => (peutPeremption.value ? '/admin/achats/peremption' : ''));
 
 const activite = computed(() => dashboard.value.activite7Jours || []);
 const maxCa = computed(() => Math.max(...activite.value.map((j) => Number(j.ca || 0)), 1));

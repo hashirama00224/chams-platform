@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SEUIL_PEREMPTION_JOURS, statutPeremption } from '../../common/utils/peremption.util';
 
 @Injectable()
 export class NotificationsService {
@@ -138,6 +139,39 @@ export class NotificationsService {
         type: 'STOCK_FAIBLE',
         titre: `${faibles.length} produit(s) en stock faible`,
         message: faibles.map((p) => `${p.nom} (${p.stock})`).join(', '),
+      });
+    }
+
+    // 2 bis. Péremption : produits périmés ou bientôt périmés encore en stock.
+    const maintenant = new Date();
+    const avecDate = produits.filter((p) => p.stock > 0 && p.datePeremption);
+    const perimes = avecDate.filter(
+      (p) => statutPeremption(p.datePeremption, SEUIL_PEREMPTION_JOURS, maintenant) === 'PERIME',
+    );
+    if (perimes.length > 0) {
+      notifications.push({
+        ...base,
+        type: 'PRODUIT_PERIME',
+        titre: `${perimes.length} produit(s) périmé(s) en stock`,
+        message: perimes
+          .map((p) => `${p.nom}${p.numeroLot ? ` (lot ${p.numeroLot})` : ''}`)
+          .join(', '),
+      });
+    }
+    const bientotPerimes = avecDate.filter(
+      (p) => statutPeremption(p.datePeremption, SEUIL_PEREMPTION_JOURS, maintenant) === 'PROCHE',
+    );
+    if (bientotPerimes.length > 0) {
+      notifications.push({
+        ...base,
+        type: 'PEREMPTION_PROCHE',
+        titre: `${bientotPerimes.length} produit(s) bientôt périmé(s)`,
+        message: bientotPerimes
+          .map((p) => {
+            const date = new Date(p.datePeremption as Date).toLocaleDateString('fr-FR');
+            return `${p.nom}${p.numeroLot ? ` (lot ${p.numeroLot})` : ''} - ${date}`;
+          })
+          .join(', '),
       });
     }
 

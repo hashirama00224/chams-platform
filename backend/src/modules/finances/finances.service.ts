@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
+import { SEUIL_PEREMPTION_JOURS, statutPeremption } from '../../common/utils/peremption.util';
 
 @Injectable()
 export class FinancesService {
@@ -136,6 +137,12 @@ export class FinancesService {
       nbProduits: produits.length,
       nbProduitsRupture: produits.filter((p) => p.stock <= 0).length,
       nbProduitsStockFaible: produits.filter((p) => p.stock > 0 && p.stock <= p.seuilAlerte).length,
+      nbProduitsPerimes: produits.filter(
+        (p) => p.stock > 0 && statutPeremption(p.datePeremption, SEUIL_PEREMPTION_JOURS, maintenant) === 'PERIME',
+      ).length,
+      nbProduitsPeremptionProche: produits.filter(
+        (p) => p.stock > 0 && statutPeremption(p.datePeremption, SEUIL_PEREMPTION_JOURS, maintenant) === 'PROCHE',
+      ).length,
 
       // Indicateurs de pilotage
       caJour: Math.round(caJour),

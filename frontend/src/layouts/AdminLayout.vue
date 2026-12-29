@@ -330,6 +330,7 @@ const pageTitle = computed(() => {
     '/admin/achats/commandes-fournisseur': 'Commandes fournisseur',
     '/admin/achats/mouvements-stock': 'Mouvements de stock',
     '/admin/achats/inventaires': 'Inventaires',
+    '/admin/achats/peremption': 'Péremption des produits',
     '/admin/achats/prevision-stock': 'Prévision de stock',
     '/admin/finances': 'Finances',
     '/admin/tresorerie': 'Trésorerie',

@@ -43,6 +43,48 @@
       </div>
     </div>
 
+    <!-- Alertes péremption -->
+    <div class="panel">
+      <div class="panel-head">
+        <h3><AppIcon name="calendar" :size="16" /> Péremption : lots périmés ou proches (≤ {{ alertes.seuilPeremptionJours }} j)</h3>
+        <div class="row">
+          <button class="btn btn-ghost btn-sm" @click="exporterPeremption" :disabled="loading || !totalPeremption"><AppIcon name="download" :size="14" /> Exporter</button>
+          <button v-if="peutPeremption" class="btn btn-info btn-sm" @click="$router.push('/admin/achats/peremption')"><AppIcon name="calendar" :size="15" /> Voir les péremptions</button>
+        </div>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <table v-if="!loading">
+          <thead><tr><th>Produit</th><th>Lot</th><th>Péremption</th><th>Stock</th><th>Niveau</th></tr></thead>
+          <tbody>
+            <tr v-for="p in alertes.perimes" :key="'pe'+p.id">
+              <td><strong>{{ p.nom }}</strong></td>
+              <td>{{ p.numeroLot || '—' }}</td>
+              <td>{{ formaterDatePeremption(p.datePeremption) }}</td>
+              <td style="font-weight:700;color:var(--rouge);">{{ p.stock }}</td>
+              <td>
+                <span class="badge badge-rouge">Périmé</span>
+                <small style="color:var(--texte-sec);margin-left:6px;">{{ libelleEcheance(p.joursAvantPeremption) }}</small>
+              </td>
+            </tr>
+            <tr v-for="p in alertes.bientotPerimes" :key="'pp'+p.id">
+              <td><strong>{{ p.nom }}</strong></td>
+              <td>{{ p.numeroLot || '—' }}</td>
+              <td>{{ formaterDatePeremption(p.datePeremption) }}</td>
+              <td style="font-weight:700;color:var(--orange);">{{ p.stock }}</td>
+              <td>
+                <span class="badge badge-or">Bientôt périmé</span>
+                <small style="color:var(--texte-sec);margin-left:6px;">{{ libelleEcheance(p.joursAvantPeremption) }}</small>
+              </td>
+            </tr>
+            <tr v-if="!alertes.perimes.length && !alertes.bientotPerimes.length">
+              <td colspan="5" class="text-center" style="color:var(--vert);padding:24px;"><AppIcon name="check-circle" :size="16" /> Aucune alerte de péremption</td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-else class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des alertes…</div>
+      </div>
+    </div>
+
     <!-- Créances -->
     <div v-if="peutCreances" class="panel">
       <div class="panel-head"><h3><AppIcon name="credit-card" :size="16" /> Créances à recouvrer</h3>
@@ -77,6 +119,7 @@ import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import AppIcon from '../../components/common/AppIcon.vue';
 import { exporterLignesCSV } from '../../utils/exports';
+import { formaterDatePeremption, libelleEcheance } from '../../utils/peremption';
 import { useAuthStore } from '../../stores/auth';
 import { can } from '../../config/permissions';
 
@@ -85,8 +128,19 @@ const role = computed(() => auth.user?.role);
 const peutCreances = computed(() => can(role.value, 'finances.creances'));
 const peutFinances = computed(() => can(role.value, 'screen.finances'));
 const peutProduits = computed(() => can(role.value, 'screen.produits'));
+const peutPeremption = computed(() => can(role.value, 'screen.peremption'));
 
-const alertes = ref({ ruptures: [], faibles: [], total: 0 });
+const alertes = ref({
+  ruptures: [],
+  faibles: [],
+  total: 0,
+  perimes: [],
+  bientotPerimes: [],
+  seuilPeremptionJours: 30,
+});
+const totalPeremption = computed(
+  () => (alertes.value.perimes?.length || 0) + (alertes.value.bientotPerimes?.length || 0),
+);
 const creances = ref([]);
 const loading = ref(true);
 const erreur = ref('');
@@ -96,6 +150,24 @@ function exporterAlertes() {
     ...(alertes.value.ruptures || []).map((p) => ({ ...p, niveau: 'Rupture' })),
     ...(alertes.value.faibles || []).map((p) => ({ ...p, niveau: 'Stock faible' })),
   ], ['nom', 'categorie', 'stock', 'seuilAlerte', 'niveau']);
+}
+
+function exporterPeremption() {
+  const lignes = [
+    ...(alertes.value.perimes || []).map((p) => ({ ...p, niveau: 'Périmé' })),
+    ...(alertes.value.bientotPerimes || []).map((p) => ({ ...p, niveau: 'Bientôt périmé' })),
+  ].map((p) => ({
+    nom: p.nom,
+    categorie: p.categorie,
+    numeroLot: p.numeroLot || '',
+    datePeremption: formaterDatePeremption(p.datePeremption),
+    joursAvantPeremption: p.joursAvantPeremption,
+    stock: p.stock,
+    niveau: p.niveau,
+  }));
+  exporterLignesCSV('alertes-peremption', lignes, [
+    'nom', 'categorie', 'numeroLot', 'datePeremption', 'joursAvantPeremption', 'stock', 'niveau',
+  ]);
 }
 
 function exporterCreances() {
@@ -114,6 +186,9 @@ async function charger() {
       ruptures: Array.isArray(dataAlertes.ruptures) ? dataAlertes.ruptures : [],
       faibles: Array.isArray(dataAlertes.faibles) ? dataAlertes.faibles : [],
       total: dataAlertes.total || 0,
+      perimes: Array.isArray(dataAlertes.perimes) ? dataAlertes.perimes : [],
+      bientotPerimes: Array.isArray(dataAlertes.bientotPerimes) ? dataAlertes.bientotPerimes : [],
+      seuilPeremptionJours: dataAlertes.seuilPeremptionJours || 30,
     };
     creances.value = peutCreances.value && Array.isArray(c?.data) ? c.data : [];
   } catch (err) {

@@ -31,6 +31,7 @@ export const PERMISSIONS = {
   'screen.approvisionnements': [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'],
   'screen.mouvements-stock': [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'],
   'screen.inventaires': [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'],
+  'screen.peremption': [...ADMIN, 'COMPTABLE', 'GESTIONNAIRE_STOCK'],
   'screen.livraisons': [...ADMIN, 'COMMERCIAL', 'PREPARATEUR', 'LIVREUR'],
   'screen.tournees': [...ADMIN, 'PREPARATEUR', 'LIVREUR'],
   'screen.rapport': [...ADMIN, 'COMMERCIAL', 'COMPTABLE'],

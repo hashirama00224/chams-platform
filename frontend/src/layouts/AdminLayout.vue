@@ -282,29 +282,51 @@ const sectionsVisibles = computed(() =>
 
 const peutParametres = computed(() => can(auth.user?.role, 'screen.parametres'));
 
-const openSections = ref(JSON.parse(localStorage.getItem('chams-nav-open') || '{}'));
+// Accordéon : un seul menu déroulant ouvert à la fois.
+// On mémorise le titre du menu ouvert (ou rien si tout est replié).
+const CLE_NAV_SECTION = 'chams-nav-section';
+
+function sectionActive(path = route.path) {
+  return sectionsVisibles.value.find((s) => s.items.some((i) => estActif(i, path)))?.titre || null;
+}
+
+function lireSectionOuverte() {
+  try {
+    const stockee = localStorage.getItem(CLE_NAV_SECTION);
+    if (stockee && sectionsVisibles.value.some((s) => s.titre === stockee)) return stockee;
+  } catch {
+    /* stockage indisponible : on retombe sur la section active */
+  }
+  return sectionActive() || sectionsVisibles.value[0]?.titre || null;
+}
+
+const openSection = ref(lireSectionOuverte());
 
 function isSectionOpen(titre) {
-  if (openSections.value[titre] !== undefined) return !!openSections.value[titre];
-  // Par d?faut : ouverte si elle contient la route active, sinon ouverte
-  const section = sectionsVisibles.value.find((s) => s.titre === titre);
-  return section ? section.items.some((i) => estActif(i)) || true : true;
+  return openSection.value === titre;
+}
+
+function setOpenSection(titre) {
+  openSection.value = titre;
+  try {
+    if (titre) localStorage.setItem(CLE_NAV_SECTION, titre);
+    else localStorage.removeItem(CLE_NAV_SECTION);
+  } catch {
+    /* stockage indisponible : l'état reste valable pour la session */
+  }
 }
 
 function toggleSection(titre) {
-  const current = isSectionOpen(titre);
-  openSections.value = { ...openSections.value, [titre]: !current };
-  localStorage.setItem('chams-nav-open', JSON.stringify(openSections.value));
+  // Recliquer sur le menu déjà ouvert le referme ; en ouvrir un autre referme le précédent.
+  setOpenSection(openSection.value === titre ? null : titre);
 }
 
+// À chaque changement de page, seul le menu contenant la page active est déroulé.
 watch(
   () => route.path,
   (path) => {
-    const active = sectionsVisibles.value.find((s) => s.items.some((i) => estActif(i, path)));
-    if (active && openSections.value[active.titre] === false) {
-      openSections.value = { ...openSections.value, [active.titre]: true };
-      localStorage.setItem('chams-nav-open', JSON.stringify(openSections.value));
-    }
+    const active = sectionActive(path);
+    if (active && openSection.value !== active) setOpenSection(active);
   },
   { immediate: true },
 );
@@ -513,6 +535,12 @@ function onKeydown(e) {
 }
 
 onMounted(async () => {
+  // Ancienne clé (plusieurs menus ouverts simultanément) : nettoyage.
+  try {
+    localStorage.removeItem('chams-nav-open');
+  } catch {
+    /* ignore */
+  }
   document.addEventListener('click', onDocClick);
   document.addEventListener('keydown', onKeydown);
   await loadNotifications();

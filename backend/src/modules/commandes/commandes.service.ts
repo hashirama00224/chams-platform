@@ -1,14 +1,29 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber, convertDecimalArray } from '../../common/utils/decimal.util';
-import { getPrefixe } from '../../common/utils/numerotation.util';
+import { getPrefixe, prochainNumero } from '../../common/utils/numerotation.util';
 import { presenterProduit } from '../../common/utils/produit-image.util';
+import {
+  STATUTS_COMMANDE,
+  estStatutCommandeValide,
+  libelleStatutCommande,
+  messageTransitionRefusee,
+  transitionCommandeAutorisee,
+  type StatutCommande,
+} from '../../common/utils/statuts-commande.util';
 
 /** Durée par défaut (heures) d'une réservation de stock avant annulation automatique. */
 export function dureeReservationHeures(): number {
   const brut = Number(process.env.RESERVATION_HEURES);
   if (!Number.isFinite(brut) || brut <= 0) return 48;
   return Math.min(168, Math.max(1, Math.floor(brut)));
+}
+
+export interface OptionsTransitionCommande {
+  /** Précise le libellé journalisé lors d'une livraison (ex. « Commande livrée (tournée LIV-004) »). */
+  detailsLivraison?: string;
+  /** Précise le libellé journalisé lors d'une mise en expédition (ex. tournée). */
+  detailsExpedition?: string;
 }
 
 @Injectable()
@@ -102,6 +117,9 @@ export class CommandesService {
       where: {
         tenantId,
         statut: 'EN_ATTENTE_VALIDATION',
+        // Une commande déjà partiellement ou totalement payée n'expire jamais automatiquement :
+        // seule une commande sans aucun encaissement peut être annulée par expiration.
+        montantPaye: 0,
         reservationExpireAt: { lt: maintenant },
       },
       include: { lignes: true },
@@ -244,10 +262,11 @@ export class CommandesService {
     const prefixe = await getPrefixe(this.prisma, tenantId, 'prefixeCommande', 'CMD');
 
     return this.prisma.$transaction(async (tx) => {
+      const num = await prochainNumero(tx, 'commande', tenantId, prefixe);
       const commande = await tx.commande.create({
         data: {
           tenantId,
-          num: `${prefixe}-${String((await tx.commande.count({ where: { tenantId } })) + 1).padStart(3, '0')}`,
+          num,
           clientId: client.id,
           clientNom: client.nom,
           date: new Date(),
@@ -309,47 +328,92 @@ export class CommandesService {
     });
   }
 
-  async updateStatut(tenantId: string, id: string, statut: string, utilisateurId?: string) {
+  /**
+   * Change le statut d'une commande en respectant le cycle de vie (statuts-commande.util.ts).
+   * La ligne commande est verrouillée (SELECT … FOR UPDATE) pendant toute la transition :
+   * deux requêtes concurrentes (double livraison, livraison + annulation) sont sérialisées et
+   * les mouvements de stock ne peuvent jamais être appliqués deux fois.
+   */
+  async updateStatut(
+    tenantId: string,
+    id: string,
+    statut: string,
+    utilisateurId?: string,
+    options: OptionsTransitionCommande = {},
+  ) {
     await this.expirerReservations(tenantId);
-    const commande = await this.prisma.commande.findFirst({ where: { id, tenantId }, include: { lignes: true } });
-    if (!commande) throw new NotFoundException('Commande non trouvée');
 
-    const ancienStatut = commande.statut;
-    if (ancienStatut === statut) return this.findOne(tenantId, id);
-    const expiration =
-      statut === 'EN_ATTENTE_VALIDATION'
-        ? new Date(Date.now() + dureeReservationHeures() * 60 * 60 * 1000)
-        : null;
+    const cible = String(statut || '').trim().toUpperCase();
+    if (!estStatutCommandeValide(cible)) {
+      throw new BadRequestException(
+        `Statut de commande invalide (valeurs acceptées : ${STATUTS_COMMANDE.join(', ')})`,
+      );
+    }
 
-    // Annulation : libérer le stock réservé (sauf commande déjà livrée)
-    // et retirer le montant du cumul d'achats du client.
-    if (statut === 'ANNULEE') {
-      await this.prisma.$transaction(async (tx) => {
-        if (ancienStatut !== 'LIVREE') {
-          for (const ligne of commande.lignes) {
-            await tx.produit.update({
-              where: { id: ligne.produitId },
-              data: { stockReserve: { decrement: ligne.qte } },
-            });
-            await tx.mouvementStock.create({
-              data: {
-                tenantId,
-                produitId: ligne.produitId,
-                type: 'LIBERATION',
-                quantite: ligne.qte,
-                reference: commande.num,
-                utilisateurId,
-              },
-            });
-          }
-        }
+    await this.prisma.$transaction(async (tx) => {
+      const verrou = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM commandes WHERE id::text = ${id} AND "tenantId"::text = ${tenantId} FOR UPDATE
+      `;
+      if (verrou.length === 0) throw new NotFoundException('Commande non trouvée');
 
-        await tx.commande.update({
+      const commande = await tx.commande.findFirst({
+        where: { id, tenantId },
+        include: { lignes: true },
+      });
+      if (!commande) throw new NotFoundException('Commande non trouvée');
+
+      const ancienStatut = commande.statut as StatutCommande;
+      // Même statut : opération idempotente, ni mouvement de stock ni écriture.
+      if (ancienStatut === cible) return;
+
+      if (!transitionCommandeAutorisee(ancienStatut, cible)) {
+        throw new BadRequestException(messageTransitionRefusee(ancienStatut, cible));
+      }
+
+      const expiration =
+        cible === 'EN_ATTENTE_VALIDATION'
+          ? new Date(Date.now() + dureeReservationHeures() * 60 * 60 * 1000)
+          : null;
+      const libelleTransition = `Statut changé de ${libelleStatutCommande(ancienStatut)} à ${libelleStatutCommande(cible)}`;
+
+      const changerStatut = () =>
+        tx.commande.update({
           where: { id },
-          data: { statut: statut as any, reservationExpireAt: expiration, version: { increment: 1 } },
+          data: { statut: cible as any, reservationExpireAt: expiration, version: { increment: 1 } },
+        });
+      const journaliser = (action: string, details: string) =>
+        tx.historiqueCommande.create({
+          data: { commandeId: id, action, details, utilisateurId },
         });
 
-        // Retirer le montant annulé du cumul d'achats du client
+      if (cible === 'ANNULEE') {
+        // Annulation : libérer la réservation de stock (jamais une commande livrée : transition refusée)
+        // et retirer le montant du cumul d'achats du client.
+        for (const ligne of commande.lignes) {
+          const produit = await tx.produit.findUnique({ where: { id: ligne.produitId } });
+          if (produit) {
+            const liberation = Math.min(ligne.qte, Math.max(0, Number(produit.stockReserve || 0)));
+            if (liberation > 0) {
+              await tx.produit.update({
+                where: { id: ligne.produitId },
+                data: { stockReserve: { decrement: liberation } },
+              });
+            }
+          }
+          await tx.mouvementStock.create({
+            data: {
+              tenantId,
+              produitId: ligne.produitId,
+              type: 'LIBERATION',
+              quantite: ligne.qte,
+              reference: commande.num,
+              utilisateurId,
+            },
+          });
+        }
+
+        await changerStatut();
+
         if (Number(commande.total) > 0) {
           await tx.client.update({
             where: { id: commande.clientId },
@@ -357,21 +421,9 @@ export class CommandesService {
           });
         }
 
-        await tx.historiqueCommande.create({
-          data: {
-            commandeId: id,
-            action: 'ANNULATION',
-            details: `Statut changé de ${ancienStatut} à ${statut}`,
-            utilisateurId,
-          },
-        });
-      });
-    } else if (statut === 'LIVREE') {
-      if (ancienStatut === 'ANNULEE') {
-        throw new BadRequestException('Impossible de livrer une commande annulée');
-      }
-      // Livraison : décrémenter le stock physique et libérer la réserve
-      await this.prisma.$transaction(async (tx) => {
+        await journaliser('ANNULATION', libelleTransition);
+      } else if (cible === 'LIVREE') {
+        // Livraison : décrémenter le stock physique et libérer la réserve (une seule fois).
         for (const ligne of commande.lignes) {
           await tx.produit.update({
             where: { id: ligne.produitId },
@@ -392,23 +444,10 @@ export class CommandesService {
           });
         }
 
-        await tx.commande.update({
-          where: { id },
-          data: { statut: statut as any, reservationExpireAt: expiration, version: { increment: 1 } },
-        });
-
-        await tx.historiqueCommande.create({
-          data: {
-            commandeId: id,
-            action: 'LIVRAISON',
-            details: `Commande livrée`,
-            utilisateurId,
-          },
-        });
-      });
-    } else if (ancienStatut === 'ANNULEE') {
-      // Réactivation d'une commande annulée : re-réserver le stock et réintégrer le montant au cumul client
-      await this.prisma.$transaction(async (tx) => {
+        await changerStatut();
+        await journaliser('LIVRAISON', options.detailsLivraison || 'Commande livrée');
+      } else if (ancienStatut === 'ANNULEE') {
+        // Réactivation d'une commande annulée : re-réserver le stock et réintégrer le montant au cumul client.
         for (const ligne of commande.lignes) {
           const produit = await tx.produit.findUnique({ where: { id: ligne.produitId } });
           if (!produit) throw new NotFoundException('Produit introuvable');
@@ -434,10 +473,7 @@ export class CommandesService {
           });
         }
 
-        await tx.commande.update({
-          where: { id },
-          data: { statut: statut as any, reservationExpireAt: expiration, version: { increment: 1 } },
-        });
+        await changerStatut();
 
         if (Number(commande.total) > 0) {
           await tx.client.update({
@@ -446,33 +482,18 @@ export class CommandesService {
           });
         }
 
-        await tx.historiqueCommande.create({
-          data: {
-            commandeId: id,
-            action: 'CHANGEMENT_STATUT',
-            details: `Statut changé de ${ancienStatut} à ${statut}`,
-            utilisateurId,
-          },
-        });
-      });
-    } else {
-      await this.prisma.commande.update({
-        where: { id },
-        data: { statut: statut as any, reservationExpireAt: expiration, version: { increment: 1 } },
-      });
+        await journaliser('CHANGEMENT_STATUT', libelleTransition);
+      } else {
+        await changerStatut();
+        const details =
+          cible === 'EXPEDIEE' && options.detailsExpedition
+            ? options.detailsExpedition
+            : libelleTransition;
+        await journaliser('CHANGEMENT_STATUT', details);
+      }
+    });
 
-      await this.prisma.historiqueCommande.create({
-        data: {
-          commandeId: id,
-          action: 'CHANGEMENT_STATUT',
-          details: `Statut changé de ${ancienStatut} à ${statut}`,
-          utilisateurId,
-        },
-      });
-    }
-
-    const result = await this.findOne(tenantId, id);
-    return result;
+    return this.findOne(tenantId, id);
   }
 
   /**
@@ -617,6 +638,15 @@ export class CommandesService {
       include: { lignes: true },
     });
     if (!commande) throw new NotFoundException('Commande non trouvée');
+
+    // Intégrité du journal des encaissements : une commande avec des paiements ne se supprime pas.
+    // Il faut d'abord annuler ses paiements (DELETE /paiements/:id), ce qui recalcule son solde.
+    const nbPaiements = await this.prisma.paiement.count({ where: { commandeId: id, tenantId } });
+    if (nbPaiements > 0) {
+      throw new BadRequestException(
+        'Impossible de supprimer une commande qui possède des paiements. Annulez d’abord ses paiements.',
+      );
+    }
 
     return this.prisma.$transaction(async (tx) => {
       // Libérer le stock réservé si la commande n'est ni annulée ni livrée

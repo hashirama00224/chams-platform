@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { convertDecimalToNumber } from '../../common/utils/decimal.util';
-import { getPrefixe } from '../../common/utils/numerotation.util';
+import { getPrefixe, prochainNumero } from '../../common/utils/numerotation.util';
 
 function normaliserStatut(statut?: string): 'EN_ATTENTE' | 'ACCEPTEE' | 'REFUSEE' | 'EXPIREE' {
   const map: Record<string, 'EN_ATTENTE' | 'ACCEPTEE' | 'REFUSEE' | 'EXPIREE'> = {
@@ -257,8 +257,7 @@ export class ProformasService {
     const prefixe = await getPrefixe(this.prisma, tenantId, 'prefixeCommande', 'CMD');
 
     const commande = await this.prisma.$transaction(async (tx) => {
-      const count = await tx.commande.count({ where: { tenantId } });
-      const num = `${prefixe}-${String(count + 1).padStart(3, '0')}`;
+      const num = await prochainNumero(tx, 'commande', tenantId, prefixe);
 
       const created = await tx.commande.create({
         data: {

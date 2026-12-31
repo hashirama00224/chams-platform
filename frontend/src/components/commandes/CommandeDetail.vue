@@ -145,6 +145,7 @@
 <script setup>
 import { computed, watch, onBeforeUnmount } from 'vue';
 import { modePaiementLabel, paiementBadge, paiementLabel, resteAPayer } from '../../utils/paiement';
+import { statutBadge, statutLabel } from '../../utils/statuts';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -176,34 +177,6 @@ function formatDateHeure(valeur) {
     hour: '2-digit',
     minute: '2-digit',
   })}`;
-}
-
-function statutBadge(s) {
-  const map = {
-    BROUILLON: 'badge-gris',
-    EN_ATTENTE_VALIDATION: 'badge-or',
-    VALIDEE: 'badge-bleu',
-    EN_PREPARATION: 'badge-or',
-    PRETE: 'badge-bleu',
-    EXPEDIEE: 'badge-bleu',
-    LIVREE: 'badge-vert',
-    ANNULEE: 'badge-rouge',
-  };
-  return map[s] || 'badge-gris';
-}
-
-function statutLabel(s) {
-  const map = {
-    BROUILLON: 'Brouillon',
-    EN_ATTENTE_VALIDATION: 'En attente de validation',
-    VALIDEE: 'Validée',
-    EN_PREPARATION: 'En préparation',
-    PRETE: 'Prête',
-    EXPEDIEE: 'Expédiée',
-    LIVREE: 'Livrée',
-    ANNULEE: 'Annulée',
-  };
-  return map[s] || s || '—';
 }
 
 function actionLabel(action) {

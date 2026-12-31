@@ -74,9 +74,10 @@
             <td class="gap-8">
               <template v-if="peutStatut || peutPaiement">
                 <template v-if="peutStatut">
-                  <button class="btn btn-info btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Valider"><AppIcon name="check-circle" :size="15" /> Valider</button>
-                  <button class="btn btn-view btn-sm" @click="changeStatut(c.id, 'LIVREE')" title="Livrer"><AppIcon name="truck" :size="15" /> Livrer</button>
-                  <button class="btn btn-delete btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler"><AppIcon name="x-circle" :size="15" /> Annuler</button>
+                  <button v-if="c.statut !== 'ANNULEE' && transitionDisponible(c.statut, 'VALIDEE')" class="btn btn-info btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Valider"><AppIcon name="check-circle" :size="15" /> Valider</button>
+                  <button v-if="transitionDisponible(c.statut, 'LIVREE')" class="btn btn-view btn-sm" @click="changeStatut(c.id, 'LIVREE')" title="Livrer"><AppIcon name="truck" :size="15" /> Livrer</button>
+                  <button v-if="transitionDisponible(c.statut, 'ANNULEE')" class="btn btn-delete btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler"><AppIcon name="x-circle" :size="15" /> Annuler</button>
+                  <button v-if="c.statut === 'ANNULEE'" class="btn btn-info btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Réactiver la commande annulée"><AppIcon name="refresh" :size="15" /> Réactiver</button>
                 </template>
                 <button
                   v-if="peutPaiement && (c.statut !== 'ANNULEE' || Number(c.montantPaye || 0) > 0)"
@@ -130,6 +131,7 @@ import TableSkeleton from '../../components/common/TableSkeleton.vue';
 import PaiementModal from '../../components/commandes/PaiementModal.vue';
 import { exporterLignesCSV } from '../../utils/exports';
 import { STATUTS_PAIEMENT, paiementBadge, paiementLabel, resteAPayer } from '../../utils/paiement';
+import { statutBadge, statutLabel, transitionDisponible } from '../../utils/statuts';
 import { useToast } from '../../composables/useToast';
 import { useAuthStore } from '../../stores/auth';
 import { can } from '../../config/permissions';
@@ -252,8 +254,16 @@ async function loadCommandes() {
 }
 
 async function changeStatut(id, statut) {
+  const ancienStatut = commandes.value.find((c) => c.id === id)?.statut;
   try {
     await api.patch(`/commandes/${id}/statut`, { statut });
+    toast({
+      type: 'success',
+      message:
+        ancienStatut === 'ANNULEE'
+          ? 'Commande réactivée : le stock est de nouveau réservé.'
+          : `Statut mis à jour : ${statutLabel(statut)}.`,
+    });
     loadCommandes();
   } catch (err) { console.error(err); toast({ type: 'danger', message: err.response?.data?.message || 'Erreur' }); }
 }
@@ -274,10 +284,6 @@ function estExpiree(d) {
   if (!d) return false;
   const date = new Date(d);
   return !Number.isNaN(date.getTime()) && date.getTime() <= Date.now();
-}
-function statutBadge(s) {
-  const map = { 'BROUILLON': 'badge-gris', 'EN_ATTENTE_VALIDATION': 'badge-or', 'VALIDEE': 'badge-bleu', 'EN_PREPARATION': 'badge-or', 'PRETE': 'badge-bleu', 'EXPEDIEE': 'badge-bleu', 'LIVREE': 'badge-vert', 'ANNULEE': 'badge-rouge' };
-  return map[s] || 'badge-gris';
 }
 </script>
 

@@ -52,7 +52,26 @@ export class CreateCommandeDto {
 }
 
 export class UpdateStatutCommandeDto {
-  @IsString() @IsNotEmpty() statut: string;
+  @IsString()
+  @IsNotEmpty()
+  @IsIn(
+    [
+      'BROUILLON',
+      'EN_ATTENTE_VALIDATION',
+      'VALIDEE',
+      'EN_PREPARATION',
+      'PARTIELLEMENT_DISPONIBLE',
+      'PRETE',
+      'EXPEDIEE',
+      'LIVREE',
+      'ANNULEE',
+    ],
+    {
+      message:
+        'Statut de commande invalide (valeurs acceptées : BROUILLON, EN_ATTENTE_VALIDATION, VALIDEE, EN_PREPARATION, PARTIELLEMENT_DISPONIBLE, PRETE, EXPEDIEE, LIVREE, ANNULEE)',
+    },
+  )
+  statut: string;
 }
 
 export class UpdatePaiementCommandeDto {

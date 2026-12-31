@@ -29,7 +29,7 @@
             <td>{{ formatMoney(l.commission) }} FCFA</td>
             <td><span class="badge" :class="statutBadge(l.statut)">{{ l.statut }}</span></td>
             <td class="gap-8">
-              <button v-if="l.statut !== 'TERMINEE' && peutTerminer" class="btn btn-view btn-sm" @click="terminer(l.id)"><AppIcon name="check-circle" :size="15" /> Terminer</button>
+              <button v-if="statutLivraisonTerminable(l.statut) && peutTerminer" class="btn btn-view btn-sm" :disabled="saving" @click="terminer(l.id)"><AppIcon name="check-circle" :size="15" /> Terminer</button>
             </td>
           </tr>
           <tr v-if="!sortedLivraisons.length">
@@ -84,13 +84,14 @@
           </div>
           <div class="form-section">
             <div class="form-section-title"><span class="form-section-step">2</span> Commandes à livrer</div>
-            <div class="commandes-pick-list">
+            <div class="commandes-pick-list" :class="{ 'has-error': fieldErrors.cmdIds }">
               <label v-for="c in commandesEnAttente" :key="c.id" class="commandes-pick-item">
-                <input type="checkbox" :value="c.id" v-model="form.cmdIds" @change="calcTotal">
+                <input type="checkbox" :value="c.id" v-model="form.cmdIds" @change="onSelectionCommande">
                 <span><strong>{{ c.num }}</strong> - {{ c.clientNom }} - {{ formatMoney(c.total) }} FCFA</span>
               </label>
-              <p v-if="!commandesEnAttente.length" class="commandes-pick-empty">Aucune commande en attente</p>
+              <p v-if="!commandesEnAttente.length" class="commandes-pick-empty">Aucune commande à livrer pour le moment (les commandes annulées, livrées, en brouillon ou déjà dans une tournée active sont masquées).</p>
             </div>
+            <span v-if="fieldErrors.cmdIds" class="field-error"><AppIcon name="alert-triangle" :size="13" /> {{ fieldErrors.cmdIds }}</span>
           </div>
           <div class="form-section">
             <div class="form-section-title"><span class="form-section-step">3</span> Encaissement & frais</div>
@@ -99,7 +100,7 @@
               <div class="form-group"><label>Commission livreur (FCFA)</label><input type="number" v-model="form.commission" min="0"></div>
               <div class="form-group"><label>Frais carburant (FCFA)</label><input type="number" v-model="form.carburant" min="0"></div>
               <div class="form-group"><label>Statut</label>
-                <select v-model="form.statut"><option value="PLANIFIEE">Planifiée</option><option value="EN_COURS">En cours</option><option value="TERMINEE">Terminée</option></select></div>
+                <select v-model="form.statut"><option value="PLANIFIEE">Planifiée</option><option value="EN_COURS">En cours</option></select></div>
             </div>
           </div>
         </div>
@@ -123,6 +124,7 @@ import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
 import TableSkeleton from '../../components/common/TableSkeleton.vue';
 import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
+import { statutEligibleLivraison, statutLivraisonTerminable } from '../../utils/statuts';
 import { useToast } from '../../composables/useToast';
 import { useAuthStore } from '../../stores/auth';
 import { can } from '../../config/permissions';
@@ -183,7 +185,32 @@ async function loadLivraisons() {
   finally { loading.value = false; }
 }
 
-const commandesEnAttente = computed(() => commandes.value.filter(c => c.statut !== 'LIVREE' && c.statut !== 'ANNULEE'));
+// Commandes déjà rattachées à une tournée encore active : le serveur refuserait
+// de les mettre dans une seconde tournée, on ne les propose donc pas.
+const commandesEnTourneeActive = computed(() => {
+  const ids = new Set();
+  for (const l of livraisons.value) {
+    if (statutLivraisonTerminable(l.statut)) {
+      for (const id of l.cmdIds || []) ids.add(id);
+    }
+  }
+  return ids;
+});
+
+const commandesEnAttente = computed(() =>
+  commandes.value.filter(
+    (c) => statutEligibleLivraison(c.statut) && !commandesEnTourneeActive.value.has(c.id),
+  ),
+);
+
+async function rechargerListes() {
+  const [l, c] = await Promise.all([
+    api.get('/livraisons?limit=100'),
+    api.get('/commandes?limit=100'),
+  ]);
+  livraisons.value = l.data.data || [];
+  commandes.value = c.data.data || [];
+}
 
 onMounted(async () => {
   loading.value = true;
@@ -221,11 +248,17 @@ function calcTotal() {
   form.value.commission = selected.length * 750;
 }
 
+function onSelectionCommande() {
+  if (fieldErrors.value.cmdIds) fieldErrors.value = { ...fieldErrors.value, cmdIds: '' };
+  calcTotal();
+}
+
 async function saveLivraison() {
   if (saving.value) return;
   formError.value = '';
   const errors = {};
   if (!form.value.date) errors.date = 'Choisissez une date.';
+  if (!form.value.cmdIds.length) errors.cmdIds = 'Sélectionnez au moins une commande à livrer.';
   fieldErrors.value = errors;
   if (Object.keys(errors).length) {
     formError.value = 'Veuillez corriger les champs signalés ci-dessous.';
@@ -243,8 +276,8 @@ async function saveLivraison() {
       statut: form.value.statut,
     });
     closeForm();
-    const { data } = await api.get('/livraisons?limit=100');
-    livraisons.value = data.data || [];
+    await rechargerListes();
+    toast({ type: 'success', message: 'Tournée créée : les commandes sont passées en « Expédiée ».' });
   } catch (err) {
     console.error(err);
     formError.value = err.response?.data?.message || 'Erreur lors de l’enregistrement de la tournée.';
@@ -254,11 +287,18 @@ async function saveLivraison() {
 }
 
 async function terminer(id) {
+  if (saving.value) return;
+  saving.value = true;
   try {
     await api.patch(`/livraisons/${id}/terminer`);
-    const { data } = await api.get('/livraisons?limit=100');
-    livraisons.value = data.data || [];
-  } catch (err) { console.error(err); }
+    await rechargerListes();
+    toast({ type: 'success', message: 'Tournée terminée : les commandes ont été livrées.' });
+  } catch (err) {
+    console.error(err);
+    toast({ type: 'danger', message: err.response?.data?.message || 'Impossible de terminer cette tournée.' });
+  } finally {
+    saving.value = false;
+  }
 }
 
 function formatMoney(n) { return (n || 0).toLocaleString('fr-FR'); }

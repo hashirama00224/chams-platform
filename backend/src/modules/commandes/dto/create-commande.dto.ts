@@ -57,5 +57,10 @@ export class UpdateStatutCommandeDto {
 
 export class UpdatePaiementCommandeDto {
   @Type(() => Number) @IsInt() @Min(0) montantPaye: number;
-  @IsOptional() @IsString() paiementStatut?: string;
+
+  @IsOptional()
+  @IsIn(['PAYE_COMPTANT', 'NON_PAYE', 'PARTIELLEMENT_PAYE'], {
+    message: 'Statut de paiement invalide (PAYE_COMPTANT, NON_PAYE ou PARTIELLEMENT_PAYE)',
+  })
+  paiementStatut?: 'PAYE_COMPTANT' | 'NON_PAYE' | 'PARTIELLEMENT_PAYE';
 }

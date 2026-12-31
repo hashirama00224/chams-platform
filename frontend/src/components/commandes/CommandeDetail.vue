@@ -99,7 +99,24 @@
             </div>
             <div class="cmd-total"><span>Total</span><strong>{{ formatMoney(commande.total) }} FCFA</strong></div>
             <div><span>Montant payé</span><span>{{ formatMoney(commande.montantPaye) }} FCFA</span></div>
+            <div v-if="reste > 0" class="cmd-reste">
+              <span>Reste à payer</span><strong>{{ formatMoney(reste) }} FCFA</strong>
+            </div>
           </div>
+
+          <template v-if="paiements.length">
+            <h4 class="cmd-section-title"><AppIcon name="wallet" :size="14" /> Paiements</h4>
+            <ul class="cmd-paiements">
+              <li v-for="(paiement, index) in paiements" :key="paiement.id || index">
+                <span>
+                  <strong>{{ formatMoney(paiement.montant) }} FCFA</strong>
+                  · {{ modePaiementLabel(paiement.mode) }}
+                  <template v-if="paiement.reference">· Réf. {{ paiement.reference }}</template>
+                </span>
+                <small>{{ formatDateHeure(paiement.date || paiement.createdAt) }}</small>
+              </li>
+            </ul>
+          </template>
 
           <template v-if="historique.length">
             <h4 class="cmd-section-title"><AppIcon name="clock" :size="14" /> Historique</h4>
@@ -127,6 +144,7 @@
 
 <script setup>
 import { computed, watch, onBeforeUnmount } from 'vue';
+import { modePaiementLabel, paiementBadge, paiementLabel, resteAPayer } from '../../utils/paiement';
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -136,6 +154,11 @@ const props = defineProps({
 const emit = defineEmits(['close']);
 
 const lignes = computed(() => (Array.isArray(props.commande?.lignes) ? props.commande.lignes : []));
+const reste = computed(() => resteAPayer(props.commande));
+const paiements = computed(() => {
+  const liste = Array.isArray(props.commande?.paiements) ? [...props.commande.paiements] : [];
+  return liste.sort((a, b) => new Date(b.date || b.createdAt || 0) - new Date(a.date || a.createdAt || 0));
+});
 const historique = computed(() => {
   const liste = Array.isArray(props.commande?.historique) ? [...props.commande.historique] : [];
   return liste.sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0));
@@ -183,28 +206,6 @@ function statutLabel(s) {
   return map[s] || s || '—';
 }
 
-function paiementBadge(p) {
-  const map = {
-    NON_PAYE: 'badge-rouge',
-    PARTIEL: 'badge-or',
-    PARTIELLEMENT_PAYE: 'badge-or',
-    PAYE: 'badge-vert',
-    PAYE_COMPTANT: 'badge-vert',
-  };
-  return map[p] || 'badge-gris';
-}
-
-function paiementLabel(p) {
-  const map = {
-    NON_PAYE: 'Non payé',
-    PARTIEL: 'Partiellement payé',
-    PARTIELLEMENT_PAYE: 'Partiellement payé',
-    PAYE: 'Payé',
-    PAYE_COMPTANT: 'Payé comptant',
-  };
-  return map[p] || p || '—';
-}
-
 function actionLabel(action) {
   const map = {
     CREATION: 'Commande créée',
@@ -213,6 +214,7 @@ function actionLabel(action) {
     ANNULATION_CLIENT: 'Commande annulée par le client',
     EXPIRATION: 'Réservation expirée',
     LIVRAISON: 'Commande livrée',
+    PAIEMENT: 'Paiement enregistré',
   };
   return map[action] || action || 'Mise à jour';
 }
@@ -395,6 +397,36 @@ table.cmd-lines .num {
   margin-top: 2px;
   border-top: 1px solid rgba(148, 163, 184, 0.3);
   font-size: 14.5px;
+}
+
+.cmd-reste {
+  color: var(--c-danger, #ef4444);
+}
+
+.cmd-paiements {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cmd-paiements li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  font-size: 13px;
+}
+
+.cmd-paiements small {
+  color: var(--c-text-muted, #64748b);
+  font-size: 11.5px;
 }
 
 .cmd-timeline {

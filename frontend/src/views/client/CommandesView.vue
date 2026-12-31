@@ -89,6 +89,7 @@ import { useConfirm } from '../../composables/useConfirm';
 import { useClientCart } from '../../composables/useClientCart';
 import { imprimerDocument } from '../../utils/documents';
 import { construireRecuCommande } from '../../utils/recu';
+import { paiementBadge, paiementLabel } from '../../utils/paiement';
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -262,13 +263,5 @@ function statutLabel(s) {
     'ANNULEE': 'Annulée',
   };
   return map[s] || s || '—';
-}
-function paiementBadge(p) {
-  const map = { 'NON_PAYE': 'badge-rouge', 'PARTIEL': 'badge-or', 'PARTIELLEMENT_PAYE': 'badge-or', 'PAYE': 'badge-vert', 'PAYE_COMPTANT': 'badge-vert' };
-  return map[p] || 'badge-gris';
-}
-function paiementLabel(p) {
-  const map = { 'NON_PAYE': 'Non payé', 'PARTIEL': 'Partiellement payé', 'PARTIELLEMENT_PAYE': 'Partiellement payé', 'PAYE': 'Payé', 'PAYE_COMPTANT': 'Payé comptant' };
-  return map[p] || p || '—';
 }
 </script>

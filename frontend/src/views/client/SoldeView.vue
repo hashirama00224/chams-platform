@@ -60,6 +60,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useAuthStore } from '../../stores/auth';
 import api from '../../services/api';
 import { useTableSort } from '../../composables/useTableSort';
+import { paiementBadge, paiementLabel } from '../../utils/paiement';
 
 const auth = useAuthStore();
 const data = ref({ totalAchats: 0, creances: 0, nbCommandes: 0, nbCommandesLivrees: 0, dernieresCommandes: [] });
@@ -89,13 +90,5 @@ function formatDate(d) {
   if (!d) return '—';
   const date = new Date(d);
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('fr-FR');
-}
-function paiementBadge(p) {
-  const map = { 'NON_PAYE': 'badge-rouge', 'PARTIEL': 'badge-or', 'PAYE': 'badge-vert', 'PAYE_COMPTANT': 'badge-vert' };
-  return map[p] || 'badge-gris';
-}
-function paiementLabel(p) {
-  const map = { 'NON_PAYE': 'Non payé', 'PARTIEL': 'Partiel', 'PAYE': 'Payé', 'PAYE_COMPTANT': 'Payé comptant' };
-  return map[p] || p || '—';
 }
 </script>

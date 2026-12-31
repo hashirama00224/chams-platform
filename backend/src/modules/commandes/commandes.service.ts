@@ -26,6 +26,7 @@ export class CommandesService {
     search?: string,
     sortBy?: string,
     sortDir?: string,
+    paiementStatut?: string,
   ) {
     await this.expirerReservations(tenantId);
     const pageSure = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
@@ -34,6 +35,12 @@ export class CommandesService {
     const where: any = { tenantId };
     if (statut) where.statut = statut;
     if (clientId) where.clientId = clientId;
+    if (paiementStatut) {
+      if (!['NON_PAYE', 'PARTIELLEMENT_PAYE', 'PAYE_COMPTANT'].includes(paiementStatut)) {
+        throw new BadRequestException('Statut de paiement invalide');
+      }
+      where.paiementStatut = paiementStatut;
+    }
     const terme = String(search || '').trim();
     if (terme) {
       where.OR = [
@@ -547,19 +554,61 @@ export class CommandesService {
     return this.findOne(tenantId, id);
   }
 
-  async updatePaiement(tenantId: string, id: string, montantPaye: number, paiementStatut: string) {
+  async updatePaiement(
+    tenantId: string,
+    id: string,
+    montantPaye: number,
+    paiementStatut?: string,
+    utilisateurId?: string,
+  ) {
     const commande = await this.prisma.commande.findFirst({ where: { id, tenantId } });
     if (!commande) throw new NotFoundException('Commande non trouvée');
+    if (commande.statut === 'ANNULEE') {
+      throw new BadRequestException('Impossible de modifier le paiement d’une commande annulée');
+    }
 
-    const updated = await this.prisma.commande.update({
-      where: { id },
-      data: {
-        montantPaye,
-        paiementStatut: paiementStatut as any,
-        version: { increment: 1 },
-      },
+    const total = Number(commande.total);
+    const montant = Number(montantPaye);
+    if (!Number.isInteger(montant) || montant < 0) {
+      throw new BadRequestException('Le montant payé doit être un entier positif ou nul');
+    }
+    if (montant > total) {
+      throw new BadRequestException(`Le montant payé dépasse le total de la commande (${total} FCFA)`);
+    }
+
+    // Le statut de paiement est toujours dérivé du montant payé pour rester cohérent.
+    const statutAttendu =
+      montant >= total ? 'PAYE_COMPTANT' : montant <= 0 ? 'NON_PAYE' : 'PARTIELLEMENT_PAYE';
+    if (paiementStatut && paiementStatut !== statutAttendu) {
+      throw new BadRequestException(
+        `Statut de paiement incohérent avec le montant payé (attendu : ${statutAttendu})`,
+      );
+    }
+
+    const ancienMontant = Number(commande.montantPaye || 0);
+    const montantChange = montant !== ancienMontant;
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.commande.update({
+        where: { id },
+        data: {
+          montantPaye: montant,
+          paiementStatut: statutAttendu as any,
+          version: { increment: 1 },
+        },
+      });
+      if (montantChange) {
+        await tx.historiqueCommande.create({
+          data: {
+            commandeId: id,
+            action: 'PAIEMENT',
+            details: `Montant payé ajusté : ${ancienMontant} FCFA → ${montant} FCFA (${statutAttendu})`,
+            utilisateurId,
+          },
+        });
+      }
+      return convertDecimalToNumber(updated);
     });
-    return convertDecimalToNumber(updated);
   }
 
   async remove(tenantId: string, id: string, utilisateurId?: string) {

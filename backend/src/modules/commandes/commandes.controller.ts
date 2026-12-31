@@ -16,7 +16,7 @@ export class CommandesController {
   constructor(private commandesService: CommandesService) {}
 
   @Get()
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR', 'CLIENT')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'CAISSIER', 'PREPARATEUR', 'LIVREUR', 'CLIENT')
   async findAll(
     @Req() req: any,
     @Query('page') page?: string,
@@ -26,6 +26,7 @@ export class CommandesController {
     @Query('search') search?: string,
     @Query('sort') sort?: string,
     @Query('order') order?: string,
+    @Query('paiementStatut') paiementStatut?: string,
   ) {
     // Un client ne peut lister que ses propres commandes, quel que soit le clientId demandé.
     const effectiveClientId = req.user.role === 'CLIENT' ? req.user.clientId : clientId;
@@ -38,11 +39,12 @@ export class CommandesController {
       search,
       sort,
       order,
+      paiementStatut,
     );
   }
 
   @Get(':id')
-  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'PREPARATEUR', 'LIVREUR', 'CLIENT')
+  @Roles('SUPER_ADMIN', 'ADMIN', 'DIRECTEUR', 'COMMERCIAL', 'COMPTABLE', 'CAISSIER', 'PREPARATEUR', 'LIVREUR', 'CLIENT')
   async findOne(@Req() req: any, @Param('id') id: string) {
     const commande = await this.commandesService.findOne(req.user.tenantId, id);
     // Vérification de propriété pour les clients
@@ -79,7 +81,13 @@ export class CommandesController {
   @Patch(':id/paiement')
   @Roles('SUPER_ADMIN', 'ADMIN', 'COMPTABLE', 'CAISSIER')
   async updatePaiement(@Req() req: any, @Param('id') id: string, @Body() body: UpdatePaiementCommandeDto) {
-    return this.commandesService.updatePaiement(req.user.tenantId, id, body.montantPaye, body.paiementStatut);
+    return this.commandesService.updatePaiement(
+      req.user.tenantId,
+      id,
+      body.montantPaye,
+      body.paiementStatut,
+      req.user.id,
+    );
   }
 
   @Delete(':id')

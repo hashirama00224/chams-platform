@@ -70,19 +70,34 @@
                 <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeyCreances === 'client' }" @click="toggleSortCreances('client')">Client <AppIcon v-if="sortKeyCreances === 'client'" :name="sortDirCreances === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
                 <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeyCreances === 'reste' }" @click="toggleSortCreances('reste')">Reste à payer <AppIcon v-if="sortKeyCreances === 'reste'" :name="sortDirCreances === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
                 <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKeyCreances === 'echeance' }" @click="toggleSortCreances('echeance')">Échéance <AppIcon v-if="sortKeyCreances === 'echeance'" :name="sortDirCreances === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="c in sortedCreances" :key="c.commande?.id">
-                <td>{{ c.commande?.clientNom }}</td>
+                <td>
+                  {{ c.commande?.clientNom }}
+                  <small v-if="c.commande?.num" style="display:block;font-size:11.5px;color:var(--texte-sec);">{{ c.commande.num }}</small>
+                </td>
                 <td><strong style="color:var(--rouge);">{{ formatMoney(c.reste) }} FCFA</strong></td>
                 <td>{{ c.commande?.echeance ? formatDate(c.commande.echeance) : '—' }} <span v-if="c.retard" class="badge badge-rouge">En retard</span></td>
+                <td>
+                  <button
+                    v-if="peutPaiement && c.commande?.statut !== 'ANNULEE'"
+                    type="button"
+                    class="btn btn-success btn-sm"
+                    @click="ouvrirPaiement(c.commande)"
+                  >
+                    <AppIcon name="wallet" :size="14" /> Encaisser
+                  </button>
+                  <span v-else style="font-size:12px;color:var(--texte-sec);">—</span>
+                </td>
               </tr>
               <tr v-if="loading">
-                <td colspan="3" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des créances…</td>
+                <td colspan="4" class="text-center" style="color:var(--texte-sec);padding:24px;">Chargement des créances…</td>
               </tr>
               <tr v-else-if="!sortedCreances.length">
-                <td colspan="3" class="text-center" style="color:var(--vert);padding:20px;"><AppIcon name="check-circle" :size="16" /> Aucune créance en attente</td>
+                <td colspan="4" class="text-center" style="color:var(--vert);padding:20px;"><AppIcon name="check-circle" :size="16" /> Aucune créance en attente</td>
               </tr>
             </tbody>
           </table>
@@ -117,15 +132,37 @@
         </table>
       </div>
     </div>
+
+    <PaiementModal v-model="paiementOuvert" :commande="commandePaiement" @updated="onPaiementMisAJour" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import api from '../../services/api';
 import AppIcon from '../../components/common/AppIcon.vue';
+import PaiementModal from '../../components/commandes/PaiementModal.vue';
 import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+
+const auth = useAuthStore();
+const role = computed(() => auth.user?.role);
+const peutPaiement = computed(() => can(role.value, 'commandes.paiement'));
+
+const paiementOuvert = ref(false);
+const commandePaiement = ref(null);
+
+function ouvrirPaiement(commande) {
+  if (!commande) return;
+  commandePaiement.value = commande;
+  paiementOuvert.value = true;
+}
+
+function onPaiementMisAJour() {
+  charger();
+}
 
 const dashboard = ref({});
 const synthese = ref([]);

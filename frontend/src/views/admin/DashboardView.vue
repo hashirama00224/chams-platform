@@ -241,7 +241,7 @@
                 <td>{{ c.clientNom }}</td>
                 <td><strong>{{ formatMoney(c.total) }} FCFA</strong></td>
                 <td><span class="badge" :class="statutBadge(c.statut)">{{ c.statut }}</span></td>
-                <td><span class="badge" :class="paiementBadge(c.paiementStatut)">{{ c.paiementStatut }}</span></td>
+                <td><span class="badge" :class="paiementBadge(c.paiementStatut)">{{ paiementLabel(c.paiementStatut) }}</span></td>
               </tr>
               <tr v-if="!sortedCommandes.length">
                 <td colspan="5" class="text-center" style="color:var(--texte-sec);padding:20px;">Aucune commande enregistrée</td>
@@ -263,6 +263,7 @@ import { useAuthStore } from '../../stores/auth';
 import { can } from '../../config/permissions';
 import { useTableSort } from '../../composables/useTableSort';
 import { exporterLignesCSV } from '../../utils/exports';
+import { paiementBadge, paiementLabel } from '../../utils/paiement';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -344,11 +345,6 @@ function formatMoney(n) { return Math.round(Number(n || 0)).toLocaleString('fr-F
 function statutBadge(s) {
   const map = { 'BROUILLON': 'badge-gris', 'EN_ATTENTE_VALIDATION': 'badge-or', 'VALIDEE': 'badge-bleu', 'EN_PREPARATION': 'badge-or', 'PRETE': 'badge-bleu', 'EXPEDIEE': 'badge-bleu', 'LIVREE': 'badge-vert', 'ANNULEE': 'badge-rouge' };
   return map[s] || 'badge-gris';
-}
-function paiementBadge(s) {
-  if (s === 'PAYE_COMPTANT' || s === 'PAYE') return 'badge-vert';
-  if (s === 'PARTIELLEMENT_PAYE' || s === 'PARTIEL') return 'badge-or';
-  return 'badge-rouge';
 }
 </script>
 

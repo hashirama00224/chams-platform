@@ -15,9 +15,9 @@ export class PaiementsService {
   async create(tenantId: string, dto: CreatePaiementDto, utilisateurId?: string) {
     return this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<
-        Array<{ id: string; clientId: string; total: any; montantPaye: any; num: string }>
+        Array<{ id: string; clientId: string; total: any; montantPaye: any; num: string; statut: string }>
       >`
-        SELECT id, "clientId", total, "montantPaye", num
+        SELECT id, "clientId", total, "montantPaye", num, statut
         FROM commandes
         WHERE id = ${dto.commandeId} AND "tenantId" = ${tenantId}
         FOR UPDATE
@@ -28,6 +28,10 @@ export class PaiementsService {
       }
 
       const commande = rows[0];
+      if (commande.statut === 'ANNULEE') {
+        throw new BadRequestException('Impossible d’encaisser une commande annulée');
+      }
+
       const total = Number(commande.total);
       const montantPaye = Number(commande.montantPaye || 0);
       const reste = total - montantPaye;
@@ -35,6 +39,9 @@ export class PaiementsService {
 
       if (!Number.isInteger(montant) || montant <= 0) {
         throw new BadRequestException('Le montant du paiement doit être un entier positif');
+      }
+      if (reste <= 0) {
+        throw new BadRequestException('La commande est déjà entièrement payée');
       }
       if (montant > reste) {
         throw new BadRequestException(

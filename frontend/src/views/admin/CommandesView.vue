@@ -3,6 +3,15 @@
     <div class="toolbar">
       <input class="search-bar" placeholder="Rechercher une commande..." v-model="search" aria-label="Rechercher une commande">
       <div class="row">
+        <select
+          v-model="filtrePaiement"
+          class="search-bar cmd-filtre-paiement"
+          aria-label="Filtrer par statut de paiement"
+        >
+          <option v-for="option in optionsFiltrePaiement" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
         <button class="btn btn-ghost" @click="exporterCommandes" :disabled="loading || !commandes.length"><AppIcon name="download" :size="15" /> Exporter</button>
         <button class="btn btn-ghost" @click="loadCommandes" :disabled="loading"><AppIcon name="refresh" :size="15" /> Actualiser</button>
       </div>
@@ -14,7 +23,7 @@
     </div>
     <div class="panel">
       <TableSkeleton v-if="loading" :rows="6" :cols="8" label="Chargement des commandes…" />
-      <table v-else id="tbl-cmds" v-mobile-cards="['Client', 'Montant', 'Statut']">
+      <table v-else id="tbl-cmds" v-mobile-cards="['Client', 'Montant', 'Paiement', 'Statut']">
         <thead>
           <tr>
             <th><button type="button" class="th-sort" :class="{ 'is-sorted': sortKey === 'num' }" @click="toggleSort('num')">N° <AppIcon v-if="sortKey === 'num'" :name="sortDir === 'asc' ? 'arrow-up' : 'arrow-down'" :size="11" /></button></th>
@@ -45,7 +54,12 @@
               </template>
             </td>
             <td><strong>{{ formatMoney(c.total) }} FCFA</strong></td>
-            <td><span class="badge" :class="paiementBadge(c.paiementStatut)">{{ c.paiementStatut }}</span></td>
+            <td>
+              <span class="badge" :class="paiementBadge(c.paiementStatut)">{{ paiementLabel(c.paiementStatut) }}</span>
+              <small v-if="c.statut === 'ANNULEE'" class="cmd-pay-note">Commande annulée</small>
+              <small v-else-if="resteAPayer(c) > 0" class="cmd-pay-reste">Reste : {{ formatMoney(resteAPayer(c)) }} FCFA</small>
+              <small v-else class="cmd-pay-ok"><AppIcon name="check-circle" :size="11" /> Soldée</small>
+            </td>
             <td>
               <span class="badge" :class="statutBadge(c.statut)">{{ c.statut }}</span>
               <small
@@ -58,10 +72,23 @@
               </small>
             </td>
             <td class="gap-8">
-              <template v-if="peutStatut">
-                <button class="btn btn-info btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Valider"><AppIcon name="check-circle" :size="15" /> Valider</button>
-                <button class="btn btn-view btn-sm" @click="changeStatut(c.id, 'LIVREE')" title="Livrer"><AppIcon name="truck" :size="15" /> Livrer</button>
-                <button class="btn btn-delete btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler"><AppIcon name="x-circle" :size="15" /> Annuler</button>
+              <template v-if="peutStatut || peutPaiement">
+                <template v-if="peutStatut">
+                  <button class="btn btn-info btn-sm" @click="changeStatut(c.id, 'VALIDEE')" title="Valider"><AppIcon name="check-circle" :size="15" /> Valider</button>
+                  <button class="btn btn-view btn-sm" @click="changeStatut(c.id, 'LIVREE')" title="Livrer"><AppIcon name="truck" :size="15" /> Livrer</button>
+                  <button class="btn btn-delete btn-sm" @click="changeStatut(c.id, 'ANNULEE')" title="Annuler"><AppIcon name="x-circle" :size="15" /> Annuler</button>
+                </template>
+                <button
+                  v-if="peutPaiement && (c.statut !== 'ANNULEE' || Number(c.montantPaye || 0) > 0)"
+                  type="button"
+                  class="btn btn-sm"
+                  :class="resteAPayer(c) > 0 && c.statut !== 'ANNULEE' ? 'btn-success' : 'btn-view'"
+                  :title="resteAPayer(c) > 0 && c.statut !== 'ANNULEE' ? 'Encaisser un paiement' : 'Voir les paiements'"
+                  @click="ouvrirPaiement(c)"
+                >
+                  <AppIcon :name="resteAPayer(c) > 0 && c.statut !== 'ANNULEE' ? 'wallet' : 'receipt'" :size="15" />
+                  {{ resteAPayer(c) > 0 && c.statut !== 'ANNULEE' ? 'Encaisser' : 'Paiements' }}
+                </button>
               </template>
               <span v-else style="font-size:12px;color:var(--texte-sec);">Lecture seule</span>
             </td>
@@ -70,12 +97,12 @@
             <td colspan="8">
               <BaseEmptyState
                 compact
-                :icon="rechercheActive ? 'search' : 'clipboard'"
-                :title="rechercheActive ? 'Aucune commande trouvée' : 'Aucune commande enregistrée'"
-                :text="rechercheActive ? 'Aucun résultat pour « ' + termeRecherche + ' ». Essayez un numéro ou un nom de client.' : 'Les commandes créées par votre équipe ou vos clients apparaîtront ici.'"
+                :icon="aucunResultat ? 'search' : 'clipboard'"
+                :title="aucunResultat ? 'Aucune commande trouvée' : 'Aucune commande enregistrée'"
+                :text="texteVide"
               >
-                <button v-if="rechercheActive" type="button" class="btn btn-ghost btn-sm" @click="search = ''">
-                  <AppIcon name="x" :size="14" /> Effacer la recherche
+                <button v-if="aucunResultat" type="button" class="btn btn-ghost btn-sm" @click="reinitialiserFiltres">
+                  <AppIcon name="x" :size="14" /> Réinitialiser les filtres
                 </button>
                 <button v-else type="button" class="btn btn-ghost btn-sm" @click="loadCommandes" :disabled="loading">
                   <AppIcon name="refresh" :size="14" /> Actualiser
@@ -89,6 +116,8 @@
         <BasePagination v-if="total > 0" :page="page" :total="total" :totalPages="totalPages" :perPage="perPage" @update:page="page = $event" />
       </div>
     </div>
+
+    <PaiementModal v-model="paiementOuvert" :commande="commandePaiement" @updated="onPaiementMisAJour" />
   </div>
 </template>
 
@@ -98,7 +127,9 @@ import api from '../../services/api';
 import BasePagination from '../../components/common/BasePagination.vue';
 import BaseEmptyState from '../../components/common/BaseEmptyState.vue';
 import TableSkeleton from '../../components/common/TableSkeleton.vue';
+import PaiementModal from '../../components/commandes/PaiementModal.vue';
 import { exporterLignesCSV } from '../../utils/exports';
+import { STATUTS_PAIEMENT, paiementBadge, paiementLabel, resteAPayer } from '../../utils/paiement';
 import { useToast } from '../../composables/useToast';
 import { useAuthStore } from '../../stores/auth';
 import { can } from '../../config/permissions';
@@ -106,20 +137,40 @@ import { can } from '../../config/permissions';
 const auth = useAuthStore();
 const role = computed(() => auth.user?.role);
 const peutStatut = computed(() => can(role.value, 'commandes.statut'));
+const peutPaiement = computed(() => can(role.value, 'commandes.paiement'));
 
 const commandes = ref([]);
 const loading = ref(true);
 const erreur = ref('');
 const { toast } = useToast();
 const search = ref('');
+const filtrePaiement = ref('');
 const page = ref(1);
 const perPage = 10;
 const total = ref(0);
 const sortKey = ref('date');
 const sortDir = ref('desc');
+const paiementOuvert = ref(false);
+const commandePaiement = ref(null);
+
+const optionsFiltrePaiement = [
+  { value: '', label: 'Tous les paiements' },
+  { value: 'NON_PAYE', label: STATUTS_PAIEMENT.NON_PAYE.label },
+  { value: 'PARTIELLEMENT_PAYE', label: STATUTS_PAIEMENT.PARTIELLEMENT_PAYE.label },
+  { value: 'PAYE_COMPTANT', label: STATUTS_PAIEMENT.PAYE_COMPTANT.label },
+];
 
 const termeRecherche = computed(() => search.value.trim());
 const rechercheActive = computed(() => termeRecherche.value.length > 0);
+const filtreActif = computed(() => filtrePaiement.value.length > 0);
+const aucunResultat = computed(() => rechercheActive.value || filtreActif.value);
+const texteVide = computed(() => {
+  if (rechercheActive.value) {
+    return `Aucun résultat pour « ${termeRecherche.value} ». Essayez un numéro ou un nom de client.`;
+  }
+  if (filtreActif.value) return 'Aucune commande ne correspond à ce statut de paiement.';
+  return 'Les commandes créées par votre équipe ou vos clients apparaîtront ici.';
+});
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage)));
 
 let searchTimer = null;
@@ -144,6 +195,8 @@ watch(search, () => {
   searchTimer = setTimeout(() => rechargerDepuisPage1(), 300);
 });
 
+watch(filtrePaiement, () => rechargerDepuisPage1());
+
 watch(page, () => loadCommandes());
 
 onBeforeUnmount(() => {
@@ -151,8 +204,25 @@ onBeforeUnmount(() => {
   requeteId += 1;
 });
 
+function reinitialiserFiltres() {
+  clearTimeout(searchTimer);
+  search.value = '';
+  filtrePaiement.value = '';
+  if (page.value !== 1) page.value = 1;
+  else loadCommandes();
+}
+
+function ouvrirPaiement(commande) {
+  commandePaiement.value = commande;
+  paiementOuvert.value = true;
+}
+
+function onPaiementMisAJour() {
+  loadCommandes();
+}
+
 function exporterCommandes() {
-  exporterLignesCSV('commandes', commandes.value, ['id', 'num', 'date', 'clientNom', 'total', 'paiementStatut', 'statut']);
+  exporterLignesCSV('commandes', commandes.value, ['id', 'num', 'date', 'clientNom', 'total', 'montantPaye', 'paiementStatut', 'statut']);
 }
 
 onMounted(loadCommandes);
@@ -165,6 +235,7 @@ async function loadCommandes() {
     const params = { page: page.value, limit: perPage, sort: sortKey.value, order: sortDir.value };
     const q = termeRecherche.value;
     if (q) params.search = q;
+    if (filtrePaiement.value) params.paiementStatut = filtrePaiement.value;
     const { data } = await api.get('/commandes', { params });
     if (id !== requeteId) return;
     commandes.value = data.data || [];
@@ -203,11 +274,6 @@ function estExpiree(d) {
   if (!d) return false;
   const date = new Date(d);
   return !Number.isNaN(date.getTime()) && date.getTime() <= Date.now();
-}
-function paiementBadge(s) {
-  if (s === 'PAYE_COMPTANT' || s === 'PAYE') return 'badge-vert';
-  if (s === 'PARTIELLEMENT_PAYE' || s === 'PARTIEL') return 'badge-or';
-  return 'badge-rouge';
 }
 function statutBadge(s) {
   const map = { 'BROUILLON': 'badge-gris', 'EN_ATTENTE_VALIDATION': 'badge-or', 'VALIDEE': 'badge-bleu', 'EN_PREPARATION': 'badge-or', 'PRETE': 'badge-bleu', 'EXPEDIEE': 'badge-bleu', 'LIVREE': 'badge-vert', 'ANNULEE': 'badge-rouge' };
@@ -258,5 +324,35 @@ function statutBadge(s) {
 
 .cmd-reserv.is-expired {
   color: var(--c-danger, #ef4444);
+}
+
+.cmd-filtre-paiement {
+  width: auto;
+  min-width: 190px;
+}
+
+.cmd-pay-reste,
+.cmd-pay-ok,
+.cmd-pay-note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.cmd-pay-reste {
+  color: var(--c-danger, #ef4444);
+  font-weight: 600;
+}
+
+.cmd-pay-ok {
+  color: var(--c-success, #16a34a);
+}
+
+.cmd-pay-note {
+  color: var(--c-text-muted, #94a3b8);
 }
 </style>

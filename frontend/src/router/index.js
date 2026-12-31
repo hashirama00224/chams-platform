@@ -57,6 +57,7 @@ const routes = [
       { path: 'clients', name: 'admin-clients', component: () => import('../views/admin/ClientsView.vue'), meta: { roles: rolesFor('screen.clients') } },
       { path: 'produits', name: 'admin-produits', component: () => import('../views/admin/ProduitsView.vue'), meta: { roles: rolesFor('screen.produits') } },
       { path: 'commandes', name: 'admin-commandes', component: () => import('../views/admin/CommandesView.vue'), meta: { roles: rolesFor('screen.commandes') } },
+      { path: 'encaissements', name: 'admin-encaissements', component: () => import('../views/admin/PaiementsView.vue'), meta: { roles: rolesFor('screen.encaissements') } },
 
       // ---- Espace Relation client (onglets) ----
       {

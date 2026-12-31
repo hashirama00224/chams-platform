@@ -1,4 +1,5 @@
 import { echapperHtml, formatMontant, formatDateCourte } from './documents';
+import { modePaiementLabel, paiementLabel } from './paiement';
 
 const STATUTS = {
   BROUILLON: 'Brouillon',
@@ -114,6 +115,73 @@ export function construireRecuCommande(commande) {
 
     <p style="margin-top:18px;color:#6b7280;font-size:11px">
       Reçu généré le ${echapperHtml(formatHorodatage(new Date()))}. Les montants sont exprimés en francs CFA (XOF).
+    </p>
+  </div>`;
+}
+
+/**
+ * Construit le HTML autonome d'un reçu de paiement (encaissement) imprimable / PDF.
+ * `paiement` : { id, montant, mode, reference, date } ; `commande` : { num, clientNom, total, montantPaye, paiementStatut }.
+ * Toutes les valeurs sont échappées ; aucune ressource externe n'est chargée.
+ */
+export function construireRecuPaiement(paiement, commande) {
+  if (!paiement) return '';
+  const infos = commande || {};
+  const montant = Number(paiement.montant || 0);
+  const total = Number(infos.total || 0);
+  const dejaPaye = Number(infos.montantPaye || 0);
+  const reste = Math.max(0, total - dejaPaye);
+  const datePaiement = paiement.date || paiement.createdAt || new Date();
+  const numeroRecu = paiement.id ? String(paiement.id).slice(0, 8).toUpperCase() : '—';
+
+  return `
+  <div style="max-width:720px;margin:0 auto;color:#1f2937;font-size:13px;line-height:1.5">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #1d4ed8;padding-bottom:12px">
+      <div>
+        <div style="font-size:19px;font-weight:800;letter-spacing:0.4px">CHAMS ENTREPRISE GROUPS</div>
+        <div style="color:#6b7280">Distribution — Abidjan</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:16px;font-weight:800">REÇU DE PAIEMENT</div>
+        <div>Reçu n° <strong>${echapperHtml(numeroRecu)}</strong></div>
+        <div>${echapperHtml(formatHorodatage(datePaiement))}</div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0">
+      <div>
+        <div><strong>Client :</strong> ${echapperHtml(infos.clientNom || '—')}</div>
+        <div><strong>Commande :</strong> ${echapperHtml(infos.num || '—')}</div>
+      </div>
+      <div style="text-align:right">
+        <div><strong>Mode de paiement :</strong> ${echapperHtml(modePaiementLabel(paiement.mode))}</div>
+        <div><strong>Référence :</strong> ${echapperHtml(paiement.reference || '—')}</div>
+      </div>
+    </div>
+
+    <div style="border:2px solid #1d4ed8;border-radius:10px;background:#eff6ff;padding:14px 16px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div style="font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#1d4ed8">Montant reçu</div>
+      <div style="font-size:24px;font-weight:800">${formatMontant(montant)} FCFA</div>
+    </div>
+
+    <table style="width:100%;margin-top:8px;border-collapse:collapse">
+      <tr><td style="padding:4px 0">Total de la commande</td><td style="text-align:right">${formatMontant(total)} FCFA</td></tr>
+      <tr><td style="padding:4px 0">Total déjà payé</td><td style="text-align:right">${formatMontant(dejaPaye)} FCFA</td></tr>
+      <tr>
+        <td style="padding:6px 0;font-weight:800;border-top:2px solid #1f2937">Reste à payer</td>
+        <td style="text-align:right;padding:6px 0;font-weight:800;border-top:2px solid #1f2937">${formatMontant(reste)} FCFA</td>
+      </tr>
+      <tr><td style="padding:4px 0">Statut de paiement</td><td style="text-align:right">${echapperHtml(paiementLabel(infos.paiementStatut))}</td></tr>
+    </table>
+
+    <div style="display:flex;justify-content:space-between;gap:24px;margin-top:32px;color:#374151">
+      <div style="flex:1;border-top:1px solid #9ca3af;padding-top:6px;font-size:12px">Signature du client</div>
+      <div style="flex:1;border-top:1px solid #9ca3af;padding-top:6px;font-size:12px;text-align:right">Cachet de l'entreprise</div>
+    </div>
+
+    <p style="margin-top:18px;color:#6b7280;font-size:11px">
+      Ce reçu atteste du paiement mentionné ci-dessus. Situation de la commande à la date d'édition du document
+      (${echapperHtml(formatHorodatage(new Date()))}). Les montants sont exprimés en francs CFA (XOF).
     </p>
   </div>`;
 }

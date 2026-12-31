@@ -5,9 +5,22 @@
       <span>{{ erreurChargement }}</span>
     </div>
 
-    <div v-if="succes" class="alert alert-vert" style="margin-bottom:14px;">
+    <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:12px;">
+      <AppIcon name="alert-triangle" :size="16" />
+      <span style="flex:1;">{{ erreur }}</span>
+    </div>
+
+    <div v-if="succes" class="alert alert-vert pay-succes" style="margin-bottom:14px;">
       <AppIcon name="check-circle" :size="16" />
-      <span>{{ succes }}</span>
+      <span style="flex:1;">{{ succes }}</span>
+      <button
+        v-if="dernierPaiement"
+        type="button"
+        class="btn btn-ghost btn-sm"
+        @click="imprimerRecu(dernierPaiement)"
+      >
+        <AppIcon name="printer" :size="14" /> Imprimer le reçu
+      </button>
     </div>
 
     <div class="pay-resume">
@@ -39,10 +52,6 @@
 
     <template v-if="peutEncaisserCommande">
       <h4 class="pay-section-title"><AppIcon name="wallet" :size="14" /> Encaisser un paiement</h4>
-      <div v-if="erreur" class="alert alert-rouge" style="margin-bottom:12px;">
-        <AppIcon name="alert-triangle" :size="16" />
-        <span>{{ erreur }}</span>
-      </div>
       <form class="pay-form" @submit.prevent="soumettre">
         <div class="form-group">
           <label for="pay-montant">Montant reçu (FCFA)</label>
@@ -104,6 +113,26 @@
             <span>{{ formatDateHeure(p.date || p.createdAt) }}</span>
           </span>
         </div>
+        <div class="pay-ligne-actions">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            title="Imprimer le reçu de ce paiement"
+            @click="imprimerRecu(p)"
+          >
+            <AppIcon name="printer" :size="14" /> Reçu
+          </button>
+          <button
+            v-if="peutAnnuler && p.id"
+            type="button"
+            class="btn btn-delete btn-sm"
+            :disabled="annulationEnCours === p.id"
+            title="Annuler ce paiement"
+            @click="annulerPaiement(p)"
+          >
+            <AppIcon name="x-circle" :size="14" /> Annuler
+          </button>
+        </div>
       </div>
     </div>
     <div v-else-if="montantPaye > 0" class="pay-vide">
@@ -133,6 +162,11 @@ import api from '../../services/api';
 import AppIcon from '../common/AppIcon.vue';
 import BaseModal from '../common/BaseModal.vue';
 import { useToast } from '../../composables/useToast';
+import { useConfirm } from '../../composables/useConfirm';
+import { useAuthStore } from '../../stores/auth';
+import { can } from '../../config/permissions';
+import { imprimerDocument } from '../../utils/documents';
+import { construireRecuPaiement } from '../../utils/recu';
 import {
   MODES_PAIEMENT,
   modePaiementLabel,
@@ -149,6 +183,9 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:modelValue', 'updated']);
 const { toast } = useToast();
+const { confirm } = useConfirm();
+const auth = useAuthStore();
+const peutAnnuler = computed(() => can(auth.user?.role, 'paiements.annuler'));
 
 const detail = ref(null);
 const chargementDetail = ref(false);
@@ -160,6 +197,8 @@ const reference = ref('');
 const enCours = ref(false);
 const erreur = ref('');
 const succes = ref('');
+const dernierPaiement = ref(null);
+const annulationEnCours = ref(null);
 
 const ouvert = computed({
   get: () => props.modelValue,
@@ -221,6 +260,8 @@ function initialiser() {
   erreur.value = '';
   succes.value = '';
   enCours.value = false;
+  dernierPaiement.value = null;
+  annulationEnCours.value = null;
   montantModifie.value = false;
   mode.value = 'ESPECES';
   reference.value = '';
@@ -267,7 +308,8 @@ async function soumettre() {
     const ref = reference.value.trim();
     if (ref) payload.reference = ref;
 
-    await api.post('/paiements', payload);
+    const { data: paiementCree } = await api.post('/paiements', payload);
+    dernierPaiement.value = paiementCree;
 
     const message =
       validation.value.nouveauReste === 0
@@ -285,6 +327,44 @@ async function soumettre() {
     toast({ type: 'danger', message });
   } finally {
     enCours.value = false;
+  }
+}
+
+function imprimerRecu(paiement) {
+  if (!paiement || !commandeCourante.value) return;
+  const html = construireRecuPaiement(paiement, commandeCourante.value);
+  if (!html) return;
+  imprimerDocument(html, `Reçu ${commandeCourante.value.num || ''}`.trim());
+}
+
+async function annulerPaiement(paiement) {
+  if (!paiement?.id || annulationEnCours.value) return;
+  const ok = await confirm({
+    title: 'Annuler ce paiement ?',
+    message:
+      `Le paiement de ${formatMoney(paiement.montant)} FCFA (${modePaiementLabel(paiement.mode)}) ` +
+      `sera annulé définitivement. Le montant payé de la commande sera recalculé et l'opération sera journalisée.`,
+    danger: true,
+  });
+  if (!ok) return;
+
+  annulationEnCours.value = paiement.id;
+  erreur.value = '';
+  try {
+    await api.delete(`/paiements/${paiement.id}`, { data: { motif: 'Annulation manuelle' } });
+    const message = `Paiement de ${formatMoney(paiement.montant)} FCFA annulé. Le reste à payer a été recalculé.`;
+    succes.value = message;
+    dernierPaiement.value = null;
+    toast({ type: 'success', message });
+    montantModifie.value = false;
+    await chargerDetail();
+    emit('updated', detail.value);
+  } catch (err) {
+    const message = err.response?.data?.message || "Impossible d'annuler ce paiement. Réessayez.";
+    erreur.value = message;
+    toast({ type: 'danger', message });
+  } finally {
+    annulationEnCours.value = null;
   }
 }
 
@@ -407,6 +487,11 @@ watch(
 }
 
 .pay-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
   padding: 9px 11px;
   border-radius: 10px;
   border: 1px solid rgba(148, 163, 184, 0.18);
@@ -414,9 +499,23 @@ watch(
 
 .pay-ligne-info {
   display: flex;
+  flex: 1;
+  min-width: 190px;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pay-ligne-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pay-succes {
+  align-items: center;
   flex-wrap: wrap;
 }
 

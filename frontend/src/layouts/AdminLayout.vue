@@ -241,6 +241,7 @@ const sections = [
     titre: 'Finance',
     items: [
       { path: '/admin/finances', icon: 'wallet', label: 'Finances', perm: 'screen.finances' },
+      { path: '/admin/encaissements', icon: 'receipt', label: 'Encaissements', perm: 'screen.encaissements' },
       { path: '/admin/tresorerie', icon: 'bank', label: 'Trésorerie', perm: 'screen.tresorerie' },
       { path: '/admin/comptabilite', icon: 'book', label: 'Comptabilité', perm: 'screen.comptabilite', prefix: true },
     ],
@@ -333,6 +334,7 @@ const pageTitle = computed(() => {
     '/admin/achats/peremption': 'Péremption des produits',
     '/admin/achats/prevision-stock': 'Prévision de stock',
     '/admin/finances': 'Finances',
+    '/admin/encaissements': 'Journal des encaissements',
     '/admin/tresorerie': 'Trésorerie',
     '/admin/comptabilite': 'Comptabilité',
     '/admin/comptabilite/ecritures': 'Écritures comptables',

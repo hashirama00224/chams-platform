@@ -215,6 +215,7 @@ function actionLabel(action) {
     EXPIRATION: 'Réservation expirée',
     LIVRAISON: 'Commande livrée',
     PAIEMENT: 'Paiement enregistré',
+    ANNULATION_PAIEMENT: 'Paiement annulé',
   };
   return map[action] || action || 'Mise à jour';
 }

@@ -41,6 +41,7 @@ export const PERMISSIONS = {
   'screen.whatsapp': [...ADMIN, 'COMMERCIAL', 'COMPTABLE'],
   'screen.finances': [...ADMIN, 'COMPTABLE'],
   'screen.tresorerie': [...ADMIN, 'COMPTABLE', 'CAISSIER'],
+  'screen.encaissements': [...ADMIN, 'COMPTABLE', 'CAISSIER'],
   'screen.comptabilite': [...ADMIN, 'COMPTABLE'],
   'screen.ecritures': [...ADMIN, 'COMPTABLE'],
   'screen.grand-livre': [...ADMIN, 'COMPTABLE'],
@@ -82,6 +83,7 @@ export const PERMISSIONS = {
 
   'commandes.statut': ['SUPER_ADMIN', 'ADMIN', 'COMMERCIAL', 'PREPARATEUR', 'LIVREUR'],
   'commandes.paiement': ['SUPER_ADMIN', 'ADMIN', 'COMPTABLE', 'CAISSIER'],
+  'paiements.annuler': ['SUPER_ADMIN', 'ADMIN', 'COMPTABLE'],
   'commandes.delete': ['SUPER_ADMIN', 'ADMIN'],
 
   'fournisseurs.create': ['SUPER_ADMIN', 'ADMIN', 'GESTIONNAIRE_STOCK'],

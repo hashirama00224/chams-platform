@@ -258,7 +258,6 @@ const sections = [
   {
     titre: 'Système',
     items: [
-      { path: '/admin/recherche', icon: 'search', label: 'Recherche', perm: 'screen.recherche' },
       { path: '/admin/exports', icon: 'upload', label: 'Exports & imports', perm: 'screen.exports' },
       { path: '/admin/utilisateurs', icon: 'users', label: 'Utilisateurs', perm: 'screen.utilisateurs' },
       { path: '/admin/parametres', icon: 'settings', label: 'Paramètres', perm: 'screen.parametres' },
